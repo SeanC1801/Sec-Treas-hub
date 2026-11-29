@@ -11,8 +11,6 @@ export function parseStatus(raw) {
 }
 
 export function parseTaskFile(text) {
-  const planLine = (text.match(/^Deadline plan:\s*(.*)$/m) || [, ""])[1];
-  const plan = /^A\b/.test(planLine) ? "A" : /^B\b/.test(planLine) ? "B" : null;
   const tasks = new Map();
   const heads = [...text.matchAll(/^## ([TS]\d+)\. (.+)$/gm)];
   heads.forEach((h, i) => {
@@ -22,9 +20,8 @@ export function parseTaskFile(text) {
     tasks.set(h[1], {
       id: h[1], title: h[2].trim(),
       due: (dueRaw.match(/^(\d{4}-\d{2}-\d{2})/) || [])[1] || null,
-      planDates: { A: (dueRaw.match(/Plan A:\s*(\d{4}-\d{2}-\d{2})/) || [])[1], B: (dueRaw.match(/Plan B:\s*(\d{4}-\d{2}-\d{2})/) || [])[1] },
       status: parseStatus(line("Status")), from: line("From"), pr: line("Pull request"), source: "main",
     });
   });
-  return { plan, tasks };
+  return { tasks };
 }

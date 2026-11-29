@@ -33,7 +33,7 @@ You stay in control. Claude asks before it does anything, and it never saves (co
 
 - Ask your senior before changing what a document says or looks like: Alexis for Nico, Trizy for Ian.
 - Use sample data only. Never put real receipts, names or signatures into the code or the AI chat.
-- Deadline: at the start, Claude asks you to choose Plan A (everything by Monday, November 30) or Plan B (soft deadline, before January). Each task then gets its due date from [timeline.md](01_SPECS/timeline.md).
+- Deadline: everything is finished before January 2027, with a final check on Wed, Dec 30. Each task has its own due date in [timeline.md](01_SPECS/timeline.md).
 - Your progress shows in [PROGRESS.md](../PROGRESS.md) at the top of the repository. It updates by itself within the hour from your task file. Never edit or commit it.
 - Sean checks every finished task with a [rubric](00_CORE/rubric.md) of 8 pass/fail checks. A task only counts as finished when Sean marks it "verified". An automatic check on every pull request also makes sure your status is up to date.
 
@@ -46,7 +46,7 @@ You stay in control. Claude asks before it does anything, and it never saves (co
 - `01_SPECS/`: your tasks.
   - [treasurer.md](01_SPECS/treasurer.md): Nico's tasks, guardrails and templates.
   - [secretary.md](01_SPECS/secretary.md): Ian's tasks, guardrails and templates.
-  - [timeline.md](01_SPECS/timeline.md): every due date, up to November 30.
+  - [timeline.md](01_SPECS/timeline.md): every due date, all before January.
 - `02_CONTEXT/`: facts.
   - [overview.md](02_CONTEXT/overview.md): who is who, links, and the order of work.
   - [hub-map.md](02_CONTEXT/hub-map.md): how the code is laid out.

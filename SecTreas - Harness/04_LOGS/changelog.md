@@ -69,7 +69,7 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 ## November 30, 2026: soft deadline moved
 
-- Plan B is now before January 2027 (was before Dec 15). New Plan B due dates in [timeline.md](../01_SPECS/timeline.md) and both task files; the review (T0, S0) is due Dec 4.
+- One deadline for everyone, before January 2027: Plan A was removed and Plan B moved from before Dec 15. Due dates in [timeline.md](../01_SPECS/timeline.md) and both task files; the review (T0, S0) is due Dec 4.
 
 ---
 

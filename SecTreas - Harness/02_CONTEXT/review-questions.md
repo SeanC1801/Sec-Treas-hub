@@ -18,11 +18,7 @@ How the AI asks:
    - `git pull`
    - `git checkout -b treasurer/T0-review` (Nico) or `git checkout -b secretary/S0-review` (Ian)
    - If the branch already exists (a later session), switch to it instead: `git checkout treasurer/T0-review`.
-3. Only if their task file says "Deadline plan: not chosen yet":
-   - "Can you finish all your tasks by Monday, November 30 (Plan A), or will you follow the soft deadline and finish before January (Plan B)? Like: 'Plan A' or 'Plan B.'"
-   - If they are unsure, show them the dates for both plans from [timeline.md](../01_SPECS/timeline.md).
-   - Write the answer at the top of their task file, and write each task's due date from the timeline ([rules.md](../00_CORE/rules.md), parts 11 and 12). These changes go on their T0 or S0 branch; [PROGRESS.md](../../PROGRESS.md) picks them up within the hour.
-4. Show all their tasks: run `npm run progress` and show their section of `PROGRESS.preview.md` as a table (Task, Title, Due, Status, Days left), copied exactly. Then say which is due next. Like: "Here are all your tasks. Next is T0, due Wednesday, November 25: 1 day left." Do this at the start of every session, not only the first.
+3. Show all their tasks: run `npm run progress` and show their section of `PROGRESS.preview.md` as a table (Task, Title, Due, Status, Days left), copied exactly. Then say which is due next. Like: "Here are all your tasks. Next is T0, due Wednesday, November 25: 1 day left." Do this at the start of every session, not only the first.
 
 ## Step 2. Open the hub
 
@@ -98,7 +94,7 @@ The hub makes documents from templates. Find out which ones they use, so the hub
    - computer, phone, or both,
    - the screen,
    - steps to see it, if it is a bug,
-   - a due date from their plan in [timeline.md](../01_SPECS/timeline.md) ([rules.md](../00_CORE/rules.md), part 11). Suggest it and ask: "Is this date okay? Like: 'yes' or 'can it be Friday instead?'"
+   - a due date from [timeline.md](../01_SPECS/timeline.md) ([rules.md](../00_CORE/rules.md), part 11). Suggest it and ask: "Is this date okay? Like: 'yes' or 'can it be Friday instead?'"
    - the lines `- Status: not started` and `- From: your review (<date>)`.
    [PROGRESS.md](../../PROGRESS.md) shows the new tasks within the hour, once they are pushed on the T0 or S0 branch.
 2. Show the full list and ask: "Is this list right? Would you like to add anything else? Like: 'yes, that's all' or 'add one more.'"

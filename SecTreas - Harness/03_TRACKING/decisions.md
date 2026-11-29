@@ -42,3 +42,4 @@ Back to: [agents.md](../00_CORE/agents.md). These were decided by Sean (the proj
 - A task is finished only when Sean verifies it against the 8-point pass/fail rubric (`00_CORE/rubric.md`). Officers set "submitted"; only Sean sets "verified" or "returned". 2026-11-24.
 - Every pull request into main must pass the harness check (`.github/workflows/harness-check.yml`), which runs from main so it cannot be bypassed. 2026-11-24.
 - The soft deadline (Plan B) is before January 2027, with a final check on Wed, Dec 30, because some members are in a school sports event. Plan B due dates moved, and the review (T0, S0) is due Fri, Dec 4. 2026-11-30 (replaces "before Dec 15" of 2026-11-24).
+- Plan A (by Nov 30) is removed: there is one deadline for everyone, before January 2027. 2026-11-30.

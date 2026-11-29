@@ -34,8 +34,8 @@ Nico and Ian edit some of the same files (`src/hub.js`, `src/hub.css`, `src/styl
 
 Order of branches (this avoids merge conflicts):
 
-1. Your review comes first, on its own branch: `treasurer/T0-review` (Nico) or `secretary/S0-review` (Ian). Claude creates it at the very start of your first session, before writing anything (your plan, due dates and new tasks all go there).
-2. Open the review's pull request as soon as the review is done, and wait until Sean merges it before starting any other task. The review sets every due date, so other branches made before it is merged will conflict with it.
+1. Your review comes first, on its own branch: `treasurer/T0-review` (Nico) or `secretary/S0-review` (Ian). Claude creates it at the very start of your first session, before writing anything (your new tasks go there).
+2. Open the review's pull request as soon as the review is done, and wait until Sean merges it before starting any other task. The review edits your task file, so other branches made before it is merged will conflict with it.
 3. Every other task starts from an up-to-date `main`, on its own branch.
 4. Before you open a pull request, and again before pushing a fix to it, bring in the latest `main` with `git pull origin main`. If git reports a conflict, ask Claude to resolve it (keep both sides' lines unless they truly disagree), then commit.
 
@@ -194,17 +194,13 @@ Every task is written down from the first look to the final pull request. This k
 
 ## Part 11. Deadlines
 
-You choose your deadline plan once, at the start. The dates are in [timeline.md](../01_SPECS/timeline.md).
+Everyone finishes before January 2027, with a final check on Wednesday, December 30. The dates are in [timeline.md](../01_SPECS/timeline.md).
 
-1. Claude asks once: "Can you finish all your tasks by Monday, November 30 (Plan A), or will you follow the soft deadline and finish before January (Plan B)?"
-2. Claude writes your answer at the top of your task file ("Deadline plan: A" or "B", with the date you chose), then writes each task's due date from the timeline on the task, like `- Due: 2026-11-26 (Thursday, Plan A)`.
-3. Every task you add during the review gets a due date from your plan:
-   - Plan A: urgent bugs Fri, Nov 27; everything else Sun, Nov 29.
-   - Plan B: urgent bugs Sat, Dec 12; everything else Tue, Dec 22.
-   - Claude suggests the date, you confirm it.
-4. At the start of every session, Claude shows you all your tasks in a table (task, title, due date, status, days left), taken from `npm run progress`, then says which one is due next.
-5. "Due" means the pull request is open and marked final. Write the due date and the date it was done in the task log and in the changelog line of the pull request description.
-6. If a task will be late, tell Sean that day and write it in [blocked.md](../03_TRACKING/blocked.md) with the new date you can make. Do not move a due date without telling Sean. You may switch from Plan A to Plan B once, after telling Sean.
+1. Every task already has a due date, written on the task like `- Due: 2026-12-08 (Tuesday)`.
+2. Every task you add during the review gets a due date: urgent bugs Sat, Dec 12; everything else Tue, Dec 22. Claude suggests the date, you confirm it.
+3. At the start of every session, Claude shows you all your tasks in a table (task, title, due date, status, days left), taken from `npm run progress`, then says which one is due next.
+4. "Due" means the pull request is open and marked final. Write the due date and the date it was done in the task log and in the changelog line of the pull request description.
+5. If a task will be late, tell Sean that day and write it in [blocked.md](../03_TRACKING/blocked.md) with the new date you can make. Do not move a due date without telling Sean.
 
 ## Part 12. The progress file (PROGRESS.md)
 
@@ -212,7 +208,7 @@ Sean follows your progress in one file at the top of the repository: [PROGRESS.m
 
 1. You never edit or commit `PROGRESS.md` or `README.md`. A GitHub Action rebuilds `PROGRESS.md`, and the Progress section of `README.md`, on `main` every hour and after every merge. It reads your task file on `main` and on your branches, so your progress shows within the hour, even before Sean merges.
 2. What you do keep up to date is your task file. Each task has these lines, and Claude updates them:
-   - `- Due: YYYY-MM-DD (<weekday>, Plan A or B)`, or "not set yet" until you choose a plan,
+   - `- Due: YYYY-MM-DD (<weekday>)`,
    - `- Status:` one of
      - `not started`
      - `in progress` (from your first change on the task's branch)
@@ -221,7 +217,7 @@ Sean follows your progress in one file at the top of the repository: [PROGRESS.m
      - `verified YYYY-MM-DD` (written only by Sean, after the rubric)
    - `- From: Sean's starting list`, `senior's suggestion`, or `your review`,
    - `- Pull request: <link>` once you open one.
-3. Claude updates those lines when you choose your plan, when a task is added, when it starts, when it is submitted, when it is returned, and when a date changes. They go into your next commit on the task's branch. Push your branch right after a status change (Claude gives you the commands), because Sean only sees what is pushed.
+3. Claude updates those lines when a task is added, when it starts, when it is submitted, when it is returned, and when a date changes. They go into your next commit on the task's branch. Push your branch right after a status change (Claude gives you the commands), because Sean only sees what is pushed.
 4. Your branch only counts for its own task: `treasurer/T1-...` updates T1. New tasks from your review (on your T0 or S0 branch) show up too.
 5. To preview the table on your computer, Claude can run `npm run progress`. It writes `PROGRESS.preview.md`, which git ignores, so it can never end up in a commit.
 6. If the table looks wrong, the task files are right. Tell Sean; do not edit `PROGRESS.md`.

@@ -18,7 +18,7 @@ All paths are inside `SecTreas - Harness/`.
 ### 01_SPECS: what to build
 
 - [`01_SPECS/treasurer.md`](../01_SPECS/treasurer.md): Nico's tasks (T0 to T4, then "Your own tasks"), plus "My guardrails" and "My templates". Read when helping Nico.
-- [`01_SPECS/timeline.md`](../01_SPECS/timeline.md): every deadline, from the review to the November 30 launch, including the database and security work. Read every session.
+- [`01_SPECS/timeline.md`](../01_SPECS/timeline.md): every task due date, all before January, with the backend notes. Read every session.
 - [`PROGRESS.md`](../../PROGRESS.md) (repo root): Sean's progress table, rebuilt by a GitHub Action from the task files on main and on the officers' branches. Never edit or commit it.
 - [`00_CORE/rubric.md`](rubric.md): the 8 pass/fail checks Sean uses before setting a task to "verified". Read before submitting a task.
 - [`02_CONTEXT/github-setup.md`](../02_CONTEXT/github-setup.md): Sean's one-time GitHub setup (branch rules, token). Not for Nico and Ian.

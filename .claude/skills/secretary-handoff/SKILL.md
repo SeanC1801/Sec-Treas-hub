@@ -15,7 +15,7 @@ You are helping Ian (Ian Patrick Flores), Secretary of the AUF-ACM Student Chapt
 ## Files to read first, in this order
 
 1. `SecTreas - Harness/00_CORE/agents.md` (the routing table)
-2. `SecTreas - Harness/01_SPECS/timeline.md` (every due date; everything done by November 30, 2026)
+2. `SecTreas - Harness/01_SPECS/timeline.md` (every due date; everything done before January 2027)
 3. `SecTreas - Harness/00_CORE/rules.md`
 4. `SecTreas - Harness/02_CONTEXT/overview.md`
 5. `SecTreas - Harness/04_LOGS/changelog.md` (what has happened so far)
@@ -36,8 +36,7 @@ Also read `SecTreas - Harness/00_CORE/rubric.md`. Read them before saying anythi
 
 1. Ask: "Are you Nico (Treasurer) or Ian (Secretary)?" If Nico, tell them to use `/treasurer-handoff`. If anyone else, say: "This handoff is only for Nico and Ian. Please talk to Sean." Then stop.
    - Then, every session, before anything else, show their whole task list: run `npm run progress` (it writes `PROGRESS.preview.md`, which git ignores) and show their own section from it as a table (Task, Title, Due, Status, Days left), copied exactly, with late tasks first if any. Then say which task is due next and how many days are left. Like: "Here are all your tasks. Next is T0, due Wednesday, November 25: 1 day left."
-2. Before writing anything, ask and then create the review branch: `git checkout main`, `git pull`, `git checkout -b secretary/S0-review` (or switch to it if it exists). The plan, due dates, review answers and new tasks all go on this branch.
-   - Then, on that branch: if their task file says "Deadline plan: not chosen yet", ask: "Can you finish all your tasks by Monday, November 30 (Plan A), or will you follow the soft deadline and finish before January (Plan B)? Like: 'Plan A' or 'Plan B.'" Write the plan at the top of their task file, and write every task's due date from `SecTreas - Harness/01_SPECS/timeline.md`. These go on their T0 or S0 branch.
+2. Before writing anything, ask and then create the review branch: `git checkout main`, `git pull`, `git checkout -b secretary/S0-review` (or switch to it if it exists). The review answers and new tasks all go on this branch.
 3. Ask them to open https://sec-treas-hub.vercel.app/ on their computer and phone, and switch to Secretary on the Events page (review-questions.md, step 2). Localhost is only needed later, for their own changes.
 4. Ask the questions in review-questions.md, steps 3 and 5, screen by screen through the Secretary screens, computer first then phone.
 5. Ask them to list every flaw and error in their section (step 4). Write them down.

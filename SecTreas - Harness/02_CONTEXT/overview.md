@@ -7,7 +7,7 @@ The SecTreas - Harness folder tells Nico (Treasurer) and Ian (Secretary), and Cl
 - Seniors who validate the work: Alexis (senior Treasurer) for Nico, Trizy (senior Secretary) for Ian.
 - Live hub (always shows the latest `main`): https://sec-treas-hub.vercel.app/
 - Repository: https://github.com/SeanC1801/Sec-Treas-hub (private; ask Sean to add you as a collaborator)
-- Deadline: Plan A (everything by Monday, November 30, 2026) or Plan B (before January), chosen once by each person ([timeline.md](../01_SPECS/timeline.md)). Progress: [PROGRESS.md](../../PROGRESS.md)
+- Deadline: everything before January 2027, final check Wed, Dec 30 ([timeline.md](../01_SPECS/timeline.md)). Progress: [PROGRESS.md](../../PROGRESS.md)
 - Written: November 20, 2026
 
 ## Who reads what
@@ -49,7 +49,7 @@ The SecTreas - Harness folder tells Nico (Treasurer) and Ian (Secretary), and Cl
 - [review-questions.md](review-questions.md): the questions to answer before any work.
 - [treasurer.md](../01_SPECS/treasurer.md): Nico's tasks, in order.
 - [secretary.md](../01_SPECS/secretary.md): Ian's tasks, in order.
-- [timeline.md](../01_SPECS/timeline.md): Plan A (by November 30) and Plan B (before January), with a due date for every task.
+- [timeline.md](../01_SPECS/timeline.md): a due date for every task, all before January.
 - [PROGRESS.md](../../PROGRESS.md) (repo root): the progress table, rebuilt automatically every hour.
 - [rubric.md](../00_CORE/rubric.md): the 8 checks Sean uses before a task counts as finished.
 - [github-setup.md](github-setup.md): Sean's one-time GitHub setup.
