@@ -63,6 +63,14 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - README.md rewritten: a short overview, setup, and a Progress section that the Progress Action fills in from the task files (same data as PROGRESS.md). README.md is now Sean-only in the harness check, and README-only commits do not rebuild the site.
 
+## November 29, 2026: AWS backend draft
+
+- [backend-draft-aws.md](../02_CONTEXT/backend-draft-aws.md): a draft AWS design (Lambda, API Gateway, Aurora PostgreSQL Serverless v2, S3, Cognito, SES, CDK) with a study and build plan aiming for an AUF-ACM pilot by December 31. Not decided.
+
+## November 30, 2026: soft deadline moved
+
+- Plan B is now before January 2027 (was before Dec 15). New Plan B due dates in [timeline.md](../01_SPECS/timeline.md) and both task files; the review (T0, S0) is due Dec 4.
+
 ---
 
 ## Format for new entries

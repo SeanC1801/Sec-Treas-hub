@@ -2,7 +2,7 @@
 
 For: Ian (Ian Patrick Flores). Senior who validates: Trizy (Trizy Gabriel N. Nicdao).
 
-Deadline plan: not chosen yet. Claude asks Ian at the start: Plan A (everything by Mon, Nov 30) or Plan B (everything before Dec 15). See [timeline.md](timeline.md).
+Deadline plan: not chosen yet. Claude asks Ian at the start: Plan A (everything by Mon, Nov 30) or Plan B (everything before January, by Thu, Dec 31). See [timeline.md](timeline.md).
 
 Router: [agents.md](../00_CORE/agents.md). Deadlines: [timeline.md](timeline.md). Back to: [overview.md](../02_CONTEXT/overview.md). Read first: [rules.md](../00_CORE/rules.md) and [review-questions.md](../02_CONTEXT/review-questions.md). Bug details: [findings.md](../03_TRACKING/findings.md). The Treasurer list is in [treasurer.md](treasurer.md).
 
@@ -36,7 +36,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S0. Review your section (do this first)
 
-- Due: 2026-11-25 (Wednesday, both plans)
+- Due: 2026-12-04 (Friday, review for either plan)
 - Status: not started
 - From: Sean's starting list (Nov 20)
 
@@ -60,7 +60,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S1. Minutes: keep the bottom bar at the bottom
 
-- Due: not set yet (Plan A: 2026-11-26, Plan B: 2026-11-27; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-26, Plan B: 2026-12-08; see [timeline.md](timeline.md))
 - Status: not started
 - From: Sean's starting list (Nov 20)
 
@@ -81,7 +81,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S2. Certificates: stop the bottom bar covering the signatory fields
 
-- Due: not set yet (Plan A: 2026-11-27, Plan B: 2026-11-30; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-27, Plan B: 2026-12-10; see [timeline.md](timeline.md))
 - Status: not started
 - From: Sean's starting list (Nov 20)
 
@@ -97,7 +97,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S3. Download Minutes and Certificates as PDF and Word
 
-- Due: not set yet (Plan A: 2026-11-30, Plan B: 2026-12-11; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-30, Plan B: 2026-12-27; see [timeline.md](timeline.md))
 - Status: not started
 - From: Sean's starting list (Nov 20)
 
@@ -122,7 +122,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S4. Test on a real Android phone
 
-- Due: not set yet (Plan A: 2026-11-30, Plan B: 2026-12-12; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-30, Plan B: 2026-12-29; see [timeline.md](timeline.md))
 - Status: not started
 - From: Sean's starting list (Nov 20)
 
@@ -139,7 +139,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S5. Filter events by date and by when they take place
 
-- Due: not set yet (Plan A: 2026-11-28, Plan B: 2026-12-02; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-28, Plan B: 2026-12-12; see [timeline.md](timeline.md))
 - Status: not started
 - From: senior's suggestion (Nov 24)
 
@@ -158,7 +158,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S6. Check marks on finished documents, and "Not submitted yet"
 
-- Due: not set yet (Plan A: 2026-11-28, Plan B: 2026-12-04; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-28, Plan B: 2026-12-15; see [timeline.md](timeline.md))
 - Status: not started
 - From: senior's suggestion (Nov 24)
 
@@ -176,7 +176,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S7. No names on the sign-in screen
 
-- Due: not set yet (Plan A: 2026-11-29, Plan B: 2026-12-07; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-29, Plan B: 2026-12-17; see [timeline.md](timeline.md))
 - Status: not started
 - From: senior's suggestion (Nov 24)
 
@@ -193,7 +193,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S8. Access settings: who can use the hub (screens now, rules later)
 
-- Due: not set yet (Plan A: 2026-11-29, Plan B: 2026-12-09; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-29, Plan B: 2026-12-19; see [timeline.md](timeline.md))
 - Status: not started
 - From: senior's suggestion (Nov 24)
 
@@ -212,7 +212,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S9. Hand a document over to another officer
 
-- Due: not set yet (Plan A: 2026-11-29, Plan B: 2026-12-10; see [timeline.md](timeline.md))
+- Due: not set yet (Plan A: 2026-11-29, Plan B: 2026-12-22; see [timeline.md](timeline.md))
 - Status: not started
 - From: senior's suggestion (Nov 24)
 
@@ -236,7 +236,7 @@ Added by Claude from your answers to [review-questions.md](../02_CONTEXT/review-
 Every task here gets a due date when it is added, from your plan ([timeline.md](timeline.md)):
 
 - Plan A: urgent bugs (something broken, covered or wrong on a document) due Fri, Nov 27; everything else due Sun, Nov 29.
-- Plan B: urgent bugs due Mon, Nov 30; everything else due Thu, Dec 10.
+- Plan B: urgent bugs due Sat, Dec 12; everything else due Tue, Dec 22.
 - Claude suggests the date, you confirm it, and Claude writes it on the task. [PROGRESS.md](../../PROGRESS.md) picks it up within the hour.
 
 Status is "not started", "in progress", "submitted YYYY-MM-DD" (pull request final), "returned YYYY-MM-DD: <reason>" (from Sean) or "verified YYYY-MM-DD" (only Sean, after the [rubric](../00_CORE/rubric.md)). Claude keeps it current; [PROGRESS.md](../../PROGRESS.md) is built from it.

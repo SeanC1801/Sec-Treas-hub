@@ -2,7 +2,7 @@
 
 Router: [agents.md](../00_CORE/agents.md). Timeline: [timeline.md](../01_SPECS/timeline.md). Decisions: [decisions.md](../03_TRACKING/decisions.md).
 
-Status: a proposal for Sean and the seniors to discuss (written November 24, 2026). Nothing here is decided yet. Once the seniors agree, Sean writes the decisions in [decisions.md](../03_TRACKING/decisions.md) and the backend dates in [timeline.md](../01_SPECS/timeline.md).
+Status: a proposal for Sean and the seniors to discuss (written November 24, 2026). Nothing here is decided yet. After talking with the seniors, a newer AWS draft was written on November 29: [backend-draft-aws.md](backend-draft-aws.md). Once the seniors agree, Sean writes the decisions in [decisions.md](../03_TRACKING/decisions.md) and the backend dates in [timeline.md](../01_SPECS/timeline.md).
 
 ## What the backend must do
 

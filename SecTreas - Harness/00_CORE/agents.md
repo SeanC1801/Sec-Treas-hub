@@ -29,6 +29,7 @@ All paths are inside `SecTreas - Harness/`.
 - [`02_CONTEXT/overview.md`](../02_CONTEXT/overview.md): who is who, links, and the order of work. Read every session.
 - [`02_CONTEXT/hub-map.md`](../02_CONTEXT/hub-map.md): how the code is laid out, where data is saved, page sizes, the status chain. Read before changing any code. Trust the code over this file if they disagree, and note the difference in [`03_TRACKING/learnings.md`](../03_TRACKING/learnings.md).
 - [`02_CONTEXT/backend-proposal.md`](../02_CONTEXT/backend-proposal.md): the proposed database and security design (Supabase, for all of CCS). A proposal, not a decision. Read before any backend work.
+- [`02_CONTEXT/backend-draft-aws.md`](../02_CONTEXT/backend-draft-aws.md): a draft AWS design and study plan for CCS (November 29). Not decided. Read before any backend work.
 - [`02_CONTEXT/review-questions.md`](../02_CONTEXT/review-questions.md): the questions to ask before any work. Read at the start of the first session, and whenever the person wants a new review.
 
 ### 03_TRACKING: what is known

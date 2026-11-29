@@ -196,11 +196,11 @@ Every task is written down from the first look to the final pull request. This k
 
 You choose your deadline plan once, at the start. The dates are in [timeline.md](../01_SPECS/timeline.md).
 
-1. Claude asks once: "Can you finish all your tasks by Monday, November 30 (Plan A), or will you follow the soft deadline and finish before December 15 (Plan B)?"
+1. Claude asks once: "Can you finish all your tasks by Monday, November 30 (Plan A), or will you follow the soft deadline and finish before January (Plan B)?"
 2. Claude writes your answer at the top of your task file ("Deadline plan: A" or "B", with the date you chose), then writes each task's due date from the timeline on the task, like `- Due: 2026-11-26 (Thursday, Plan A)`.
 3. Every task you add during the review gets a due date from your plan:
    - Plan A: urgent bugs Fri, Nov 27; everything else Sun, Nov 29.
-   - Plan B: urgent bugs Mon, Nov 30; everything else Thu, Dec 10.
+   - Plan B: urgent bugs Sat, Dec 12; everything else Tue, Dec 22.
    - Claude suggests the date, you confirm it.
 4. At the start of every session, Claude shows you all your tasks in a table (task, title, due date, status, days left), taken from `npm run progress`, then says which one is due next.
 5. "Due" means the pull request is open and marked final. Write the due date and the date it was done in the task log and in the changelog line of the pull request description.
