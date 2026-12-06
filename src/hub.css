@@ -533,3 +533,19 @@
 .tk-tbl tfoot td{font-weight:700;background:rgba(11,42,74,.06);border-top:3px solid #9DB4CC}
 .tk-hint{margin:0;padding:var(--s2) var(--s4);font-size:12px;line-height:16px;color:var(--ink-2)}
 @container app (min-width: 1240px){ .tk-hint.swipe{display:none} }
+
+/* delete an event: a bare glass X that shows when an officer hovers a list row or grid card */
+.ev-grid > li{position:relative}
+.ev-x{all:unset;box-sizing:border-box;display:grid;place-items:center;width:40px;height:40px;color:var(--ink-2);cursor:pointer;opacity:0;transition:opacity .15s,color .15s;filter:drop-shadow(0 0 3px rgba(255,255,255,.95))}
+.ev-x svg.i{width:20px;height:20px}
+.ev-x.on-card{position:absolute;top:var(--s1,4px);right:var(--s1,4px);z-index:2}
+/* list: the X is its own column, centred on the row, at the very right edge */
+.hrow.single.ev{display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:0}
+.hrow.single.ev > :not(.ev-h):not(.ev-x){grid-column:1 / -1}
+.hrow.single.ev > .ev-h{grid-column:1;grid-row:1}
+.hrow.single.ev > .ev-x{grid-column:2;grid-row:1}
+.hrow.ev:hover .ev-x,.ev-grid > li:hover .ev-x,.hrow.ev:focus-within .ev-x,.ev-grid > li:focus-within .ev-x,.ev-x:focus-visible{opacity:.75}
+.ev-x:focus-visible{outline:2px solid var(--action);outline-offset:-4px;border-radius:6px}
+@media (hover:hover) and (pointer:fine){ .ev-x:hover{opacity:1;color:var(--error)} }
+@media (hover:none){ .ev-x{opacity:.55} }
+@media (hover:hover) and (pointer:fine){ .hrow.single.ev:hover .ev-x{background:var(--open)} .hrow.single.ev .ev-x:hover{background:var(--open)} }

@@ -366,12 +366,11 @@ function eventDrop(e, x) {
       + (canStart("mins") ? (x.mins.length ? addBtn(`data-evmnnew="${e.id}"`, "Minutes for another meeting") : startBtn(`data-evmnnew="${e.id}"`, "Minutes", "Not discussed in any minutes yet")) : x.mins.length ? "" : noteRow("Minutes", notYet("mins", "Not discussed in any minutes yet"))),
   };
   const order = ui.lens === "secretary" && !signerRole() ? ["certs", "mins", "br", "lr"] : ["br", "lr", "certs", "mins"];
-  const empty = !x.b && !x.bp && !x.certs.length;
   const edit = ui.evEdit === e.id
     ? `<div class="ev-edit"><div class="field"><label for="evN">Event</label><input class="line-in" id="evN" autocomplete="off" value="${esc(e.name)}"></div>
         <div class="two"><div class="field"><label for="evD">Date</label><input class="line-in" id="evD" type="date" value="${esc(e.date)}"></div><div class="field"><label for="evV">Venue</label><input class="line-in" id="evV" autocomplete="off" value="${esc(e.venue)}"></div></div>
         <div class="field"><label for="evB">Budget request due <span class="opt">(set by the Treasurer)</span></label><input class="line-in" id="evB" type="date" value="${esc(e.budgetDue || "")}"></div>
-        <div class="m-foot" style="margin-top:0">${empty ? `<button class="textbtn danger" type="button" data-evdel="${e.id}">Delete event</button>` : "<span></span>"}<button class="ghost sm" type="button" data-evdone="${e.id}">Done</button></div></div>`
+        <div class="m-foot" style="margin-top:0"><button class="textbtn danger" type="button" data-evdel="${e.id}"><svg class="i"><use href="#i-trash"/></svg>Delete event</button><button class="ghost sm" type="button" data-evdone="${e.id}">Done</button></div></div>`
     : `<div class="ev-foot"><button class="textbtn" type="button" data-evedit="${e.id}">Edit name, dates or venue</button></div>`;
   return `<ul class="ev-docs">${order.map((k) => parts[k]).join("")}</ul>${edit}`;
 }
@@ -408,7 +407,7 @@ function eventsBody() {
   const gridHTML = () => (shown.length ? `<ul class="ev-grid">${shown.map(({ e, x }) => evCard(e, x)).join("")}</ul>` : "");
   let html = grid ? gridHTML() : groups.map((g) => `<section class="sheet">${band(g.m, plural(g.rows.length, "event", "events"))}<ul class="rows">${g.rows.map(({ e, x }) => {
     const open = ui.evOpen === e.id;
-    return `<li class="hrow single ev${open ? " open" : ""}"><button class="go ev-h" type="button" data-evtoggle="${e.id}" aria-expanded="${open}"><span><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.date ? dShort(e.date) : "", e.venue].filter(Boolean).join(" · ") || "No date or venue yet")}</span><span class="ts">${esc(eventSummary(e, x))}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>${eventBar(e, x)}${open ? eventDrop(e, x) : ""}</li>`;
+    return `<li class="hrow single ev${open ? " open" : ""}"><button class="go ev-h" type="button" data-evtoggle="${e.id}" aria-expanded="${open}"><span><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.date ? dShort(e.date) : "", e.venue].filter(Boolean).join(" · ") || "No date or venue yet")}</span><span class="ts">${esc(eventSummary(e, x))}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>${evXBtn(e, "on-row")}${eventBar(e, x)}${open ? eventDrop(e, x) : ""}</li>`;
   }).join("")}</ul></section>`).join("");
   // documents that belong to no event: newest first, under month labels
   const other = all.filter((d) => !used.has(d.key) && (!on || libMatch(d))).sort((a, b) => b.at - a.at);
@@ -434,9 +433,11 @@ function evPhoto(e, cls) {
 const ROW = (icon, text, cls = "") => `<span class="ev-li${cls ? " " + cls : ""}"><svg class="i" aria-hidden="true"><use href="#${icon}"/></svg><span>${esc(text)}</span></span>`;
 function evCard(e, x) {
   return `<li><button class="ev-card" type="button" data-evpage="${e.id}">${evPhoto(e, "ev-ph")}${evRule(x)}<span class="ev-cb"><span class="nm">${esc(e.name)}</span>
-    ${ROW("i-cal", e.date ? dShort(e.date) : "No date yet")}${ROW("i-pin", e.venue || "No venue yet", e.venue ? "venue" : "muted")}${ROW("i-doc", eventSummary(e, x), "st")}</span></button></li>`;
+    ${ROW("i-cal", e.date ? dShort(e.date) : "No date yet")}${ROW("i-pin", e.venue || "No venue yet", e.venue ? "venue" : "muted")}${ROW("i-doc", eventSummary(e, x), "st")}</span></button>${evXBtn(e, "on-card")}</li>`;
 }
 // the coloured rule under a card's photo: its documents' status bar, full width
+// an X that appears when an officer hovers an event (always faint on touch screens, which cannot hover)
+const evXBtn = (e, cls) => signerRole() ? "" : `<button class="ev-x ${cls}" type="button" data-evdel="${e.id}" aria-label="Delete ${esc(e.name)}" title="Delete event"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>`;
 const evRule = (x) => `<span class="ev-rule">${statusBar(eventKinds(x))}</span>`;
 /* the event page: photo banner, then its four tools (opened from a grid card) */
 function renderEventPage(e) {
@@ -481,7 +482,11 @@ document.addEventListener("click", (e) => {
   }
   const ed = c("[data-evedit]"); if (ed) { ui.evEdit = ed.dataset.evedit; renderHub(); $("#evN").focus(); return; }
   const dn = c("[data-evdone]"); if (dn) { ui.evEdit = null; renderHub(); return; }
-  const dl = c("[data-evdel]"); if (dl) { const was = removeEvent(dl.dataset.evdel); ui.evOpen = null; ui.evPage = null; ui.evEdit = null; keep(); renderHub(); TR.toast(`Deleted “${was.e.name}”`, () => { restoreEvent(was); ui.evOpen = was.e.id; renderHub(); }); return; }
+  const dl = c("[data-evdel]"); if (dl) {
+    const tgt = eventById(dl.dataset.evdel); if (!tgt) return;
+    const n = eventKeys(tgt, eventDocs(tgt)).length;
+    if (!confirm(`Delete “${tgt.name}”?\n\nAre you sure? This removes the event.${n ? `\n\nIts ${plural(n, "document", "documents")} will no longer belong to any event and may be permanently deleted once you confirm.` : ""}`)) return;
+    const was = removeEvent(dl.dataset.evdel); ui.evOpen = null; ui.evPage = null; ui.evEdit = null; keep(); renderHub(); TR.toast(`Deleted “${was.e.name}”`, () => { restoreEvent(was); ui.evOpen = was.e.id; renderHub(); }); return; }
   const ev = (k) => eventById(c(`[data-${k}]`).dataset[k.replace(/-([a-z])/g, (_, x) => x.toUpperCase())]);
   // signers go to the approval panel when a document is waiting on them
   const signer = (key) => { const d = signerRole() && doc(key); if (d && needsMe(d)) { markSetup("opened"); openPath(d); return true; } return false; };
