@@ -2,7 +2,8 @@
 
 For: Nico (Christian Dominic Liwanag). Senior who validates: Alexis (Alexis Yumi M. Suzuki).
 
-Deadline: everything before January 2027, with a final check on Wed, Dec 30. Dates are in [timeline.md](timeline.md).
+Deadline: everything before January 2027 (the last due date is Tue, Dec 29; the final check is Wed, Dec 30). Each due date is calculated from the day Nico starts and approved by Nico ([timeline.md](timeline.md)).
+Deadlines approved: not yet. Claude asks Nico when they will start, proposes the dates, and Nico says yes or asks to change them.
 
 Router: [agents.md](../00_CORE/agents.md). Deadlines: [timeline.md](timeline.md). Back to: [overview.md](../02_CONTEXT/overview.md). Read first: [rules.md](../00_CORE/rules.md) and [review-questions.md](../02_CONTEXT/review-questions.md). Bug details: [findings.md](../03_TRACKING/findings.md). The Secretary list is in [secretary.md](secretary.md).
 
@@ -38,9 +39,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T0. Review your section (do this first)
 
-- Due: 2026-12-04 (Friday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 1 day
 
 1. Open the live hub: https://sec-treas-hub.vercel.app/ on your computer and your phone.
 2. Answer every question in [review-questions.md](../02_CONTEXT/review-questions.md) with Claude, and list every flaw and error in your section.
@@ -62,9 +64,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T1. Make the Budget Tracker's Open and Start buttons easy to tap
 
-- Due: 2026-12-08 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 0.5 day
 
 - Bug: [findings.md](../03_TRACKING/findings.md), F3.
 - Branch: `treasurer/T1-tracker-buttons`
@@ -81,9 +84,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T2. Bring back "Copy link" for documents waiting on a signer
 
-- Due: 2026-12-10 (Thursday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 0.5 day, senior check
 
 - Why: when a Budget Request or Liquidation Report is with the President or the Adviser, the Treasurer used to copy a link and paste it in the group chat. That button was lost when the old Home page was removed.
 - Branch: `treasurer/T2-copy-link`
@@ -101,9 +105,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T3. Download the Budget Request and Liquidation Report as PDF and Word
 
-- Due: 2026-12-27 (Sunday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 2 days, senior check
 
 - Why: officers need files to send, not only printouts.
 - Branch: `treasurer/T3-export`
@@ -124,9 +129,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T4. Test on a real Android phone
 
-- Due: 2026-12-29 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 1 day
 
 - Why: the hub has only been tested in a desktop browser's phone mode.
 - Branch: `treasurer/T4-phone-checks` (for any fixes; the results go in the pull request).
@@ -141,9 +147,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T5. Add a Google Drive link to each budget request
 
-- Due: 2026-12-12 (Saturday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestion: "Budget request link straight to either a drive link or gdrive."
 - Branch: `treasurer/T5-drive-link`
@@ -161,9 +168,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T6. Make budget requests editable at any stage
 
-- Due: 2026-12-15 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day, senior check
 
 - Senior's suggestion: "Budget request should be editable."
 - Branch: `treasurer/T6-editable-request`
@@ -180,9 +188,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T7. Add Budget Requests and Liquidation Reports to the sidebar
 
-- Due: 2026-12-17 (Thursday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestion: "Side bar, budget request liquidation reports."
 - Branch: `treasurer/T7-sidebar-lists`
@@ -199,9 +208,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T8. Send to the President for approval (screens now, email later)
 
-- Due: 2026-12-19 (Saturday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day, senior check
 
 - Senior's suggestion: "Confirmation, directly sent to the email of the president for approval, then make progress on status person."
 - Branch: `treasurer/T8-send-to-president`
@@ -219,9 +229,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## T9. Show a status timeline for each document
 
-- Due: 2026-12-22 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestion: "Transferring documents status." (This task covers the timeline. Ian's S9 covers handing a document over to another officer.)
 - Branch: `treasurer/T9-status-timeline`
@@ -239,11 +250,15 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 Added by Claude from your answers to [review-questions.md](../02_CONTEXT/review-questions.md). Number them T10, T11, and so on (T5 to T9 are the senior's suggestions above).
 
-Every task here gets a due date when it is added ([timeline.md](timeline.md)):
+Every task here gets an estimate when it is added. One day is about 4 hours of work: Claude writes the code in minutes, and most of the time goes into checking it (desktop, phone, console, the task log, the senior's answer).
 
-- Urgent bugs (something broken, covered or wrong on a document): due Sat, Dec 12.
-- Everything else: due Tue, Dec 22.
-- Claude suggests the date, you confirm it, and Claude writes it on the task. [PROGRESS.md](../../PROGRESS.md) picks it up within the hour.
+- Small bug or wording fix: `0.5 day`.
+- Small feature or screen change: `1 day`.
+- Bigger feature: `2 days`.
+- Add `, senior check` if the task changes what a document says or looks like (the due date then leaves one extra day for Alexis's answer).
+- Add `- Priority: urgent` for something broken, covered or wrong on a document. Urgent tasks are scheduled right after the review.
+
+Then Claude re-runs the schedule over all your unfinished tasks, shows you the new dates, and you approve them. A task you add later means a new schedule and a new approval ([rules.md](../00_CORE/rules.md), part 11).
 
 Status is "not started", "in progress", "submitted YYYY-MM-DD" (pull request final), "returned YYYY-MM-DD: <reason>" (from Sean) or "verified YYYY-MM-DD" (only Sean, after the [rubric](../00_CORE/rubric.md)). Claude keeps it current; [PROGRESS.md](../../PROGRESS.md) is built from it.
 
@@ -252,9 +267,11 @@ Format for each task:
 ```
 ## T<number>. <short title>
 
-- Due: YYYY-MM-DD (<weekday>)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: your review (<date>)
+- Estimate: 1 day
+- Priority: urgent        (only for urgent tasks)
 
 - What you saw or want: <in your words>
 - Desktop, phone or both:

@@ -194,21 +194,32 @@ Every task is written down from the first look to the final pull request. This k
 
 ## Part 11. Deadlines
 
-Everyone finishes before January 2027, with a final check on Wednesday, December 30. The dates are in [timeline.md](../01_SPECS/timeline.md).
+Everyone finishes before January 2027. The last due date is Tuesday, December 29, and the final check on the live hub is Wednesday, December 30 ([timeline.md](../01_SPECS/timeline.md)). Your due dates are calculated from the day you start, and you approve them.
 
-1. Every task already has a due date, written on the task like `- Due: 2026-12-08 (Tuesday)`.
-2. Every task you add during the review gets a due date: urgent bugs Sat, Dec 12; everything else Tue, Dec 22. Claude suggests the date, you confirm it.
-3. At the start of every session, Claude shows you all your tasks in a table (task, title, due date, status, days left), taken from `npm run progress`, then says which one is due next.
-4. "Due" means the pull request is open and marked final. Write the due date and the date it was done in the task log and in the changelog line of the pull request description.
-5. If a task will be late, tell Sean that day and write it in [blocked.md](../03_TRACKING/blocked.md) with the new date you can make. Do not move a due date without telling Sean.
+1. Every task has an estimate in your task file, like `- Estimate: 1 day`. One day is about 4 hours of work. Claude writes the code quickly; most of the time goes into checking it on desktop and phone, the browser console, the task log and, for some tasks, your senior's answer.
+2. After the review questions, Claude asks three things. Like: "I start Wednesday, Dec 9, Monday to Saturday, 3 hours a day."
+   - the day you will start,
+   - which weekdays you can work,
+   - how many hours a day you can give the hub.
+3. Claude runs `npm run schedule` with your answers and shows the table it prints. A script works out the dates, not Claude, so they are always right. It does them one task after another: your review first, then urgent tasks of your own, then T1, T2, T5 to T9, T3, T4, then your other own tasks (S for Ian). A task with a senior check is due one working day after the work, to leave time for the answer. If the script says **DOES NOT FIT**, the schedule cannot be approved: start earlier, work more hours or days, or ask Sean which tasks to drop.
+4. You say yes, or ask for a change (a different start day, order or hours). Only after your yes does Claude run the same command with `--apply`. That writes every due date and the line `Deadlines approved: <you> on <date>` into your task file, on your review branch.
+5. You open the pull request for your review, and Sean merges it. That puts your approved dates on `main`. [PROGRESS.md](../../PROGRESS.md) reads due dates and the approval from `main` only, so a branch can never change them. Until then it says "Not yet" for your approval.
+6. No other task can be submitted before your review is merged. The harness check blocks it.
+7. When you add a task later, Claude gives it an estimate, runs the schedule again over everything unfinished, shows the new dates, and you approve again. That is the only way a due date moves, apart from item 9.
+8. At the start of every session, Claude shows you all your tasks in a table (task, title, estimate, due date, status, days left), taken from `npm run progress`, then says which one is due next.
+9. If a task will be late, tell Sean that day and write it in [blocked.md](../03_TRACKING/blocked.md). Claude then proposes a new schedule and you approve it again.
+10. "Due" means the pull request is open and marked final. Write the due date and the date it was done in the task log and in the changelog line of the pull request description.
+
+The command Claude runs for you (do not edit the dates by hand): `npm run schedule -- --who treasurer --start 2026-12-09 --days mon-sat --hours 3` (use `--who secretary` for Ian). Add `--apply` only after you said yes.
 
 ## Part 12. The progress file (PROGRESS.md)
 
 Sean follows your progress in one file at the top of the repository: [PROGRESS.md](../../PROGRESS.md). It shows every task: who, due date, status, days left, when it was submitted and verified, the pull request, and where the status was read from.
 
-1. You never edit or commit `PROGRESS.md` or `README.md`. A GitHub Action rebuilds `PROGRESS.md`, and the Progress section of `README.md`, on `main` every hour and after every merge. It reads your task file on `main` and on your branches, so your progress shows within the hour, even before Sean merges.
+1. You never edit or commit `PROGRESS.md` or `README.md`. A GitHub Action rebuilds `PROGRESS.md`, and the Progress section of `README.md`, on `main` every hour and after every merge. It reads your task file on `main` and on your branches (for status), but due dates and the approval only from `main`, so your progress shows within the hour, even before Sean merges.
 2. What you do keep up to date is your task file. Each task has these lines, and Claude updates them:
-   - `- Due: YYYY-MM-DD (<weekday>)`,
+   - `- Due: YYYY-MM-DD (<weekday>)`, or "not set yet" until your deadlines are approved and merged,
+   - `- Estimate: 1 day` (the estimate the schedule uses),
    - `- Status:` one of
      - `not started`
      - `in progress` (from your first change on the task's branch)
@@ -237,7 +248,9 @@ It runs from `main`, so it cannot be changed by a pull request. It marks your pu
 5. You changed the other officer's task file.
 6. Your task's status is still "not started" (the status was skipped).
 7. Your task says "submitted" without a date, without the pull request link, without a task log in `04_LOGS/tasks/`, or with the log's Checks part (desktop, phone, build) not filled in.
-8. A due date changed without an entry for that task in [blocked.md](../03_TRACKING/blocked.md).
+8. A due date changed, unless you approved a new schedule (the approval line changed) or wrote an entry for that task in [blocked.md](../03_TRACKING/blocked.md).
+9. Your review pull request (T0 or S0) has no approved deadlines, a task is missing its estimate or due date, or a task is due after Tue, Dec 29.
+10. Any other task's pull request is made before your review is merged (your deadlines are not approved on `main` yet).
 
 The check's summary says what to fix in plain words. Ask Claude to fix it, then push again.
 

@@ -25,7 +25,7 @@ A task counts as finished only when Sean has checked it against this rubric and 
 | 5 | Senior check | If the task changes what a document says or looks like, Alexis (Nico) or Trizy (Ian) validated it, with the date. | The pull request's Senior check part. |
 | 6 | Stayed in scope | Only the task's own files changed. No rules, scripts, PROGRESS.md, README.md, changelog.md, or the other officer's task file. | The pull request's file list (the harness check also blocks most of these). |
 | 7 | Safe data | Sample data only. No real receipts, names on new screens, student numbers, ID photos, or keys. | Reads the changes. |
-| 8 | On time | Submitted by the due date, or the delay is in [blocked.md](../03_TRACKING/blocked.md) and Sean agreed to the new date. | PROGRESS.md and blocked.md. |
+| 8 | On time | Submitted by the approved due date, or the delay is in [blocked.md](../03_TRACKING/blocked.md) and a new schedule was approved. | PROGRESS.md and blocked.md. |
 
 ## Guardrails this rubric adds for you and Claude
 

@@ -2,7 +2,8 @@
 
 For: Ian (Ian Patrick Flores). Senior who validates: Trizy (Trizy Gabriel N. Nicdao).
 
-Deadline: everything before January 2027, with a final check on Wed, Dec 30. Dates are in [timeline.md](timeline.md).
+Deadline: everything before January 2027 (the last due date is Tue, Dec 29; the final check is Wed, Dec 30). Each due date is calculated from the day Ian starts and approved by Ian ([timeline.md](timeline.md)).
+Deadlines approved: not yet. Claude asks Ian when they will start, proposes the dates, and Ian says yes or asks to change them.
 
 Router: [agents.md](../00_CORE/agents.md). Deadlines: [timeline.md](timeline.md). Back to: [overview.md](../02_CONTEXT/overview.md). Read first: [rules.md](../00_CORE/rules.md) and [review-questions.md](../02_CONTEXT/review-questions.md). Bug details: [findings.md](../03_TRACKING/findings.md). The Treasurer list is in [treasurer.md](treasurer.md).
 
@@ -36,9 +37,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S0. Review your section (do this first)
 
-- Due: 2026-12-04 (Friday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 1 day
 
 1. Open the live hub: https://sec-treas-hub.vercel.app/ on your computer and your phone. Switch to Secretary on the Events page.
 2. Answer every question in [review-questions.md](../02_CONTEXT/review-questions.md) with Claude, and list every flaw and error in your section.
@@ -60,9 +62,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S1. Minutes: keep the bottom bar at the bottom
 
-- Due: 2026-12-08 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 0.5 day
 
 - Bug: [findings.md](../03_TRACKING/findings.md), F1.
 - Branch: `secretary/S1-minutes-bar`
@@ -81,9 +84,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S2. Certificates: stop the bottom bar covering the signatory fields
 
-- Due: 2026-12-10 (Thursday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 0.5 day
 
 - Bug: [findings.md](../03_TRACKING/findings.md), F2.
 - Branch: `secretary/S2-certificates-bar` (start after S1 is merged, so you can reuse the same fix).
@@ -97,9 +101,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S3. Download Minutes and Certificates as PDF and Word
 
-- Due: 2026-12-27 (Sunday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 2 days, senior check
 
 - Why: officers need files to send, not only printouts.
 - Branch: `secretary/S3-export`
@@ -122,9 +127,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S4. Test on a real Android phone
 
-- Due: 2026-12-29 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: Sean's starting list (Nov 20)
+- Estimate: 1 day
 
 - Why: the hub has only been tested in a desktop browser's phone mode.
 - Branch: `secretary/S4-phone-checks` (for any fixes; the results go in the pull request).
@@ -139,9 +145,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S5. Filter events by date and by when they take place
 
-- Due: 2026-12-12 (Saturday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestion: "Filter homepage, terms of: dates, activity, when it will take place."
 - Branch: `secretary/S5-events-filters`
@@ -158,9 +165,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S6. Check marks on finished documents, and "Not submitted yet"
 
-- Due: 2026-12-15 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestions: "Check marks on accomplished tasks." and "Hasn't been submitted / Progress status."
 - Branch: `secretary/S6-check-marks`
@@ -176,9 +184,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S7. No names on the sign-in screen
 
-- Due: 2026-12-17 (Thursday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 0.5 day
 
 - Senior's suggestion: "Change homepage, dont show any names."
 - Branch: `secretary/S7-signin-no-names`
@@ -193,9 +202,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S8. Access settings: who can use the hub (screens now, rules later)
 
-- Due: 2026-12-19 (Saturday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestion: "Limit to treasurer, core officers adviser president (give permission and remove access to specific officers)."
 - Branch: `secretary/S8-access-settings`
@@ -212,9 +222,10 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 ## S9. Hand a document over to another officer
 
-- Due: 2026-12-22 (Tuesday)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: senior's suggestion (Nov 24)
+- Estimate: 1 day
 
 - Senior's suggestion: "Transferring documents status." (This task covers handing over. Nico's T9 shows it in each document's timeline.)
 - Branch: `secretary/S9-handover`
@@ -233,11 +244,15 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 
 Added by Claude from your answers to [review-questions.md](../02_CONTEXT/review-questions.md). Number them S10, S11, and so on (S5 to S9 are the senior's suggestions above).
 
-Every task here gets a due date when it is added ([timeline.md](timeline.md)):
+Every task here gets an estimate when it is added. One day is about 4 hours of work: Claude writes the code in minutes, and most of the time goes into checking it (desktop, phone, console, the task log, the senior's answer).
 
-- Urgent bugs (something broken, covered or wrong on a document): due Sat, Dec 12.
-- Everything else: due Tue, Dec 22.
-- Claude suggests the date, you confirm it, and Claude writes it on the task. [PROGRESS.md](../../PROGRESS.md) picks it up within the hour.
+- Small bug or wording fix: `0.5 day`.
+- Small feature or screen change: `1 day`.
+- Bigger feature: `2 days`.
+- Add `, senior check` if the task changes what a document says or looks like (the due date then leaves one extra day for Trizy's answer).
+- Add `- Priority: urgent` for something broken, covered or wrong on a document. Urgent tasks are scheduled right after the review.
+
+Then Claude re-runs the schedule over all your unfinished tasks, shows you the new dates, and you approve them. A task you add later means a new schedule and a new approval ([rules.md](../00_CORE/rules.md), part 11).
 
 Status is "not started", "in progress", "submitted YYYY-MM-DD" (pull request final), "returned YYYY-MM-DD: <reason>" (from Sean) or "verified YYYY-MM-DD" (only Sean, after the [rubric](../00_CORE/rubric.md)). Claude keeps it current; [PROGRESS.md](../../PROGRESS.md) is built from it.
 
@@ -246,9 +261,11 @@ Format for each task:
 ```
 ## S<number>. <short title>
 
-- Due: YYYY-MM-DD (<weekday>)
+- Due: not set yet (calculated from your start day, see timeline.md)
 - Status: not started
 - From: your review (<date>)
+- Estimate: 1 day
+- Priority: urgent        (only for urgent tasks)
 
 - What you saw or want: <in your words>
 - Desktop, phone or both:

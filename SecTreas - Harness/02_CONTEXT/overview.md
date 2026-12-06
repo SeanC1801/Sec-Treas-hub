@@ -7,7 +7,7 @@ The SecTreas - Harness folder tells Nico (Treasurer) and Ian (Secretary), and Cl
 - Seniors who validate the work: Alexis (senior Treasurer) for Nico, Trizy (senior Secretary) for Ian.
 - Live hub (always shows the latest `main`): https://sec-treas-hub.vercel.app/
 - Repository: https://github.com/SeanC1801/Sec-Treas-hub (private; ask Sean to add you as a collaborator)
-- Deadline: everything before January 2027, final check Wed, Dec 30 ([timeline.md](../01_SPECS/timeline.md)). Progress: [PROGRESS.md](../../PROGRESS.md)
+- Deadline: everything before January 2027, final check Wed, Dec 30. Each person's due dates are calculated from their start day and approved by them ([timeline.md](../01_SPECS/timeline.md)). Progress: [PROGRESS.md](../../PROGRESS.md)
 - Written: November 20, 2026
 
 ## Who reads what
@@ -49,13 +49,14 @@ The SecTreas - Harness folder tells Nico (Treasurer) and Ian (Secretary), and Cl
 - [review-questions.md](review-questions.md): the questions to answer before any work.
 - [treasurer.md](../01_SPECS/treasurer.md): Nico's tasks, in order.
 - [secretary.md](../01_SPECS/secretary.md): Ian's tasks, in order.
-- [timeline.md](../01_SPECS/timeline.md): a due date for every task, all before January.
+- [timeline.md](../01_SPECS/timeline.md): the estimate for every task and how due dates are calculated, all before January.
 - [PROGRESS.md](../../PROGRESS.md) (repo root): the progress table, rebuilt automatically every hour.
 - [rubric.md](../00_CORE/rubric.md): the 8 checks Sean uses before a task counts as finished.
 - [github-setup.md](github-setup.md): Sean's one-time GitHub setup.
 - [findings.md](../03_TRACKING/findings.md): the November 20 check of the hub, and the bugs found.
-- [backend-draft-aws.md](backend-draft-aws.md): the AWS draft and study plan for CCS (November 29).
-- [backend-proposal.md](backend-proposal.md): the proposed database and security design, for discussion with the seniors.
+- [backend-proposal.md](backend-proposal.md): the backend design: Supabase, cloud-hosted, for CCS (December 7). Includes the study plan.
+- [supabase/](supabase/): the schema sketch and its tests.
+- [backend-draft-aws.md](backend-draft-aws.md): the AWS draft. Rejected December 7. Reference only.
 - [hub-map.md](hub-map.md): facts about the code: files, screens, where data is saved, paper sizes, the status chain.
 - [decisions.md](../03_TRACKING/decisions.md): what Sean has already decided.
 - [learnings.md](../03_TRACKING/learnings.md): surprises and pitfalls in the code.

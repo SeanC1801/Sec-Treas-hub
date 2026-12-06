@@ -89,16 +89,27 @@ The hub makes documents from templates. Find out which ones they use, so the hub
 
 ## Step 9. Confirm the list
 
-1. Write each flaw, error or idea as a new task under "Your own tasks" in [treasurer.md](../01_SPECS/treasurer.md) (T5, T6, ...) or [secretary.md](../01_SPECS/secretary.md) (S5, S6, ...), with:
+1. Write each flaw, error or idea as a new task under "Your own tasks" in [treasurer.md](../01_SPECS/treasurer.md) (T10, T11, ...) or [secretary.md](../01_SPECS/secretary.md) (S10, S11, ...), with:
    - what they saw or want,
    - computer, phone, or both,
    - the screen,
    - steps to see it, if it is a bug,
-   - a due date from [timeline.md](../01_SPECS/timeline.md) ([rules.md](../00_CORE/rules.md), part 11). Suggest it and ask: "Is this date okay? Like: 'yes' or 'can it be Friday instead?'"
-   - the lines `- Status: not started` and `- From: your review (<date>)`.
-   [PROGRESS.md](../../PROGRESS.md) shows the new tasks within the hour, once they are pushed on the T0 or S0 branch.
+   - an estimate: `0.5 day` for a small fix, `1 day` for a small feature, `2 days` for a bigger one, plus `, senior check` if it changes what a document says or looks like ([rules.md](../00_CORE/rules.md), part 11),
+   - `- Priority: urgent` if something is broken, covered or wrong on a document,
+   - the lines `- Due: not set yet (calculated from your start day, see timeline.md)`, `- Status: not started` and `- From: your review (<date>)`.
 2. Show the full list and ask: "Is this list right? Would you like to add anything else? Like: 'yes, that's all' or 'add one more.'"
-3. Ask: "Which task do you want to do first? Like: 'T1.'"
-4. Tell them: "Next, we open the pull request for your review (T0 or S0). Sean merges it before you start any other task, because it sets all your due dates." Give the commands and the changelog line ([rules.md](../00_CORE/rules.md), part 2).
-5. Remind them: "If this task changes what a document says or looks like, ask your senior first (Alexis for Nico, Trizy for Ian). Would you like me to write that message for you?"
-6. Only then start the task, following [rules.md](../00_CORE/rules.md), part 4.
+
+## Step 10. Your start day and deadlines
+
+Your due dates are worked out from the day you start, and you approve them ([rules.md](../00_CORE/rules.md), part 11).
+
+1. Ask: "What day will you start working on the hub? Like: 'Wednesday, December 9.'" (Turn it into a date like 2026-12-09.)
+2. Ask: "Which days can you work? Like: 'Monday to Saturday' or 'Monday, Wednesday and Friday.'"
+3. Ask: "How many hours a day can you give the hub? Like: '3 hours.' Claude writes most of the code in minutes, so most of that time is for checking it works."
+4. Run `npm run schedule -- --who treasurer --start <date> --days <days> --hours <hours>` (`--who secretary` for Ian). Show the table exactly as printed.
+5. Ask: "Do you approve these dates? Like: 'yes', or 'move T3 later', or 'start on December 11 instead'." If they ask for a change, run it again with the new answers and show it again.
+6. If it says **DOES NOT FIT**, do not apply it. Say so, offer to start earlier or work more, and tell Sean if it still does not fit (write it in [blocked.md](../03_TRACKING/blocked.md)).
+7. Only after a clear yes, run the same command with `--apply`. It writes every due date and the `Deadlines approved:` line into their task file.
+8. Tell them: "Next, we open the pull request for your review (T0 or S0). Sean merges it before you start any other task, because it puts your approved dates on the main branch." Give the commands and the changelog line ([rules.md](../00_CORE/rules.md), part 2).
+9. Remind them: "If a task changes what a document says or looks like, ask your senior first (Alexis for Nico, Trizy for Ian). Would you like me to write that message for you?"
+10. Only then start the first task in the schedule, following [rules.md](../00_CORE/rules.md), part 4.

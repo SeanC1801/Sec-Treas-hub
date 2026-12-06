@@ -7,7 +7,8 @@
     "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "progress": "node scripts/progress.mjs"
+    "progress": "node scripts/progress.mjs",
+    "schedule": "node scripts/schedule.mjs"
   },
   "devDependencies": {
     "vite": "^6.4.5"

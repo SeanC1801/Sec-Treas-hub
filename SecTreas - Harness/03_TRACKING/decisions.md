@@ -23,7 +23,7 @@ Back to: [agents.md](../00_CORE/agents.md). These were decided by Sean (the proj
 
 ## Backend
 
-- The backend will use Supabase, with Google sign-in for @auf.edu.ph accounts. It is built only after both the Treasurer and Secretary sides are done. Sean designs the backend and its security. 2026-11 (before 2026-11-06).
+- (Earlier, before the AWS detour) The backend will use Supabase, with Google sign-in for @auf.edu.ph accounts. It is built only after both the Treasurer and Secretary sides are done. Sean designs the backend and its security. 2026-11 (before 2026-11-06).
 - Until then, everything is saved in the browser of the device in use.
 
 ## Handoff
@@ -43,3 +43,9 @@ Back to: [agents.md](../00_CORE/agents.md). These were decided by Sean (the proj
 - Every pull request into main must pass the harness check (`.github/workflows/harness-check.yml`), which runs from main so it cannot be bypassed. 2026-11-24.
 - The soft deadline (Plan B) is before January 2027, with a final check on Wed, Dec 30, because some members are in a school sports event. Plan B due dates moved, and the review (T0, S0) is due Fri, Dec 4. 2026-11-30 (replaces "before Dec 15" of 2026-11-24).
 - Plan A (by Nov 30) is removed: there is one deadline for everyone, before January 2027. 2026-11-30.
+- The AWS design (Lambda, RDS or Aurora, S3, Cognito) was rejected as over-engineered. The backend is **Supabase, cloud-hosted (Singapore region)**: PostgreSQL, Supabase Auth with Google limited to @auf.edu.ph, row level security, private Storage, functions and triggers for the approval chain, locks and history. Sean's choice; to be confirmed with the seniors and the CCS admins before building. 2026-12-07 (see `02_CONTEXT/backend-proposal.md`).
+- Not used: Next.js (the hub stays a Vite app), self-hosting Supabase, EC2, Convex, Firebase. 2026-12-07.
+- Money is stored as whole centavos, never a floating-point number. Allotted, actual and excess are calculated by the database. Approved documents are locked; reopening needs a reason and raises the revision. Status changes only through one function, and the history is append-only. 2026-12-07.
+- Pilot target: AUF-ACM only, with sign-in and budget requests saved in Supabase by December 31, 2026. Everything else follows in January. 2026-12-07.
+- Due dates are not fixed in advance. Each person gives their start day, working days and hours a day; `npm run schedule` calculates the dates from short estimates (one day is about 4 hours, because Claude writes the code and checking is the slow part); the person approves; Sean's merge of the review puts the approved dates on main; PROGRESS.md reads due dates and the approval from main only. The last due date is Tue, Dec 29 and the final check is Wed, Dec 30. 2026-12-07 (replaces the fixed dates of 2026-11-30).
+- No task can be submitted before the person's review (T0 or S0) with approved deadlines is merged. A due date can only move with a new approved schedule or a note in blocked.md. 2026-12-07.

@@ -1,8 +1,8 @@
 # Backend draft: AWS, for the College of Computer Studies
 
-Router: [agents.md](../00_CORE/agents.md). Earlier option: [backend-proposal.md](backend-proposal.md) (Supabase). Decisions: [decisions.md](../03_TRACKING/decisions.md).
+Router: [agents.md](../00_CORE/agents.md). **Current design: [backend-proposal.md](backend-proposal.md) (Supabase).** Decisions: [decisions.md](../03_TRACKING/decisions.md).
 
-Status: **draft for discussion, written November 29, 2026. Nothing is decided.** Take it to the seniors and the CCS admins. Once they agree, Sean records the decision in [decisions.md](../03_TRACKING/decisions.md) and the dates in [timeline.md](../01_SPECS/timeline.md).
+Status: **REJECTED on December 7, 2026 as over-engineered for this project. Kept for reference only. Do not build from this file.** The chosen design is [backend-proposal.md](backend-proposal.md). Original status: draft written November 29, 2026. Take it to the seniors and the CCS admins. Once they agree, Sean records the decision in [decisions.md](../03_TRACKING/decisions.md) and the dates in [timeline.md](../01_SPECS/timeline.md).
 
 ## What this draft is built on
 

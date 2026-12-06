@@ -12,6 +12,7 @@ const LEAD = "SeanC1801"; // the project lead: the only one who may write "verif
 const SPECS = "SecTreas - Harness/01_SPECS";
 const LOGS = "SecTreas - Harness/04_LOGS/tasks";
 const BLOCKED = "SecTreas - Harness/03_TRACKING/blocked.md";
+const LAST_DUE = "2026-12-29"; // no task may be due after this day (the final check on the live hub is Dec 30)
 const ROLES = { treasurer: { file: "treasurer.md", letter: "T", other: "secretary.md" }, secretary: { file: "secretary.md", letter: "S", other: "treasurer.md" } };
 
 const { BASE_REF = "origin/main", PR_REF = "HEAD", BRANCH = "", AUTHOR = "", TITLE = "" } = process.env;
@@ -61,6 +62,19 @@ if (!isLead) {
     else if (t.status.key === "none")
       fail("Status skipped", `${id} is "${t.status.label}"${codeChanged ? " but the code changed" : ""}.`, `Set "- Status: in progress" while working, and "- Status: submitted YYYY-MM-DD" when it is final.`);
 
+    // Rule 6b. Deadlines are approved before any other work. The review (T0/S0) carries the approval into main.
+    const mainFile = parseTaskFile(show(BASE_REF, `${SPECS}/${r.file}`) || "");
+    if (id === `${r.letter}0`) {
+      if (!head.approved.ok) fail("Deadlines not approved", "The task file still says the deadlines are not approved.", "Tell Claude when you will start, check the dates it proposes, and say yes. Claude then writes the dates and the approval line (npm run schedule ... --apply).");
+      const openTasks = [...head.tasks.values()].filter((x) => x.status.rank < 3);
+      const missing = openTasks.filter((x) => !x.due || x.estimate == null).map((x) => x.id);
+      if (missing.length) fail("Dates or estimates missing", `These tasks have no due date or no estimate: ${missing.join(", ")}.`, "Add a '- Estimate:' line to each one, then run the schedule with --apply so every task gets a due date.");
+      const late = openTasks.filter((x) => x.due && x.due > LAST_DUE).map((x) => `${x.id} (${x.due})`);
+      if (late.length) fail("Due date after the limit", `These are due after ${LAST_DUE}: ${late.join(", ")}.`, "Start earlier, work more hours or days, or ask Sean which tasks to drop.");
+    } else if (!mainFile.approved.ok) {
+      fail("Deadlines not approved yet", "Your deadlines are not approved and merged into main yet, so no other task can be submitted.", "Open the pull request for your review (T0 or S0) first and wait for Sean to merge it. Then bring main into your branch: git pull origin main. If git reports a conflict in your task file, ask Claude to fix it (keep both sides: the dates from main and your own status line), then commit.");
+    }
+
     // Rule 7. "submitted" needs proof.
     if (t && t.status.key === "submitted") {
       if (!t.status.date) fail("Submitted without a date", `${id} says submitted with no date.`, 'Write it as "- Status: submitted YYYY-MM-DD".');
@@ -78,13 +92,14 @@ if (!isLead) {
 
   // Rule 8. Due dates do not move silently.
   for (const r of Object.values(ROLES)) {
-    const before = parseTaskFile(show(base, `${SPECS}/${r.file}`) || "").tasks;
-    const after = parseTaskFile(show(PR_REF, `${SPECS}/${r.file}`) || "").tasks;
+    const beforeF = parseTaskFile(show(base, `${SPECS}/${r.file}`) || ""), afterF = parseTaskFile(show(PR_REF, `${SPECS}/${r.file}`) || "");
+    const before = beforeF.tasks, after = afterF.tasks;
+    const reapproved = afterF.approved.ok && beforeF.approved.text !== afterF.approved.text; // a new schedule the person approved
     const blockedAdded = added(BLOCKED).join("\n");
     for (const [id, a] of after) {
       const b = before.get(id);
-      if (b && b.due && a.due && b.due !== a.due && !new RegExp(`\\b${id}\\b`).test(blockedAdded))
-        fail("Due date moved", `${id}'s due date changed from ${b.due} to ${a.due} without a note in blocked.md.`, `Add an entry for ${id} to blocked.md (why, and the new date Sean agreed), or put the date back.`);
+      if (b && b.due && a.due && b.due !== a.due && !reapproved && !new RegExp(`\\b${id}\\b`).test(blockedAdded))
+        fail("Due date moved", `${id}'s due date changed from ${b.due} to ${a.due} without a note in blocked.md.`, `Either run a new schedule with Claude and approve it (the approval line changes), or add an entry for ${id} to blocked.md (why, and the new date Sean agreed), or put the date back.`);
     }
   }
 }

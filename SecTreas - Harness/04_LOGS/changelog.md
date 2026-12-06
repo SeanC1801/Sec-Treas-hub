@@ -71,6 +71,12 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - One deadline for everyone, before January 2027: Plan A was removed and Plan B moved from before Dec 15. Due dates in [timeline.md](../01_SPECS/timeline.md) and both task files; the review (T0, S0) is due Dec 4.
 
+## December 7, 2026: backend decided
+
+- The AWS design was rejected as over-engineered. The backend design is now Supabase, cloud-hosted: [backend-proposal.md](../02_CONTEXT/backend-proposal.md), with a tested schema sketch in [supabase/](../02_CONTEXT/supabase/) (54 checks on a local PostgreSQL 16; not yet on a real Supabase project).
+
+- Due dates now follow each person's own start day: `scripts/schedule.mjs` (`npm run schedule`) calculates them from short estimates and the person approves them; PROGRESS.md reads due dates from main only and shows whether deadlines are approved; the harness check blocks tasks until the review with approved deadlines is merged.
+
 ---
 
 ## Format for new entries
