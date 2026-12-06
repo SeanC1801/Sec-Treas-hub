@@ -20,46 +20,46 @@ Then open http://localhost:5173. All data in the draft is sample data, saved in 
 The section below is updated automatically from the task files (the same data as [PROGRESS.md](PROGRESS.md)). Do not edit it by hand.
 
 <!-- PROGRESS:START -->
-_Updated 2026-12-06. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
+_Updated 2026-12-07. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
 
 ### Summary
 
-| Who | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
-|---|---|---|---|---|---|
-| Nico (Treasurer) | 0 of 10 | 0 | 10 | 1 | T0 Review your section (do this first): Fri, Dec 4 |
-| Ian (Secretary) | 0 of 10 | 0 | 10 | 1 | S0 Review your section (do this first): Fri, Dec 4 |
+| Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
+|---|---|---|---|---|---|---|
+| Nico (Treasurer) | Not yet | 0 of 10 | 0 | 10 | 0 | Waiting for start day and approval |
+| Ian (Secretary) | Not yet | 0 of 10 | 0 | 10 | 0 | Waiting for start day and approval |
 
 ### Nico (Treasurer)
 
 Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
 
-| Task | Title | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
-|---|---|---|---|---|---|---|---|---|---|
-| T0 | Review your section (do this first) | Fri, Dec 4 | Not started | **Late by 2 days** |  |  | Sean's starting list (Nov 20) |  | main |
-| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | Tue, Dec 8 | Not started | 2 days |  |  | Sean's starting list (Nov 20) |  | main |
-| T2 | Bring back "Copy link" for documents waiting on a signer | Thu, Dec 10 | Not started | 4 days |  |  | Sean's starting list (Nov 20) |  | main |
-| T5 | Add a Google Drive link to each budget request | Sat, Dec 12 | Not started | 6 days |  |  | senior's suggestion (Nov 24) |  | main |
-| T6 | Make budget requests editable at any stage | Tue, Dec 15 | Not started | 9 days |  |  | senior's suggestion (Nov 24) |  | main |
-| T7 | Add Budget Requests and Liquidation Reports to the sidebar | Thu, Dec 17 | Not started | 11 days |  |  | senior's suggestion (Nov 24) |  | main |
-| T8 | Send to the President for approval (screens now, email later) | Sat, Dec 19 | Not started | 13 days |  |  | senior's suggestion (Nov 24) |  | main |
-| T9 | Show a status timeline for each document | Tue, Dec 22 | Not started | 16 days |  |  | senior's suggestion (Nov 24) |  | main |
-| T3 | Download the Budget Request and Liquidation Report as PDF and Word | Sun, Dec 27 | Not started | 21 days |  |  | Sean's starting list (Nov 20) |  | main |
-| T4 | Test on a real Android phone | Tue, Dec 29 | Not started | 23 days |  |  | Sean's starting list (Nov 20) |  | main |
+| Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
+|---|---|---|---|---|---|---|---|---|---|---|
+| T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T5 | Add a Google Drive link to each budget request | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| T6 | Make budget requests editable at any stage | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| T7 | Add Budget Requests and Liquidation Reports to the sidebar | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| T8 | Send to the President for approval (screens now, email later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| T9 | Show a status timeline for each document | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 
 ### Ian (Secretary)
 
 Task file: [secretary.md](SecTreas%20-%20Harness/01_SPECS/secretary.md)
 
-| Task | Title | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
-|---|---|---|---|---|---|---|---|---|---|
-| S0 | Review your section (do this first) | Fri, Dec 4 | Not started | **Late by 2 days** |  |  | Sean's starting list (Nov 20) |  | main |
-| S1 | Minutes: keep the bottom bar at the bottom | Tue, Dec 8 | Not started | 2 days |  |  | Sean's starting list (Nov 20) |  | main |
-| S2 | Certificates: stop the bottom bar covering the signatory fields | Thu, Dec 10 | Not started | 4 days |  |  | Sean's starting list (Nov 20) |  | main |
-| S5 | Filter events by date and by when they take place | Sat, Dec 12 | Not started | 6 days |  |  | senior's suggestion (Nov 24) |  | main |
-| S6 | Check marks on finished documents, and "Not submitted yet" | Tue, Dec 15 | Not started | 9 days |  |  | senior's suggestion (Nov 24) |  | main |
-| S7 | No names on the sign-in screen | Thu, Dec 17 | Not started | 11 days |  |  | senior's suggestion (Nov 24) |  | main |
-| S8 | Access settings: who can use the hub (screens now, rules later) | Sat, Dec 19 | Not started | 13 days |  |  | senior's suggestion (Nov 24) |  | main |
-| S9 | Hand a document over to another officer | Tue, Dec 22 | Not started | 16 days |  |  | senior's suggestion (Nov 24) |  | main |
-| S3 | Download Minutes and Certificates as PDF and Word | Sun, Dec 27 | Not started | 21 days |  |  | Sean's starting list (Nov 20) |  | main |
-| S4 | Test on a real Android phone | Tue, Dec 29 | Not started | 23 days |  |  | Sean's starting list (Nov 20) |  | main |
+| Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
+|---|---|---|---|---|---|---|---|---|---|---|
+| S0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| S1 | Minutes: keep the bottom bar at the bottom | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| S2 | Certificates: stop the bottom bar covering the signatory fields | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| S3 | Download Minutes and Certificates as PDF and Word | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| S4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| S5 | Filter events by date and by when they take place | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| S6 | Check marks on finished documents, and "Not submitted yet" | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| S7 | No names on the sign-in screen | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| S8 | Access settings: who can use the hub (screens now, rules later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| S9 | Hand a document over to another officer | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 <!-- PROGRESS:END -->
