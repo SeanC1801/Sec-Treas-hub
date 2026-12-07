@@ -821,13 +821,21 @@ function openBR(ev,pre){if(S.ev===ev)return;
   persist();}
 const brState=ev=>S.ev===ev?S:(BRS[ev]||null);
 const brList=()=>[...(S.ev?[S.ev]:[]),...Object.keys(BRS)];
-/* an approved budget request becomes a request you can liquidate */
-function syncApproved(){for(const ev of brList()){const st=brState(ev);if(!st||st.stage!==4)continue;
-  const ex=REQS.find(r=>r.id===ev);if(ex&&!ex.provisional)continue;
+/* a budget request becomes a request you can liquidate. In this draft, sending it (stage 1 or later) counts as
+   approved, so the liquidation report follows on by itself with the request's name, date, venue, fund and lines.
+   Later edits to the request flow into the report; unsending it turns the report back into a draft. */
+function syncApproved(){for(const ev of brList()){const st=brState(ev);if(!st)continue;
+  const ex=REQS.find(r=>r.id===ev);
+  if(st.stage<1){ /* unsent: the report goes back to a draft that is not approved yet */
+    if(ex&&ex.fromBR){ex.fromBR=false;ex.provisional=true;delete ex.approved;}
+    continue;}
   const at=(st.log||[]).filter(x=>x.to===4).pop();
-  if(ex)REQS.splice(REQS.indexOf(ex),1); /* the early draft becomes a real, approved request; its receipts stay */
-  REQS.push({id:ev,name:st.d.name||"Untitled event",short:st.d.name,date:st.d.date,venue:st.d.venue,fund:fundLabel(st.d),ok:true,fromBR:true,
-    approved:at?new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric"}).format(new Date(at.at)):"",items:st.items.map(i=>[i.cat,i.note||"",amt(i)])});}}
+  const f={name:st.d.name||"Untitled event",short:st.d.name,date:st.d.date,venue:st.d.venue,fund:fundLabel(st.d),
+    approved:at?new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric"}).format(new Date(at.at)):"",items:st.items.map(i=>[i.cat,i.note||"",amt(i)])};
+  if(ex&&!ex.provisional&&!ex.fromBR)continue; /* an old approved request from the tracker stays as it is */
+  if(ex&&ex.fromBR){Object.assign(ex,f);continue;} /* keep the same object: an open report points at it */
+  if(ex)REQS.splice(REQS.indexOf(ex),1); /* the early draft becomes a real request; its receipts stay */
+  REQS.push({id:ev,...f,ok:true,fromBR:true});}}
 
 /* drafts in any order: a liquidation can be started before its budget is approved.
    Its categories come from the budget request draft if there is one; it can't be sent until approval. */
@@ -854,6 +862,7 @@ function logStage(doc,to,note){const u=me();doc.updated=Date.now();(doc.log||(do
 const SAVE_KEY="sectreas:treasurer:v1";let BOOTED=false;
 function setStamp(d){$("#stampDate").textContent=new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric",year:"numeric"}).format(d).toUpperCase().replace(",","")+" · "+new Intl.DateTimeFormat("en-PH",{hour:"numeric",minute:"2-digit"}).format(d).toUpperCase();}
 function persist(){if(!BOOTED)return;
+  syncApproved(); /* every change keeps each liquidation report in step with its budget request */
   const lrs={...LRS};if(L.req)lrs[L.req.id]=snapL();
   const data={v:1,at:Date.now(),area:AREA,
     S:{ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null},
