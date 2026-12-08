@@ -106,7 +106,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T3. Download the Budget Request and Liquidation Report as PDF and Word
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: done
 - From: Sean's starting list (Nov 20)
 - Estimate: 2 days, senior check
 
