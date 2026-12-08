@@ -48,7 +48,7 @@ Nico and Ian do not work on the backend unless Sean gives them a task here. Thei
 ## Daily rules
 
 - At the start of each session, Claude shows all your tasks with their due dates and status, then says which is due next.
-- Claude keeps your task file's Status line up to date, and you push it on your branch. [PROGRESS.md](../../PROGRESS.md) updates on its own within the hour; due dates and your approval come from `main` only ([rules.md](../00_CORE/rules.md), part 12).
+- Claude keeps your task file's Status line up to date, and you push it on your branch. [PROGRESS.md](../../PROGRESS.md) updates on its own a minute or two after each push (each push marks the tasks it touches as submitted); due dates and your approval come from `main` only ([rules.md](../00_CORE/rules.md), part 12).
 - A task counts as finished only when Sean verifies it against the [rubric](../00_CORE/rubric.md) ([rules.md](../00_CORE/rules.md), part 13).
 - At the end of each day you work, update your task log in `04_LOGS/tasks/`.
 - If a task will be late, tell Sean that day and write it in [blocked.md](../03_TRACKING/blocked.md). Claude then proposes a new schedule and you approve it again.

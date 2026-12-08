@@ -216,20 +216,24 @@ The command Claude runs for you (do not edit the dates by hand): `npm run schedu
 
 Sean follows your progress in one file at the top of the repository: [PROGRESS.md](../../PROGRESS.md). It shows every task: who, due date, status, days left, when it was submitted and verified, the pull request, and where the status was read from.
 
-1. You never edit or commit `PROGRESS.md` or `README.md`. A GitHub Action rebuilds `PROGRESS.md`, and the Progress section of `README.md`, on `main` every hour and after every merge. It reads your task file on `main` and on your branches (for status), but due dates and the approval only from `main`, so your progress shows within the hour, even before Sean merges.
+1. You never edit or commit `PROGRESS.md` or `README.md`. A GitHub Action rebuilds `PROGRESS.md`, and the Progress section of `README.md`, on `main` after every push to any branch (within a minute or two), after every merge, and every hour. Your pushes never touch `PROGRESS.md`, so they cannot cause a merge conflict with it. Due dates and the approval come only from `main`.
+   - **Every push counts as submitting.** The tasks a push touches show as "Submitted" on the day of the push, waiting for Sean, even before a pull request. Sean then verifies or returns them (part 13).
 2. What you do keep up to date is your task file. Each task has these lines, and Claude updates them:
    - `- Due: YYYY-MM-DD (<weekday>)`, or "not set yet" until your deadlines are approved and merged,
    - `- Estimate: 1 day` (the estimate the schedule uses),
    - `- Status:` one of
      - `not started`
      - `in progress` (from your first change on the task's branch)
-     - `submitted YYYY-MM-DD` (the pull request is final: no flaws or errors on your localhost)
+     - `submitted YYYY-MM-DD` (the pull request is final: no flaws or errors on your localhost). `done`, `finished` and `complete` are read as submitted too
      - `returned YYYY-MM-DD: <reason>` (written by Sean: fix it and submit again)
      - `verified YYYY-MM-DD` (written only by Sean, after the rubric)
    - `- From: Sean's starting list`, `senior's suggestion`, or `your review`,
    - `- Pull request: <link>` once you open one.
 3. Claude updates those lines when a task is added, when it starts, when it is submitted, when it is returned, and when a date changes. They go into your next commit on the task's branch. Push your branch right after a status change (Claude gives you the commands), because Sean only sees what is pushed.
-4. Your branch only counts for its own task: `treasurer/T1-...` updates T1. New tasks from your review (on your T0 or S0 branch) show up too.
+4. Which tasks a push touches: the task number in the branch name (`treasurer/T1-...`), task numbers in its commit messages (`T1: bigger buttons`), and any task whose Status line it changed. So every commit message starts with its task number. A task Sean returned shows as submitted again only after a newer push. New tasks from your review (on your T0 or S0 branch) show up too.
+   - Pushed work that names no task is listed under "Pushed work not linked to a task", so Sean still sees it. To link it, add the task (like T10, with an estimate) and name it in the next commit message.
+   - Any branch name is read: a branch counts for you if its name starts with `treasurer`/`secretary` or it changes your task file. The harness check still needs `treasurer/T<number>-...` names for pull requests (part 13).
+   - The trigger for pushes lives in `.github/workflows/branch-push.yml`. A branch made before it existed only triggers it after `git pull origin main`; until then the hourly run picks it up.
 5. To preview the table on your computer, Claude can run `npm run progress`. It writes `PROGRESS.preview.md`, which git ignores, so it can never end up in a commit.
 6. If the table looks wrong, the task files are right. Tell Sean; do not edit `PROGRESS.md`.
 

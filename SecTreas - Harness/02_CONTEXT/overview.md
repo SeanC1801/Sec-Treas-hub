@@ -50,7 +50,7 @@ The SecTreas - Harness folder tells Nico (Treasurer) and Ian (Secretary), and Cl
 - [treasurer.md](../01_SPECS/treasurer.md): Nico's tasks, in order.
 - [secretary.md](../01_SPECS/secretary.md): Ian's tasks, in order.
 - [timeline.md](../01_SPECS/timeline.md): the estimate for every task and how due dates are calculated, all before January.
-- [PROGRESS.md](../../PROGRESS.md) (repo root): the progress table, rebuilt automatically every hour.
+- [PROGRESS.md](../../PROGRESS.md) (repo root): the progress table, rebuilt automatically after every push to any branch and every hour. Every push marks the tasks it touches as submitted.
 - [rubric.md](../00_CORE/rubric.md): the 8 checks Sean uses before a task counts as finished.
 - [github-setup.md](github-setup.md): Sean's one-time GitHub setup.
 - [findings.md](../03_TRACKING/findings.md): the November 20 check of the hub, and the bugs found.

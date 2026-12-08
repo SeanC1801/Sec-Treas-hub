@@ -1,0 +1,16 @@
+# Any push to a branch other than main wakes up the Progress workflow, so PROGRESS.md updates within a minute.
+# This job does nothing itself and gets no secrets or write access. "Progress" then runs from MAIN
+# (workflow_run always uses main's copy), so a branch can never change how progress is built.
+name: Branch pushed
+
+on:
+  push:
+    branches-ignore: [main]
+
+permissions: {}
+
+jobs:
+  notify:
+    runs-on: ubuntu-latest
+    steps:
+      - run: echo "Pushed ${{ github.ref_name }}. The Progress workflow on main rebuilds PROGRESS.md next."

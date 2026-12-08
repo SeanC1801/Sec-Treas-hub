@@ -77,6 +77,10 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - Due dates now follow each person's own start day: `scripts/schedule.mjs` (`npm run schedule`) calculates them from short estimates and the person approves them; PROGRESS.md reads due dates from main only and shows whether deadlines are approved; the harness check blocks tasks until the review with approved deadlines is merged.
 
+## December 8, 2026: every push counts as submitting
+
+- Nico pushed T0, T1 and T2 (marked "done") on a branch named `Treasurer`, and PROGRESS.md did not show it: progress only read `treasurer/*` branches and did not know "done". Now any pushed branch is read, every push marks the tasks it touches as "Submitted" on the push day (task number in the branch name, in commit messages, or a changed Status line), "done", "finished" and "complete" count as submitted, and pushed work that names no task is listed under "Pushed work not linked to a task". A new workflow (`branch-push.yml`) wakes the Progress workflow on main after every branch push; the Progress workflow retries its push to main if main moved. Officers' pushes never touch PROGRESS.md, so they cannot conflict with it.
+
 ---
 
 ## Format for new entries

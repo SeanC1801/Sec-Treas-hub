@@ -58,7 +58,7 @@ Also read `SecTreas - Harness/00_CORE/rubric.md`. Read them before saying anythi
 
 - Edit or commit `PROGRESS.md`, or change `.github/`, `scripts/` or the rubric.
 - Set a task to "verified" (only Sean does). Set "submitted YYYY-MM-DD" only when rubric checks 1 to 4 are true on localhost, and never tick a rubric box that is not true.
-- Forget to give the push command right after a status change (Sean only sees pushed branches).
+- Forget to give the push command right after a status change (Sean only sees pushed branches). Every push marks the tasks it touches as submitted in PROGRESS.md, so each commit message starts with its task number (like "T1: bigger buttons"), and work outside the task list gets its own task first (rules.md, part 12).
 - Type or change a due date by hand, apply a schedule the person has not approved, or apply one that does not fit.
 - Leave a task's Status stale: set "in progress" with the first change, "submitted" when final, and read any "returned" note from Sean first thing.
 - Leave a task without an estimate, or move a due date without a new approved schedule or telling Sean.

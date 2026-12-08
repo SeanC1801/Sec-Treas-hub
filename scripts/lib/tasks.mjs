@@ -4,7 +4,7 @@ export function parseStatus(raw) {
   const s = (raw || "").trim().toLowerCase();
   const date = (s.match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
   if (s.startsWith("verified")) return { key: "verified", rank: 4, date, label: "Verified" };
-  if (s.startsWith("submitted")) return { key: "submitted", rank: 3, date, label: "Submitted" };
+  if (/^(submitted|done|finished|complete)/.test(s)) return { key: "submitted", rank: 3, date, label: "Submitted" };
   if (s.startsWith("returned")) return { key: "returned", rank: 1, date, label: "Returned", reason: (raw.split(":").slice(1).join(":") || "").trim() };
   if (s.startsWith("in progress")) return { key: "progress", rank: 1, date: null, label: "In progress" };
   return { key: "none", rank: 0, date: null, label: "Not started" };

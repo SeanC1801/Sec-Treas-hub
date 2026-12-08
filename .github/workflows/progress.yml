@@ -1,11 +1,15 @@
-# Rebuilds PROGRESS.md (and the Progress section of README.md) on main from the task files on main and on every treasurer/* and secretary/* branch.
-# Runs only from main (after a merge, every hour, or by hand), so officer branches never see the token.
+# Rebuilds PROGRESS.md (and the Progress section of README.md) on main from the task files on main and on every pushed branch.
+# Runs only from main: after a merge, after any branch push (through "Branch pushed"), every hour, or by hand.
+# Officer branches never run this file or see the token, and they never touch PROGRESS.md, so their pushes cannot conflict with it.
 # Uses the PROGRESS_TOKEN secret (Sean's fine-grained token) so it can push to the protected main branch.
 name: Progress
 
 on:
   push:
     branches: [main]
+  workflow_run:
+    workflows: ["Branch pushed"]
+    types: [completed]
   schedule:
     - cron: "7 * * * *"
   workflow_dispatch:
@@ -46,4 +50,10 @@ jobs:
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add PROGRESS.md README.md
           git commit -m "Update PROGRESS.md [skip ci]"
-          git push origin HEAD:main
+          # if someone pushed to main a moment ago, catch up and try again (only PROGRESS.md and README.md change here)
+          for i in 1 2 3; do
+            git push origin HEAD:main && exit 0
+            git pull --rebase origin main || { git rebase --abort; git reset --hard origin/main; TZ=Asia/Manila node scripts/progress.mjs --branches --write; git add PROGRESS.md README.md; git commit -m "Update PROGRESS.md [skip ci]" || exit 0; }
+            sleep 5
+          done
+          exit 1
