@@ -20,7 +20,7 @@ Then open http://localhost:5173. All data in the draft is sample data, saved in 
 The section below is updated automatically from the task files (the same data as [PROGRESS.md](PROGRESS.md)). Do not edit it by hand.
 
 <!-- PROGRESS:START -->
-_Updated 2026-12-07. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
+_Updated 2026-12-08. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
 
 ### Summary
 
