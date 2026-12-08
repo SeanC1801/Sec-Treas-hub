@@ -20,13 +20,13 @@ Then open http://localhost:5173. All data in the draft is sample data, saved in 
 The section below is updated automatically from the task files (the same data as [PROGRESS.md](PROGRESS.md)). Do not edit it by hand.
 
 <!-- PROGRESS:START -->
-_Updated 2026-12-08. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
+_Updated 2026-12-09. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
 
 ### Summary
 
 | Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
 |---|---|---|---|---|---|---|
-| Nico (Treasurer) | Not yet | 0 of 10 | 3 | 10 | 0 | Waiting for start day and approval |
+| Nico (Treasurer) | Not yet | 0 of 10 | 4 | 10 | 0 | Waiting for start day and approval |
 | Ian (Secretary) | Not yet | 0 of 10 | 0 | 10 | 0 | Waiting for start day and approval |
 
 ### Nico (Treasurer)
@@ -38,7 +38,7 @@ Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
 | T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
 | T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
 | T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
-| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
 | T4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
 | T5 | Add a Google Drive link to each budget request | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T6 | Make budget requests editable at any stage | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
