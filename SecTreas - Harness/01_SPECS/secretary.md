@@ -284,7 +284,7 @@ Format for each task:
 
 - Done by Sean with Claude, because Ian handed the Secretary side over. Sean approved each choice first.
 - Branch: `secretary/S1-secretary-fixes` (together with S1 and S2)
-- What changed: long certificate names wrap to two lines instead of being cut off, and a name that can't fit blocks printing; certificate names print in capitals; final minutes are locked until "Back to draft"; Print is the main button on final minutes; clearer attendee chips; "Zoom in to read" on phones; Minutes and Certificates in the Secretary's sidebar; Secretary-first event summaries; no Treasurer switch for the Secretary; no leftover "Signed out" message. Details: [findings.md](../03_TRACKING/findings.md), F4 to F14.
+- What changed: long certificate names wrap to two lines instead of being cut off, and a name that can't fit blocks printing; certificate names print in capitals; final minutes are locked until "Back to draft"; Print is the main button on final minutes; clearer attendee chips; "Zoom in to read" on phones; Minutes and Certificates in the Secretary's sidebar; Secretary-first event summaries; repeated certificate names are summed up with a "Remove repeats" button and block printing, and the name count updates as you type (branch `secretary/S10-certificate-repeats`); no Treasurer switch for the Secretary; no leftover "Signed out" message. Details: [findings.md](../03_TRACKING/findings.md), F4 to F14.
 - Files: `src/minutes.js`, `src/minutes.css`, `src/certs.js`, `src/certs.css`, `src/hub.js`
 - Checked on: desktop yes, phone yes (375 px), build passed
 - Senior validation: not yet. Trizy should see the capital names and two-line names on a certificate.

@@ -85,6 +85,8 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - Ian handed the Secretary side to Sean. Claude audited it as Ian on desktop and phone ([findings.md](../03_TRACKING/findings.md), F4 to F14) and, with Sean's approval of each choice, fixed it on branch `secretary/S1-secretary-fixes`: the Minutes and Certificates bottom bar stays at the bottom (S1, S2), long certificate names wrap instead of being cut off, names print in capitals, final minutes are locked, Print leads on final minutes, clearer attendee chips, "Zoom in to read" on phones, Minutes and Certificates in the Secretary's sidebar, Secretary-first summaries, no Treasurer switch for the Secretary, and the "Signed out" message no longer follows a sign-in (S10).
 
+- Certificates, after Sean's testing: the left panel's name count updates as you type, and repeated names show one summary with a "Remove repeats" button and block printing until each name is listed once ([findings.md](../03_TRACKING/findings.md), F15 and F16).
+
 ---
 
 ## Format for new entries
