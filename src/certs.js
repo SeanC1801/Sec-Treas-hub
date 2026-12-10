@@ -61,6 +61,12 @@ function people(c) {
   });
   return out;
 }
+// names listed more than once: which ones, and how many extra lines
+function repeats(P) { const names = [...new Set(P.filter((p) => p.dup).map((p) => p.name))]; return { names, extra: P.filter((p) => p.dup).length }; }
+// keeps the first line of each name (as typed) and drops the repeats; blank lines go too
+function withoutRepeats(text) { const seen = new Set(); return String(text || "").split("\n").filter((raw) => { const line = raw.trim(); if (!line) return false; const k = line.split(/\s+[—–-]\s+|\t/)[0].trim().replace(/\s+/g, " ").toLocaleUpperCase("en-PH").toLowerCase(); if (seen.has(k)) return false; seen.add(k); return true; }).join("\n"); }
+// a batch prints only when every name fits and each name is listed once
+const blockers = (P) => ({ long: P.filter((p) => tooLong(p.name)), reps: repeats(P) });
 const MAX_NAME_PT = 34, MIN_NAME_PT = 22; // the name line is 640pt wide on a 842pt page
 let ctx;
 function namePt(name) {
@@ -137,7 +143,7 @@ function render() {
   const rail = list
     ? `<div class="kicker">Secretary</div><h1>Certificates</h1><p class="rail-p">A batch of certificates from one list of names, in the chapter’s design.</p>`
     : `<div class="kicker">Certificates · ${TYPES[c.type].label}</div><h1>${esc(c.event || "Untitled event")}</h1>
-       <dl><dt>Given</dt><dd>${esc(dShort(c.date))}</dd><dt>Names</dt><dd>${n}</dd></dl>
+       <dl><dt>Given</dt><dd>${esc(dShort(c.date))}</dd><dt>Names</dt><dd id="cRailN">${n}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-cgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(c, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
     <header class="topbar glass"><div class="tb-row"><button class="icon-btn" type="button" data-cclose aria-label="Close. Your certificates are saved"><svg class="i"><use href="#i-x"/></svg></button>
@@ -153,7 +159,7 @@ function dockView(c, list) {
   const P = people(c);
   if (DB.step === "review")
     return `<div class="tot"><div class="l">${P.length ? `${Math.min(DB.at, P.length - 1) + 1} of ${P.length}` : "No names"}</div><div class="s">A4 landscape</div></div>
-      <button class="key" type="button" id="cPrint"${P.length && !P.some((p) => tooLong(p.name)) ? "" : ' aria-disabled="true"'}><svg class="i"><use href="#i-print"/></svg>Print all ${P.length || ""}</button>`;
+      <button class="key" type="button" id="cPrint"${P.length && !blockers(P).long.length && !blockers(P).reps.extra ? "" : ' aria-disabled="true"'}><svg class="i"><use href="#i-print"/></svg>Print all ${P.length || ""}</button>`;
   const i = STEPS.findIndex((s) => s[0] === DB.step), nx = STEPS[i + 1];
   return `<div class="tot"><div class="l">Next</div><div class="s">${nx[1]}</div></div><button class="key" type="button" data-cgo="${nx[0]}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
 }
@@ -178,9 +184,10 @@ function detailsView(c) {
     <div class="m-foot"><span></span><button class="textbtn danger" type="button" id="cDel"><svg class="i"><use href="#i-trash"/></svg>Delete this batch</button></div></section>`;
 }
 function namesView(c) {
-  const P = people(c), bad = P.filter((p) => p.dup || tooLong(p.name));
+  const P = people(c), bad = P.filter((p) => !p.dup && tooLong(p.name)), R = repeats(P);
   const hint = c.type === "winner" ? "One per line, with the place after a dash: “Juan Dela Cruz — 1st Place”." : "One per line. Paste straight from a sheet or the attendance list.";
-  const flags = bad.length ? `<ul class="c-flags">${bad.map((p) => `<li>Line ${p.line}: <b>${esc(p.name)}</b> ${p.dup ? "is listed twice." : "is too long, even on two lines. Shorten the middle name or use an initial. The batch can’t print until it fits."}</li>`).join("")}</ul>` : "";
+  const rep = R.extra ? `<li class="c-rep"><span><b>${R.names.length === 1 ? "1 name is" : R.names.length + " names are"} repeated</b> (${R.extra} extra ${R.extra === 1 ? "line" : "lines"}): ${R.names.map(esc).join(", ")}. The batch can’t print until each name is listed once.</span><button class="ghost sm" type="button" id="cDedup">Remove repeats</button></li>` : "";
+  const flags = bad.length || R.extra ? `<ul class="c-flags">${rep}${bad.map((p) => `<li>Line ${p.line}: <b>${esc(p.name)}</b> is too long, even on two lines. Shorten the middle name or use an initial. The batch can’t print until it fits.</li>`).join("")}</ul>` : "";
   const shrunk = P.filter((p) => !p.dup && namePt(p.name) < MAX_NAME_PT - 0.5 && !twoLines(p.name)).length;
   const wrapped = P.filter((p) => twoLines(p.name) && !tooLong(p.name)).length;
   return `<section class="sheet sheet-pad"><h2 tabindex="-1">Names <span class="opt">(${P.length})</span></h2><p class="lede">${hint}</p>
@@ -193,7 +200,7 @@ function reviewView(c) {
   DB.at = Math.min(DB.at || 0, P.length - 1);
   const p = P[DB.at];
   return `<h2 class="sr" tabindex="-1">Preview and print</h2><div class="cpaper" aria-label="Certificate for ${esc(p.name)}">${certHTML(c, p)}</div>
-    <div class="c-flip"><button class="ghost sm" type="button" id="cPrev" aria-label="Previous name"${DB.at === 0 ? " disabled" : ""}>←</button><span><b>${esc(p.name)}</b>${p.dup ? ' <span class="c-warn">Listed twice</span>' : ""}${tooLong(p.name) ? ' <span class="c-warn">Too long to fit. Shorten it in Names</span>' : ""}</span><button class="ghost sm" type="button" id="cNext" aria-label="Next name"${DB.at === P.length - 1 ? " disabled" : ""}>→</button></div>
+    <div class="c-flip"><button class="ghost sm" type="button" id="cPrev" aria-label="Previous name"${DB.at === 0 ? " disabled" : ""}>←</button><span><b>${esc(p.name)}</b>${p.dup ? ' <span class="c-warn">Repeated. Remove it in Names</span>' : ""}${tooLong(p.name) ? ' <span class="c-warn">Too long to fit. Shorten it in Names</span>' : ""}</span><button class="ghost sm" type="button" id="cNext" aria-label="Next name"${DB.at === P.length - 1 ? " disabled" : ""}>→</button></div>
     <p class="hint">A4 landscape. Print all saves one PDF with a page per name.</p>`;
 }
 
@@ -207,7 +214,7 @@ root.addEventListener("input", (e) => {
     if (f === "event" && !c.reasonEdited) { c.reason = TYPES[c.type].reason(c.event || "[event]"); const w = $("#cWhy"); if (w) { w.value = c.reason; grow(w); } }
     if (f === "reason") c.reasonEdited = true;
     save();
-    if (f === "names") { const P = people(c); $("#cFlags").outerHTML = `<div id="cFlags">${namesView(c).split('<div id="cFlags">')[1].split("</section>")[0]}`; $(".sheet h2 .opt", root).textContent = `(${P.length})`; $(".tb-sub", root).textContent = `Certificates · ${P.length} ${P.length === 1 ? "name" : "names"}`; }
+    if (f === "names") { const P = people(c); $("#cFlags").outerHTML = `<div id="cFlags">${namesView(c).split('<div id="cFlags">')[1].split("</section>")[0]}`; $(".sheet h2 .opt", root).textContent = `(${P.length})`; const rn = $("#cRailN"); if (rn) rn.textContent = P.length; $(".tb-sub", root).textContent = `Certificates · ${P.length} ${P.length === 1 ? "name" : "names"}`; }
     if (f === "event") $(".tb-title", root).textContent = batchTitle(c);
     return;
   }
@@ -232,11 +239,18 @@ root.addEventListener("click", (e) => {
     TR.toast("Batch deleted", () => { DB.list.splice(i, 0, c); DB.cur = c.id; DB.step = "details"; save(); render(); });
     return;
   }
+  if (q("#cDedup")) {
+    const was = c.names, n = repeats(people(c)).extra; c.names = withoutRepeats(was); DB.at = 0; save(); render(); $("#cNames")?.focus();
+    TR.toast(`Removed ${n} repeated ${n === 1 ? "line" : "lines"}`, () => { c.names = was; save(); render(); });
+    return;
+  }
   if (q("#cPrev")) { DB.at = Math.max(0, DB.at - 1); save(false); render(); $("#cPrev")?.focus(); return; }
   if (q("#cNext")) { DB.at = DB.at + 1; save(false); render(); $("#cNext")?.focus(); return; }
   if (q("#cPrint")) {
     const P = people(c); if (!P.length) { TR.toast("Add names first"); return; }
-    const bad = P.filter((p) => tooLong(p.name)); if (bad.length) { TR.toast(`${bad.length === 1 ? "1 name is" : bad.length + " names are"} too long to fit. Shorten ${bad.length === 1 ? "it" : "them"} in Names first`); DB.at = P.indexOf(bad[0]); render(); return; }
+    const B = blockers(P);
+    if (B.reps.extra) { TR.toast(`${B.reps.names.length === 1 ? "1 name is" : B.reps.names.length + " names are"} repeated. Remove the repeats in Names first`); DB.at = P.findIndex((p) => p.dup); render(); return; }
+    const bad = B.long; if (bad.length) { TR.toast(`${bad.length === 1 ? "1 name is" : bad.length + " names are"} too long to fit. Shorten ${bad.length === 1 ? "it" : "them"} in Names first`); DB.at = P.indexOf(bad[0]); render(); return; }
     $("#printArea").innerHTML = `<div class="cpaper cprint">${P.map((p) => certHTML(c, p)).join("")}</div>`;
     $("#pageSize").textContent = "@page{size:297mm 210mm;margin:0}";
     window.print();

@@ -87,6 +87,8 @@ Checked by Claude for Sean, signed in as Ian (Secretary), at desktop (1024 px) a
 | F12 | After signing in, the "Signed out" message was still showing. | The message is cleared on sign-in (everyone). |
 | F13 | Phone step tabs were cut off at the edge ("tails"), with no sign the strip scrolls. | The tab strip fades at its edges. |
 | F14 | Ian could switch to the Treasurer view. | A Secretary always works as Secretary; the switch is hidden for them. Treasurers keep it. |
+| F15 | Certificates: the left panel's name count stayed at the old number while typing ("Names 3" beside "12 names"). Found by Sean in testing. | The count updates as you type. |
+| F16 | Certificates: repeated names gave one warning line per repeat (all saying "listed twice", even for four copies) and still printed. Found by Sean in testing. | One summary ("3 names are repeated (9 extra lines)") with a "Remove repeats" button (keeps the first of each, with Undo). "Print all" is blocked until each name is listed once. Fixed on branch `secretary/S10-certificate-repeats`. |
 
 Not changed: Treasurer screens (checked after the fix: the Budget Request bar, the switch and the sidebar are as before).
 

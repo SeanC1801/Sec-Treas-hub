@@ -51,3 +51,6 @@
 /* a very long name wraps onto two balanced lines inside the name box instead of being cut off */
 .c-name.two{white-space:normal;text-wrap:balance;line-height:1.08;flex-wrap:wrap;align-content:center}
 #cert .key[aria-disabled="true"]{opacity:.5;cursor:not-allowed}
+/* repeated names: one summary line with its fix */
+.c-flags .c-rep{display:flex;flex-wrap:wrap;gap:var(--s2) var(--s3);align-items:center;justify-content:space-between}
+.c-flags .c-rep .ghost{flex:none}
