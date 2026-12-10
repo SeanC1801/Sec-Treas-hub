@@ -19,10 +19,10 @@ Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
 
 | Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
 |---|---|---|---|---|---|---|---|---|---|---|
-| T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
-| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
-| T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
-| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 8 |  | Sean's starting list (Nov 20) |  | Treasurer |
+| T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
+| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
+| T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
+| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
 | T4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
 | T5 | Add a Google Drive link to each budget request | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T6 | Make budget requests editable at any stage | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
