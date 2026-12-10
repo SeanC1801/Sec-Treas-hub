@@ -40,7 +40,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T0. Review your section (do this first)
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: done
 - From: Sean's starting list (Nov 20)
 - Estimate: 1 day
 
@@ -65,7 +65,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T1. Make the Budget Tracker's Open and Start buttons easy to tap
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: done
 - From: Sean's starting list (Nov 20)
 - Estimate: 0.5 day
 
@@ -85,7 +85,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T2. Bring back "Copy link" for documents waiting on a signer
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: done
 - From: Sean's starting list (Nov 20)
 - Estimate: 0.5 day, senior check
 
@@ -106,7 +106,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T3. Download the Budget Request and Liquidation Report as PDF and Word
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: done
 - From: Sean's starting list (Nov 20)
 - Estimate: 2 days, senior check
 

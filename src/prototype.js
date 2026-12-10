@@ -200,7 +200,7 @@ function renderDock(){
   else if(st==="proof"){const P=proofState();
     d.innerHTML=`<div class="tot"><div class="l">${P.need?"Proof":"Next"}</div><div class="s ${P.need?"over":""}" style="font-size:13px">${P.need?`${P.need} ${P.need===1?"ID photo":"ID photos"} missing`:"Preview & print"}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(st==="review"){
-    d.innerHTML=`<button class="ghost desk-only" type="button" data-act="copy"><svg class="i"><use href="#i-link"/></svg>Copy link</button>
+    d.innerHTML=`<button class="ghost" type="button" id="copyBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Copy as image"><svg class="i"><use href="#i-image"/></svg><span class="desk-only">Copy as image</span></button>
       <button class="ghost" type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-down"/></svg><span class="desk-only">Download</span><span class="phone-only">More</span></button>
       ${printBtn}<span style="flex:1"></span><button class="key" type="button" id="submitBtn" aria-label="Send to President">Send<span class="sub-to"> to President</span><svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(stg===1){
@@ -209,7 +209,6 @@ function renderDock(){
     d.innerHTML=`<div class="msg"><b>${STAGE[stg].t}</b><span class="desk-only">${STAGE[stg].s}</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
   else{
     d.innerHTML=`<div class="msg"><b>Approved by the CSC</b><span class="desk-only">${AREA==="liq"?"The liquidation is accepted.":"You can start buying."}</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
-  const cl=$("#copyLbl");if(cl)cl.textContent="Copy link for the President";
   sizeLens();
 }
 function remainL(){const A=lAllot(),T=lActual(),n=lPending();
@@ -443,22 +442,21 @@ $("#pfList").addEventListener("click",e=>{const b=e.target.closest("[data-pfdel]
   toast("Segment removed",()=>{S.d.program.splice(i,0,was);renderProgram();saved();});});
 
 /* ================= global actions ================= */
-const slug=s=>String(s||"draft").toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
 document.addEventListener("click",e=>{
   const ar=e.target.closest("[data-area]");if(ar){setArea(ar.dataset.area);return;}
   const gb=e.target.closest("[data-go]");if(gb){reviewGo(gb.dataset.go);return;}
   const to=e.target.closest("[data-to]");if(to&&!to.disabled){go(to.dataset.to,{force:to.classList.contains("stepbtn")||to.classList.contains("rstep")});return;}
   if(e.target.closest("[data-close-flow]")){if(AREA==="liq"&&L.step!=="tracker"&&!BACK.hub){go("tracker");toast("Back to the tracker. Your report is saved.");}else{BACK.hub=false;dispatchEvent(new CustomEvent("hub:close"));}return;}
   if(e.target.closest("#moreBtn")){togglePop(e.target.closest("#moreBtn"));return;}
+  if(e.target.closest("#copyBtn")){toggleCopyPop(e.target.closest("#copyBtn"));return;}
+  const ci=e.target.closest("[data-copyimg]");if(ci){closePop();if(ci.dataset.copyimg==="all")copyAllPages();else copyPage(0);return;}
   const a=e.target.closest("[data-act]");if(a){closePop();act(a.dataset.act);return;}
   if(e.target.closest("#submitBtn")){submit();return;}
   if(e.target.closest("#unsend")){D().submitted=null;D().stage=0;logStage(D(),0,"Unsent");go("review",{force:true});toast("Unsent. It’s back to draft");return;}
   if(e.target.closest("#homeBtn")){dispatchEvent(new CustomEvent("hub:close"));return;}
-  if(!e.target.closest("#morePop"))closePop();});
+  if(!e.target.closest("#morePop,#copyPop"))closePop();});
 function act(k){
-  if(k==="copy"){const link=location.href.split("?")[0].split("#")[0]+"#"+(AREA==="liq"?"liquidation-":"request-")+slug(D().d.name);
-    try{navigator.clipboard&&navigator.clipboard.writeText(link).catch(function(){});}catch(_){}toast("Link copied. Paste it in your org’s group chat");}
-  if(k==="pdf"||k==="word"){const n=k==="pdf"?"PDF":"Word file";toast(`Preparing ${n}…`);setTimeout(()=>toast(`${n} ready (sample)`),900);}
+  if(k==="pdf"||k==="word")saveDoc(k);
   if(k==="print")doPrint();}
 /* print: only the document pages, Long bond (8.5 × 13 in) */
 function doPrint(){const liq=AREA==="liq";
@@ -499,12 +497,224 @@ document.addEventListener("keydown",e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&D().step===ed){e.preventDefault();go("review");}});
 
 /* popover scales from its trigger */
-function togglePop(btn){const p=$("#morePop");if(p.classList.contains("open")){closePop();return;}const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
+function togglePop(btn){const p=$("#morePop");if(p.classList.contains("open")){closePop();return;}closePop();const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
   p.style.left=Math.max(8,r.left-d.left)+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
-function closePop(){const p=$("#morePop");if(!p.classList.contains("open"))return;p.classList.remove("open");const b=$("#moreBtn");b&&b.setAttribute("aria-expanded","false");}
+/* T2: the "Copy as image" choices open above their button, kept inside the screen on narrow phones */
+function toggleCopyPop(btn){const p=$("#copyPop");if(p.classList.contains("open")){closePop();return;}closePop();const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
+  p.style.left=Math.max(8,Math.min(r.left-d.left,d.width-p.offsetWidth-8))+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
+function closePop(){[["#morePop","#moreBtn"],["#copyPop","#copyBtn"]].forEach(([ps,bs])=>{const p=$(ps);if(!p||!p.classList.contains("open"))return;p.classList.remove("open");const b=$(bs);b&&b.setAttribute("aria-expanded","false");});}
+addEventListener("hub:close",()=>closePop());
+
+/* ================= T2: copy the preview as a picture, ready to paste in a chat =================
+   No library and nothing saved or uploaded: each page is drawn from the same HTML and styles as the preview
+   (SVG foreignObject → canvas → PNG) and put on the clipboard. Long bond, 8.5 × 13 in at 96 px per inch. */
+const PIC_W=816,PIC_H=1248,PIC_GAP=24;
+let picCSS=null;
+function pagesCSS(){if(picCSS)return picCSS;let t="";
+  for(const sh of document.styleSheets){try{for(const r of sh.cssRules)t+=r.cssText+"\n";}catch(_){/* the web font sheet can't be read; documents print in Arial */}}
+  return picCSS=t.replace(/]]>/g,"");}
+/* lays the document out off screen once, to measure each page and copy its HTML */
+async function pagePics(){const host=document.createElement("div");host.setAttribute("aria-hidden","true");
+  host.style.cssText=`position:fixed;left:-20000px;top:0;width:${PIC_W}px;pointer-events:none`;
+  host.innerHTML=`<div class="paper" style="width:${PIC_W}px"><div class="paper-in">${AREA==="liq"?lpaperHTML():paperHTML()}</div></div>`;
+  document.body.appendChild(host);
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    await Promise.all([...host.querySelectorAll("img")].map(i=>i.decode?i.decode().catch(()=>{}):null));
+    return [...host.querySelectorAll(".pg")].map(pg=>{const h=Math.max(PIC_H,Math.ceil(pg.getBoundingClientRect().height));
+      pg.style.height=h+"px";pg.style.minHeight="0";return{h,html:new XMLSerializer().serializeToString(pg)};});}
+  finally{host.remove();}}
+/* one or more pages, stacked with a grey gap, as a PNG (or a JPEG for the PDF download) */
+async function picBlob(pages,type="image/png",quality){const H=pages.reduce((a,p)=>a+p.h,0)+PIC_GAP*(pages.length-1),S=Math.min(2,Math.sqrt(16e6/(PIC_W*H))); /* sharp, but small enough for phones */
+  const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PIC_W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">`
+    +`<div xmlns="http://www.w3.org/1999/xhtml" style="width:${PIC_W}px;height:${H}px;background:#E6ECF2;margin:0"><style><![CDATA[${pagesCSS()}
+.pg{box-shadow:none !important;border-radius:0 !important}]]></style>`
+    +`<div class="paper" style="width:${PIC_W}px"><div class="paper-in" style="gap:${PIC_GAP}px">${pages.map(p=>p.html).join("")}</div></div></div></foreignObject></svg>`;
+  const img=new Image();
+  await new Promise((res,rej)=>{img.onload=res;img.onerror=()=>rej(new Error("The page couldn’t be drawn"));img.src="data:image/svg+xml;charset=utf-8,"+encodeURIComponent(svg);});
+  const c=document.createElement("canvas");c.width=Math.round(PIC_W*S);c.height=Math.round(H*S);
+  const x=c.getContext("2d");x.fillStyle="#E6ECF2";x.fillRect(0,0,c.width,c.height);x.scale(S,S);x.drawImage(img,0,0);
+  return new Promise((res,rej)=>c.toBlob(b=>b?res(b):rej(new Error("No picture")),type,quality));}
+/* the clipboard write starts right inside the tap, so browsers (Safari too) allow it; the picture follows */
+function putPic(blob){
+  if(!(navigator.clipboard&&navigator.clipboard.write&&window.ClipboardItem)){blob.catch(()=>{});toast("This browser can’t copy pictures. Use Print instead");return Promise.resolve(false);}
+  toast("Making the picture…");
+  try{return navigator.clipboard.write([new ClipboardItem({"image/png":blob})]).then(()=>true,()=>{toast("The picture couldn’t be copied here. Use Print instead");return false;});}
+  catch(_){blob.catch(()=>{});toast("The picture couldn’t be copied here. Use Print instead");return Promise.resolve(false);}}
+let picCount=0;
+function copyAllPages(){putPic(pagePics().then(all=>{picCount=all.length;return picBlob(all);})).then(ok=>{if(!ok)return;
+  toast(picCount>1?`All ${picCount} pages copied as one picture. Paste it in the chat`:"Copied. Paste it in the chat");});}
+function copyPage(i){putPic(pagePics().then(all=>{picCount=all.length;return picBlob([all[Math.min(i,all.length-1)]]);})).then(ok=>{if(!ok)return;const n=picCount;
+  if(i+1<n)toast(`Page ${i+1} of ${n} copied. Paste it in the chat`,()=>copyPage(i+1),"Copy next page");
+  else toast(n>1?`Page ${n} of ${n} copied. That’s every page`:"Copied. Paste it in the chat");});}
+
+/* ================= T3: Download PDF and Download Word, made from the same pages as the preview =================
+   No library and nothing uploaded. Chrome and Edge on a computer open a "Save as" window; other browsers save to Downloads. */
+const docName=ext=>`${AREA==="liq"?"Liquidation Report":"Budget Request"} - ${String(D().d.name||"Untitled event").replace(/[\\/:*?"<>|]+/g," ").replace(/\s+/g," ").trim()}.${ext}`;
+async function saveDoc(k){const pdf=k==="pdf",what=pdf?"PDF":"Word file",ext=pdf?"pdf":"docx",mime=pdf?"application/pdf":"application/vnd.openxmlformats-officedocument.wordprocessingml.document",name=docName(ext);
+  let fh=null;
+  /* the "Save as" window must open first, while the tap still counts */
+  if(window.showSaveFilePicker){try{fh=await window.showSaveFilePicker({suggestedName:name,types:[{description:what,accept:{[mime]:["."+ext]}}]});}
+    catch(e){if(e&&e.name==="AbortError")return;fh=null;}} /* cancelled: stop. Not allowed here (like a framed preview): save to Downloads */
+  toast(`Making the ${what}…`);
+  try{const blob=pdf?await pdfBlob():await wordBlob();
+    if(fh){const w=await fh.createWritable();await w.write(blob);await w.close();toast(`${what} saved as “${fh.name}”`);}
+    else{const u=URL.createObjectURL(blob),a=document.createElement("a");a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+      setTimeout(()=>URL.revokeObjectURL(u),60000);toast(`${what} downloaded. Look in your Downloads folder`);}}
+  catch(_){toast(`The ${what} couldn’t be made. Use Print instead`);}}
+
+/* PDF: each page drawn like Copy as image (as a JPEG), one picture per PDF page, Long bond 8.5 in wide (612 pt) */
+async function pdfBlob(){const imgs=[];
+  for(const p of await pagePics()){const b=await picBlob([p],"image/jpeg",0.92),bm=await createImageBitmap(b);
+    imgs.push({bytes:new Uint8Array(await b.arrayBuffer()),w:bm.width,h:bm.height,ph:p.h*0.75});if(bm.close)bm.close();}
+  const enc=new TextEncoder(),parts=[],offs=[];let len=0;
+  const put=x=>{const b=typeof x==="string"?enc.encode(x):x;parts.push(b);len+=b.length;};
+  const obj=(n,body)=>{offs[n]=len;put(`${n} 0 obj\n`);body();put("\nendobj\n");};
+  put("%PDF-1.4\n%\u00e2\u00e3\u00cf\u00d3\n");
+  obj(1,()=>put("<< /Type /Catalog /Pages 2 0 R >>"));
+  obj(2,()=>put(`<< /Type /Pages /Kids [${imgs.map((_,i)=>`${3+i*3} 0 R`).join(" ")}] /Count ${imgs.length} >>`));
+  imgs.forEach((im,i)=>{const n=3+i*3,ph=im.ph.toFixed(2),cs=`q 612 0 0 ${ph} 0 0 cm /Im0 Do Q`;
+    obj(n,()=>put(`<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 ${ph}] /Resources << /XObject << /Im0 ${n+1} 0 R >> >> /Contents ${n+2} 0 R >>`));
+    obj(n+1,()=>{put(`<< /Type /XObject /Subtype /Image /Width ${im.w} /Height ${im.h} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${im.bytes.length} >>\nstream\n`);put(im.bytes);put("\nendstream");});
+    obj(n+2,()=>put(`<< /Length ${cs.length} >>\nstream\n${cs}\nendstream`));});
+  const size=3+imgs.length*3,xref=len;
+  put(`xref\n0 ${size}\n0000000000 65535 f \n`+offs.slice(1).map(o=>String(o).padStart(10,"0")+" 00000 n \n").join(""));
+  put(`trailer\n<< /Size ${size} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+  return new Blob(parts,{type:"application/pdf"});}
+
+/* Word: a real .docx (Word, Google Docs, WPS and LibreOffice open it) built from the preview's own pages.
+   Each page is laid out off screen like the preview, then read back: paragraphs, tables, side-by-side blocks
+   (as borderless tables) and photos, with the sizes, fonts, colours and borders the preview shows.
+   The letterhead sits behind every page; each page's margins are its padding in the preview. 1 px = 15 twips = 9525 EMU. */
+const OX_W="http://schemas.openxmlformats.org/wordprocessingml/2006/main",OX_R="http://schemas.openxmlformats.org/officeDocument/2006/relationships",
+  OX_WP="http://schemas.openxmlformats.org/drawingml/2006/wordprocessingDrawing",OX_A="http://schemas.openxmlformats.org/drawingml/2006/main",
+  OX_PIC="http://schemas.openxmlformats.org/drawingml/2006/picture",OX_PKG="http://schemas.openxmlformats.org/package/2006/relationships";
+const XML_HEAD=`<?xml version="1.0" encoding="UTF-8" standalone="yes"?>`;
+const twp=px=>Math.round((Number(px)||0)*15);
+const hexC=c=>{const m=String(c).match(/[\d.]+/g);if(!m||m.length<3||(m.length>3&&+m[3]===0))return null;return m.slice(0,3).map(v=>Math.round(+v).toString(16).padStart(2,"0")).join("").toUpperCase();};
+const xmlText=s=>esc(String(s).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g,""));
+const oxGraphic=(rid,id,cx,cy)=>`<a:graphic xmlns:a="${OX_A}"><a:graphicData uri="${OX_PIC}"><pic:pic xmlns:pic="${OX_PIC}"><pic:nvPicPr><pic:cNvPr id="${id}" name="Picture ${id}"/><pic:cNvPicPr/></pic:nvPicPr><pic:blipFill><a:blip r:embed="${rid}"/><a:stretch><a:fillRect/></a:stretch></pic:blipFill><pic:spPr><a:xfrm><a:off x="0" y="0"/><a:ext cx="${cx}" cy="${cy}"/></a:xfrm><a:prstGeom prst="rect"><a:avLst/></a:prstGeom></pic:spPr></pic:pic></a:graphicData></a:graphic>`;
+/* pictures go in as PNG or JPEG (Word can't show every type a phone camera makes) */
+async function oxImage(src,el){try{const b=await (await fetch(src)).blob();
+  if(/^image\/(png|jpeg)$/.test(b.type))return{bytes:new Uint8Array(await b.arrayBuffer()),ext:b.type==="image/png"?"png":"jpeg"};
+  const im=el||await new Promise((res,rej)=>{const i=new Image();i.onload=()=>res(i);i.onerror=rej;i.src=src;});
+  const c=document.createElement("canvas");c.width=im.naturalWidth;c.height=im.naturalHeight;const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0);
+  const j=await new Promise(r=>c.toBlob(r,"image/jpeg",0.9));return j?{bytes:new Uint8Array(await j.arrayBuffer()),ext:"jpeg"}:null;}catch(_){return null;}}
+/* a .docx is a zip; files are stored as they are (no compression), which every app reads */
+let crcT=null;
+function crc32(b){if(!crcT){crcT=new Uint32Array(256);for(let n=0;n<256;n++){let c=n;for(let k=0;k<8;k++)c=c&1?0xEDB88320^(c>>>1):c>>>1;crcT[n]=c>>>0;}}
+  let c=~0;for(let i=0;i<b.length;i++)c=crcT[(c^b[i])&255]^(c>>>8);return (~c)>>>0;}
+function zipBlob(files,type){const enc=new TextEncoder(),out=[],cd=[];let off=0,cdLen=0;
+  for(const f of files){const name=enc.encode(f.name),data=typeof f.data==="string"?enc.encode(f.data):f.data,crc=crc32(data);
+    const h=new DataView(new ArrayBuffer(30));h.setUint32(0,0x04034b50,true);h.setUint16(4,20,true);h.setUint16(12,0x21,true);h.setUint32(14,crc,true);h.setUint32(18,data.length,true);h.setUint32(22,data.length,true);h.setUint16(26,name.length,true);
+    const c=new DataView(new ArrayBuffer(46));c.setUint32(0,0x02014b50,true);c.setUint16(4,20,true);c.setUint16(6,20,true);c.setUint16(14,0x21,true);c.setUint32(16,crc,true);c.setUint32(20,data.length,true);c.setUint32(24,data.length,true);c.setUint16(28,name.length,true);c.setUint32(42,off,true);
+    out.push(new Uint8Array(h.buffer),name,data);cd.push(new Uint8Array(c.buffer),name);off+=30+name.length+data.length;cdLen+=46+name.length;}
+  const e=new DataView(new ArrayBuffer(22));e.setUint32(0,0x06054b50,true);e.setUint16(8,files.length,true);e.setUint16(10,files.length,true);e.setUint32(12,cdLen,true);e.setUint32(16,off,true);
+  return new Blob([...out,...cd,new Uint8Array(e.buffer)],{type});}
+
+async function wordBlob(){
+  const host=document.createElement("div");host.setAttribute("aria-hidden","true");
+  host.style.cssText=`position:fixed;left:-20000px;top:0;width:${PIC_W}px;pointer-events:none`;
+  host.innerHTML=`<div class="paper" style="width:${PIC_W}px"><div class="paper-in">${AREA==="liq"?lpaperHTML():paperHTML()}</div></div>`;
+  document.body.appendChild(host);
+  try{if(document.fonts&&document.fonts.ready)await document.fonts.ready;
+    const imgs=[...host.querySelectorAll("img")];
+    await Promise.all(imgs.map(i=>i.decode?i.decode().catch(()=>{}):null));
+    const media=[],rels=[],picOf=new Map();
+    for(const im of imgs){const f=await oxImage(im.getAttribute("src"),im);if(!f)continue;
+      const n=`image${media.length+1}.${f.ext}`,rid=`rIdImg${media.length+1}`;media.push({name:"word/media/"+n,data:f.bytes});
+      rels.push(`<Relationship Id="${rid}" Type="${OX_R}/image" Target="media/${n}"/>`);picOf.set(im,{rid,nw:im.naturalWidth,nh:im.naturalHeight});}
+    const pg0=host.querySelector(".pg"),bg=pg0&&(getComputedStyle(pg0).backgroundImage.match(/^url\(["']?([^"')]+)/)||[])[1];
+    const lh=bg?await oxImage(bg):null;if(lh)media.push({name:"word/media/letterhead."+lh.ext,data:lh.bytes});
+    let pid=0;
+    const CS=n=>getComputedStyle(n),px=v=>parseFloat(v)||0,shown=cs=>cs.display!=="none"&&cs.visibility!=="hidden";
+    const bdr=(side,cs)=>{const S=side[0].toUpperCase()+side.slice(1),w=px(cs[`border${S}Width`]),s=cs[`border${S}Style`];if(!w||s==="none"||s==="hidden")return"";
+      return `<w:${side} w:val="${{dashed:"dashed",dotted:"dotted",double:"double"}[s]||"single"}" w:sz="${Math.max(2,Math.round(w*6))}" w:space="0" w:color="${hexC(cs[`border${S}Color`])||"000000"}"/>`;};
+    const spacer=h=>`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="${Math.max(1,twp(h))}" w:lineRule="exact"/></w:pPr></w:p>`;
+    const rPr=cs=>{const f=cs.fontFamily.split(",")[0].replace(/["']/g,"").trim(),c=hexC(cs.color);
+      return `<w:rPr><w:rFonts w:ascii="${esc(f)}" w:hAnsi="${esc(f)}" w:cs="${esc(f)}"/>${+cs.fontWeight>=600?"<w:b/>":""}${cs.fontStyle==="italic"?"<w:i/>":""}${c&&c!=="000000"?`<w:color w:val="${c}"/>`:""}<w:sz w:val="${Math.round(px(cs.fontSize)*1.5)}"/>${cs.textDecorationLine.includes("underline")?'<w:u w:val="single"/>':""}</w:rPr>`;};
+    /* inline content of one paragraph: text, line breaks and photos */
+    const collect=(n,out)=>{if(n.nodeType===3){const cs=CS(n.parentElement);out.push({t:cs.textTransform==="uppercase"?n.data.toUpperCase():n.data,cs});return;}
+      if(n.nodeType!==1)return;const cs=CS(n);if(!shown(cs))return;
+      if(n.tagName==="BR"){out.push({br:1});return;}if(n.tagName==="IMG"){out.push({img:n});return;}
+      for(const k of n.childNodes)collect(k,out);};
+    const runs=items=>{const r=[];let sp=true;
+      for(const it of items){if(it.t!=null){let t=it.t.replace(/\s+/g," ");if(sp)t=t.replace(/^ /,"");if(!t)continue;sp=t.endsWith(" ");r.push({...it,t});}
+        else{const l=r[r.length-1];if(it.br&&l&&l.t)l.t=l.t.replace(/ $/,"");sp=true;r.push(it);}}
+      while(r.length&&r[r.length-1].t!=null){const l=r[r.length-1];l.t=l.t.replace(/ $/,"");if(l.t)break;r.pop();}
+      let x="",has=false;
+      for(const it of r){if(it.t){has=true;x+=`<w:r>${rPr(it.cs)}<w:t xml:space="preserve">${xmlText(it.t)}</w:t></w:r>`;}
+        else if(it.br)x+="<w:r><w:br/></w:r>";
+        else if(it.img){const m=picOf.get(it.img),b=it.img.getBoundingClientRect();if(!m||!b.width||!b.height||!m.nw||!m.nh)continue;
+          const s=Math.min(b.width/m.nw,b.height/m.nh),cx=Math.round(m.nw*s*9525),cy=Math.round(m.nh*s*9525),id=++pid;has=true;
+          x+=`<w:r><w:drawing><wp:inline distT="0" distB="0" distL="0" distR="0"><wp:extent cx="${cx}" cy="${cy}"/><wp:docPr id="${id}" name="Picture ${id}"/>${oxGraphic(m.rid,id,cx,cy)}</wp:inline></w:drawing></w:r>`;}}
+      return has?x:"";};
+    const para=(items,cs,first,last)=>{const r=runs(items);if(!r)return"";const lhp=px(cs.lineHeight),ti=px(cs.textIndent),
+        b=(first?bdr("top",cs):"")+(last?bdr("bottom",cs):"");
+      return `<w:p><w:pPr>${b?`<w:pBdr>${b}</w:pBdr>`:""}<w:spacing w:before="${first?twp(px(cs.marginTop)):0}" w:after="${last?twp(px(cs.marginBottom)):0}"${lhp?` w:line="${twp(lhp)}" w:lineRule="atLeast"`:""}/>${ti?`<w:ind w:firstLine="${twp(ti)}"/>`:""}<w:jc w:val="${{center:"center",right:"right",end:"right",justify:"both"}[cs.textAlign]||"left"}"/></w:pPr>${r}</w:p>`;};
+    const isBlock=n=>n.nodeType===1&&(n.tagName==="TABLE"||(d=>d!=="none"&&d!=="contents"&&!d.startsWith("inline"))(CS(n).display));
+    /* children laid out in a row (flex or grid) become a borderless table, so they stay side by side */
+    const inRow=(el,cs)=>{const d=cs.display,row=(d.includes("flex")&&!cs.flexDirection.startsWith("column"))||(d.includes("grid")&&cs.gridTemplateColumns.trim().split(/\s+/).length>1);
+      if(!row||[...el.childNodes].some(n=>n.nodeType===3&&/\S/.test(n.data)))return false;
+      const kids=[...el.children].filter(k=>shown(CS(k)));if(kids.length<2)return false;
+      const tops=kids.map(k=>Math.round(k.getBoundingClientRect().top));return new Set(tops).size<kids.length;};
+    const gridTable=(rows,box,real,trs)=>{const ed=rows.flat().flatMap(c=>[c.l,c.r]).sort((a,b)=>a-b),E=[];ed.forEach(e=>{if(!E.length||e-E[E.length-1]>1.5)E.push(e);});
+      if(E.length<2)return"";
+      const at=x=>{let b=0;for(let i=1;i<E.length;i++)if(Math.abs(E[i]-x)<Math.abs(E[b]-x))b=i;return b;};
+      const grid=E.slice(1).map((e,i)=>Math.max(1,twp(e-E[i]))),wOf=(a,b)=>grid.slice(a,b).reduce((s,v)=>s+v,0);
+      const par=box.parentElement,pc=CS(par),base=par.getBoundingClientRect().left+px(pc.paddingLeft)+px(pc.borderLeftWidth);
+      const empty=(a,b)=>`<w:tc><w:tcPr><w:tcW w:w="${wOf(a,b)}" w:type="dxa"/>${b-a>1?`<w:gridSpan w:val="${b-a}"/>`:""}</w:tcPr><w:p/></w:tc>`;
+      const cont=rows.map(()=>[]);
+      let x=`<w:tbl><w:tblPr><w:tblW w:w="${twp(E[E.length-1]-E[0])}" w:type="dxa"/><w:tblInd w:w="${twp(E[0]-base)}" w:type="dxa"/><w:tblLayout w:type="fixed"/><w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="0" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="0" w:type="dxa"/></w:tblCellMar></w:tblPr><w:tblGrid>${grid.map(g=>`<w:gridCol w:w="${g}"/>`).join("")}</w:tblGrid>`;
+      rows.forEach((cells,i)=>{cells.forEach(c=>{for(let k=1;k<c.rs&&i+k<rows.length;k++)cont[i+k].push({...c,cont:true});});
+        const items=[...cells,...cont[i]].map(c=>({...c,a:at(c.l),b:at(c.r)})).filter(c=>c.b>c.a).sort((p,q)=>p.a-q.a);
+        let pos=0,tcs="";
+        for(const c of items){if(c.a<pos)continue;if(c.a>pos)tcs+=empty(pos,c.a);
+          const cs=CS(c.el),span=c.b-c.a;let p=`<w:tcW w:w="${wOf(c.a,c.b)}" w:type="dxa"/>${span>1?`<w:gridSpan w:val="${span}"/>`:""}${c.cont?"<w:vMerge/>":c.rs>1?'<w:vMerge w:val="restart"/>':""}`;
+          if(real){const b=["top","left","bottom","right"].map(s=>bdr(s,cs)).join(""),fill=hexC(cs.backgroundColor)||hexC(CS(c.el.parentElement).backgroundColor);
+            p+=`${b?`<w:tcBorders>${b}</w:tcBorders>`:""}${fill?`<w:shd w:val="clear" w:color="auto" w:fill="${fill}"/>`:""}<w:tcMar><w:top w:w="${twp(px(cs.paddingTop))}" w:type="dxa"/><w:left w:w="${twp(px(cs.paddingLeft))}" w:type="dxa"/><w:bottom w:w="${twp(px(cs.paddingBottom))}" w:type="dxa"/><w:right w:w="${twp(px(cs.paddingRight))}" w:type="dxa"/></w:tcMar>`;}
+          p+=`<w:vAlign w:val="${{middle:"center",bottom:"bottom"}[cs.verticalAlign]||"top"}"/>`;
+          let body=c.cont?"":blockXML(c.el);if(!/(<\/w:p>|<w:p\/>)$/.test(body))body+="<w:p/>";
+          tcs+=`<w:tc><w:tcPr>${p}</w:tcPr>${body}</w:tc>`;pos=c.b;}
+        if(pos<grid.length)tcs+=empty(pos,grid.length);
+        /* rows keep at least the preview's height (the photo boxes stay tall); header rows repeat on a new page */
+        const rh=real?trs[i].getBoundingClientRect().height:0;
+        x+=`<w:tr>${real?`<w:trPr>${trs[i].parentElement.tagName==="THEAD"?"<w:tblHeader/>":""}${rh?`<w:trHeight w:val="${twp(rh)}" w:hRule="atLeast"/>`:""}</w:trPr>`:""}${tcs}</w:tr>`;});
+      return x+"</w:tbl>";};
+    const blockXML=el=>{const cs=CS(el);if(!shown(cs))return"";
+      const around=t=>t?(px(cs.marginTop)>1?spacer(px(cs.marginTop)):"")+t+spacer(px(cs.marginBottom)):"";
+      if(el.tagName==="TABLE"){const trs=[...el.rows];
+        return around(gridTable(trs.map(tr=>[...tr.cells].map(td=>{const b=td.getBoundingClientRect();return{el:td,l:b.left,r:b.right,rs:td.rowSpan||1};})),el,true,trs));}
+      if(inRow(el,cs)){const rows=[];
+        [...el.children].filter(k=>shown(CS(k))).forEach(k=>{const b=k.getBoundingClientRect();let r=rows.find(R=>Math.abs(R.top-b.top)<2);if(!r)rows.push(r={top:b.top,cells:[]});r.cells.push({el:k,l:b.left,r:b.right,rs:1});});
+        rows.sort((a,b)=>a.top-b.top);return around(gridTable(rows.map(r=>r.cells),el,false));}
+      const groups=[];let cur=null;
+      for(const n of el.childNodes){if(isBlock(n)){cur=null;groups.push({block:n});}else{if(!cur)groups.push(cur={inl:[]});cur.inl.push(n);}}
+      const g=groups.filter(x=>x.block||x.inl.some(n=>n.nodeType===1||(n.nodeType===3&&/\S/.test(n.data))));
+      let x="";
+      if(g.length&&g[0].block&&px(cs.marginTop)>1)x+=spacer(px(cs.marginTop));
+      g.forEach((x2,i)=>{if(x2.block)x+=blockXML(x2.block);else{const it=[];x2.inl.forEach(n=>collect(n,it));x+=para(it,cs,i===0,i===g.length-1);}});
+      if(g.length&&g[g.length-1].block&&px(cs.marginBottom)>1)x+=spacer(px(cs.marginBottom));
+      return x;};
+    /* one Word section per preview page: Long bond 8.5 × 13 in, margins = the page's padding */
+    const pages=[...host.querySelectorAll(".pg")];
+    const sect=pb=>{const c=CS(pb);return `<w:sectPr>${lh?'<w:headerReference w:type="default" r:id="rIdHdr"/>':""}<w:pgSz w:w="12240" w:h="18720"/><w:pgMar w:top="${twp(px(c.paddingTop))}" w:right="${twp(px(c.paddingRight))}" w:bottom="${twp(px(c.paddingBottom))}" w:left="${twp(px(c.paddingLeft))}" w:header="0" w:footer="0" w:gutter="0"/></w:sectPr>`;};
+    const body=pages.map((pg,i)=>{const pb=pg.querySelector(".pg-body")||pg,x=blockXML(pb);
+      return i<pages.length-1?x+`<w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/>${sect(pb)}</w:pPr></w:p>`:x+sect(pb);}).join("");
+    const files=[
+      {name:"[Content_Types].xml",data:`${XML_HEAD}<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Default Extension="png" ContentType="image/png"/><Default Extension="jpeg" ContentType="image/jpeg"/><Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/><Override PartName="/word/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.styles+xml"/>${lh?'<Override PartName="/word/header1.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.header+xml"/>':""}</Types>`},
+      {name:"_rels/.rels",data:`${XML_HEAD}<Relationships xmlns="${OX_PKG}"><Relationship Id="rId1" Type="${OX_R}/officeDocument" Target="word/document.xml"/></Relationships>`},
+      {name:"word/document.xml",data:`${XML_HEAD}<w:document xmlns:w="${OX_W}" xmlns:r="${OX_R}" xmlns:wp="${OX_WP}"><w:body>${body}</w:body></w:document>`},
+      {name:"word/styles.xml",data:`${XML_HEAD}<w:styles xmlns:w="${OX_W}"><w:docDefaults><w:rPrDefault><w:rPr><w:rFonts w:ascii="Arial" w:hAnsi="Arial" w:cs="Arial"/><w:sz w:val="22"/></w:rPr></w:rPrDefault><w:pPrDefault><w:pPr><w:spacing w:before="0" w:after="0" w:line="240" w:lineRule="auto"/></w:pPr></w:pPrDefault></w:docDefaults></w:styles>`},
+      {name:"word/_rels/document.xml.rels",data:`${XML_HEAD}<Relationships xmlns="${OX_PKG}"><Relationship Id="rIdStyles" Type="${OX_R}/styles" Target="styles.xml"/>${lh?`<Relationship Id="rIdHdr" Type="${OX_R}/header" Target="header1.xml"/>`:""}${rels.join("")}</Relationships>`}];
+    if(lh)files.push(
+      {name:"word/header1.xml",data:`${XML_HEAD}<w:hdr xmlns:w="${OX_W}" xmlns:r="${OX_R}" xmlns:wp="${OX_WP}"><w:p><w:pPr><w:spacing w:before="0" w:after="0" w:line="20" w:lineRule="exact"/></w:pPr><w:r><w:drawing><wp:anchor distT="0" distB="0" distL="0" distR="0" simplePos="0" relativeHeight="0" behindDoc="1" locked="1" layoutInCell="1" allowOverlap="1"><wp:simplePos x="0" y="0"/><wp:positionH relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>0</wp:posOffset></wp:positionV><wp:extent cx="7772400" cy="11887200"/><wp:effectExtent l="0" t="0" r="0" b="0"/><wp:wrapNone/><wp:docPr id="9999" name="Letterhead"/><wp:cNvGraphicFramePr/>${oxGraphic("rIdLh",9999,7772400,11887200)}</wp:anchor></w:drawing></w:r></w:p></w:hdr>`},
+      {name:"word/_rels/header1.xml.rels",data:`${XML_HEAD}<Relationships xmlns="${OX_PKG}"><Relationship Id="rIdLh" Type="${OX_R}/image" Target="media/letterhead.${lh.ext}"/></Relationships>`});
+    return zipBlob([...files,...media],"application/vnd.openxmlformats-officedocument.wordprocessingml.document");}
+  finally{host.remove();}}
 
 /* toast (glass, control layer) */
-let tT;function toast(msg,undo){const t=$("#toast");$("#toastMsg").textContent=msg;const a=$("#toastAct");a.hidden=!undo;a.onclick=()=>{undo&&undo();t.classList.remove("show");};t.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("show"),undo?6000:2600);}
+/* the toast's button says "Undo" unless another label is given (like "Copy next page"), which also stays longer */
+let tT;function toast(msg,undo,label){const t=$("#toast");$("#toastMsg").textContent=msg;const a=$("#toastAct");a.hidden=!undo;a.textContent=label||"Undo";a.onclick=()=>{undo&&undo();t.classList.remove("show");};t.classList.add("show");clearTimeout(tT);tT=setTimeout(()=>t.classList.remove("show"),undo?(label?12000:6000):2600);}
 
 /* [Rafa] phone: dock slides away while the keyboard is up; header compacts on scroll */
 $("#app").addEventListener("focusin",e=>{if(touch()&&/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))$("#dockWrap").classList.add("away");});
