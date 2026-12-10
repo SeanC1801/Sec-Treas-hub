@@ -81,6 +81,10 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - Nico pushed T0, T1 and T2 (marked "done") on a branch named `Treasurer`, and PROGRESS.md did not show it: progress only read `treasurer/*` branches and did not know "done". Now any pushed branch is read, every push marks the tasks it touches as "Submitted" on the push day (task number in the branch name, in commit messages, or a changed Status line), "done", "finished" and "complete" count as submitted, and pushed work that names no task is listed under "Pushed work not linked to a task". A new workflow (`branch-push.yml`) wakes the Progress workflow on main after every branch push; the Progress workflow retries its push to main if main moved. Officers' pushes never touch PROGRESS.md, so they cannot conflict with it.
 
+## December 10, 2026: Secretary hub fixes (Sean, for Ian)
+
+- Ian handed the Secretary side to Sean. Claude audited it as Ian on desktop and phone ([findings.md](../03_TRACKING/findings.md), F4 to F14) and, with Sean's approval of each choice, fixed it on branch `secretary/S1-secretary-fixes`: the Minutes and Certificates bottom bar stays at the bottom (S1, S2), long certificate names wrap instead of being cut off, names print in capitals, final minutes are locked, Print leads on final minutes, clearer attendee chips, "Zoom in to read" on phones, Minutes and Certificates in the Secretary's sidebar, Secretary-first summaries, no Treasurer switch for the Secretary, and the "Signed out" message no longer follows a sign-in (S10).
+
 ---
 
 ## Format for new entries

@@ -63,7 +63,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## S1. Minutes: keep the bottom bar at the bottom
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: submitted 2026-12-10
 - From: Sean's starting list (Nov 20)
 - Estimate: 0.5 day
 
@@ -85,7 +85,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## S2. Certificates: stop the bottom bar covering the signatory fields
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: submitted 2026-12-10
 - From: Sean's starting list (Nov 20)
 - Estimate: 0.5 day
 
@@ -274,3 +274,18 @@ Format for each task:
 ```
 
 - (none yet)
+
+## S10. Secretary hub fixes from the December 10 audit
+
+- Due: not set yet (calculated from your start day, see timeline.md)
+- Status: submitted 2026-12-10
+- From: Sean's audit (Dec 10)
+- Estimate: 1 day, senior check
+
+- Done by Sean with Claude, because Ian handed the Secretary side over. Sean approved each choice first.
+- Branch: `secretary/S1-secretary-fixes` (together with S1 and S2)
+- What changed: long certificate names wrap to two lines instead of being cut off, and a name that can't fit blocks printing; certificate names print in capitals; final minutes are locked until "Back to draft"; Print is the main button on final minutes; clearer attendee chips; "Zoom in to read" on phones; Minutes and Certificates in the Secretary's sidebar; Secretary-first event summaries; no Treasurer switch for the Secretary; no leftover "Signed out" message. Details: [findings.md](../03_TRACKING/findings.md), F4 to F14.
+- Files: `src/minutes.js`, `src/minutes.css`, `src/certs.js`, `src/certs.css`, `src/hub.js`
+- Checked on: desktop yes, phone yes (375 px), build passed
+- Senior validation: not yet. Trizy should see the capital names and two-line names on a certificate.
+

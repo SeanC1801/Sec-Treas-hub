@@ -127,9 +127,11 @@ $("#apphead .hd-mark")?.addEventListener("click", (e) => { e.preventDefault(); s
 
 /* ---------------- hub chrome: Events · Profile (Events is the landing page) ---------------- */
 const ALL_TABS = [["events", "Events", "i-cal"], ["tracker", "Budget Tracker", "i-sheet"], ["profile", "Profile", "i-user"]];
-const trackerOK = () => !signerRole() && ui.lens !== "secretary"; // the Budget Tracker is the Treasurer's alone
+const trackerOK = () => !signerRole() && lensRole() !== "secretary"; // the Budget Tracker is the Treasurer's alone
 const tabsNow = () => ALL_TABS.filter((t) => t[0] !== "tracker" || trackerOK());
 const signerRole = () => me().role === "president" || me().role === "adviser";
+// the Secretary's own lists (every set of minutes and every certificate batch, with or without an event)
+const secTools = () => lensRole() !== "secretary" ? "" : [["minutes", "Minutes", "i-doc"], ["certs", "Certificates", "i-lib"]].map(([k, l, i]) => `<button type="button" data-tool="${k}" title="${l}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span></button>`).join("");
 /* the sidebar: brand, search, the tabs, guides, and you. New drafts start inside each event */
 function renderChrome() {
   if (ui.tab === "library") ui.tab = "events"; // Library is now part of Events
@@ -141,7 +143,7 @@ function renderChrome() {
   const initials = u.name.replace(/^(Ms\.|Mr\.)\s*/, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(0, 2).join("");
   $("#side").innerHTML = `<div class="side-brand">${LOGOS}<span class="wm lbl">sectreas hub</span>
       <button class="icon-btn side-min-btn" type="button" id="sideMin" aria-label="${min ? "Expand the sidebar" : "Collapse the sidebar"}" aria-pressed="${min}"><svg class="i"><use href="#i-collapse"/></svg></button></div>
-    <nav class="side-nav" aria-label="Hub">${tabsNow().map(([k, l, i]) => `<button type="button" data-tab="${k}"${cur(k)} title="${l}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span></button>`).join("")}</nav>
+    <nav class="side-nav" aria-label="Hub">${tabsNow().map(([k, l, i]) => `<button type="button" data-tab="${k}"${cur(k)} title="${l}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span></button>${k === "events" ? secTools() : ""}`).join("")}</nav>
     <div class="side-guides"><button type="button" data-tab="guides"${cur("guides")} title="Templates and guides"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="lbl">Templates and guides</span></button></div>
     <div class="side-foot"><div class="me"><span class="av" aria-hidden="true">${esc(initials)}</span><span class="lbl"><b>${esc(u.name)}</b><span>${esc(ROLES[u.role])}</span></span></div><button class="icon-btn" type="button" id="sideOut" aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-out"/></svg></button></div>`;
 }
@@ -156,6 +158,7 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.viewM
 $("#side").addEventListener("click", (e) => {
   const c = (s) => e.target.closest(s);
   const t = c("[data-tab]"); if (t) { ui.tab = t.dataset.tab; ui.evPage = null; keep(); closeSide(false); renderHub(); $("#hub").scrollTop = 0; $("#hubMain h1")?.focus?.(); return; }
+  if (c("[data-tool]")) { closeSide(false); return; } // the list opens through openTool (document click)
   if (c("#sideMin")) { ui.sideMin = !ui.sideMin; keep(); renderChrome(); $("#sideMin").focus(); return; }
   if (c("#sideOut")) { closeSide(false); setSession(null); TR.toast("Signed out"); setView("signin"); }
 });
@@ -226,7 +229,7 @@ function toolStatus(k) {
 }
 // a coloured heading band (Events and Profile)
 const bandK = (kind, title, right = "") => `<div class="sheet-h band ${kind}"><h2>${esc(title)}</h2>${right ? `<span>${esc(right)}</span>` : ""}</div>`;
-const lensRole = () => (signerRole() ? me().role : ui.lens);
+const lensRole = () => (signerRole() || me().role === "secretary" ? me().role : ui.lens); // a Secretary always works as Secretary
 
 /* ---- dates and due dates (Home was retired 2026-11-07; Events is the landing page) ---- */
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -336,12 +339,16 @@ function eventDocs(e) {
 }
 const brLabel = (st) => (isReturned(st) ? "Returned" : STAGE[st.stage].b);
 function eventSummary(e, x) {
-  const p = [];
+  const p = [], sec = lensRole() === "secretary";
+  if (sec) { // the Secretary's own documents first
+    p.push(x.certs.length ? plural(x.certs.length, "certificate batch", "certificate batches") : "No certificates yet");
+    p.push(x.mins.length ? plural(x.mins.length, "meeting", "meetings") : "No minutes yet");
+  }
   if (x.b) p.push(x.b.stage === 4 ? "Budget approved" : isReturned(x.b) ? "Budget returned" : x.b.stage === 0 ? "Budget draft" : "Budget " + STAGE[x.b.stage].b.toLowerCase());
   else if (x.bp) p.push("Budget approved"); else p.push("No budget yet");
   if (x.lr && x.lr.e.items.length) p.push(["LR draft", "LR with President", "LR with Adviser", "LR with CSC", "LR approved"][x.lr.e.stage]);
-  if (x.certs.length) p.push(plural(x.certs.length, "certificate batch", "certificate batches"));
-  if (x.mins.length) p.push(plural(x.mins.length, "meeting", "meetings"));
+  if (!sec && x.certs.length) p.push(plural(x.certs.length, "certificate batch", "certificate batches"));
+  if (!sec && x.mins.length) p.push(plural(x.mins.length, "meeting", "meetings"));
   return p.join(" · ");
 }
 const docBtn = (attrs, label, sub, status, cls = "") => `<li><button class="ev-doc" type="button" ${attrs}><span><span class="k">${esc(label)}</span><span class="s">${esc(sub)}</span></span>${status ? `<span class="stbtn ${cls}" style="text-decoration:none">${esc(status)}</span>` : ""}</button></li>`;
@@ -365,7 +372,7 @@ function eventDrop(e, x) {
     mins: x.mins.map((m) => docBtn(`data-evmn="${m.id}"`, `Minutes · Meeting, ${dShort(m.date)}`, "Talks about this event", m.final ? "Final" : "Draft", m.final ? "s4" : "s0")).join("")
       + (canStart("mins") ? (x.mins.length ? addBtn(`data-evmnnew="${e.id}"`, "Minutes for another meeting") : startBtn(`data-evmnnew="${e.id}"`, "Minutes", "Not discussed in any minutes yet")) : x.mins.length ? "" : noteRow("Minutes", notYet("mins", "Not discussed in any minutes yet"))),
   };
-  const order = ui.lens === "secretary" && !signerRole() ? ["certs", "mins", "br", "lr"] : ["br", "lr", "certs", "mins"];
+  const order = lensRole() === "secretary" ? ["certs", "mins", "br", "lr"] : ["br", "lr", "certs", "mins"];
   const edit = ui.evEdit === e.id
     ? `<div class="ev-edit"><div class="field"><label for="evN">Event</label><input class="line-in" id="evN" autocomplete="off" value="${esc(e.name)}"></div>
         <div class="two"><div class="field"><label for="evD">Date</label><input class="line-in" id="evD" type="date" value="${esc(e.date)}"></div><div class="field"><label for="evV">Venue</label><input class="line-in" id="evV" autocomplete="off" value="${esc(e.venue)}"></div></div>
@@ -452,7 +459,7 @@ function renderEvents() {
   const pg = ui.evPage && eventById(ui.evPage); if (pg) return renderEventPage(pg);
   ui.evPage = null;
   const role = lensRole(), lens = (k, l) => `<button type="button" role="radio" data-lens="${k}" aria-checked="${role === k}"${role === k ? ' aria-current="page"' : ""}>${l}</button>`;
-  const sw = signerRole() ? "" : `<div class="areas home-role" role="radiogroup" aria-label="Work as">${lens("treasurer", "Treasurer")}${lens("secretary", "Secretary")}</div>`;
+  const sw = signerRole() || me().role === "secretary" ? "" : `<div class="areas home-role" role="radiogroup" aria-label="Work as">${lens("treasurer", "Treasurer")}${lens("secretary", "Secretary")}</div>`;
   const head = titleBlock("Events", "Every activity", `<div class="who-row"><p class="who">${signerRole() ? "Tap an event to see its documents. Use Needs action to find what waits on you." : "Tap an event to open its documents, or start a draft for any of them."}</p>${sw}</div>`);
   const add = ui.evAdding
     ? `<section class="sheet sheet-pad ev-new"><h2>New event</h2><div class="fields"><div class="field"><label for="evNewN">Event</label><input class="line-in" id="evNewN" autocomplete="off" placeholder="e.g. Christmas Party"></div>
@@ -648,6 +655,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#siGo")) {
     const p = people()[signAs] || people()[0];
     setSession({ role: p[0], name: p[1] });
+    $("#toast").classList.remove("show"); // the "Signed out" message from before doesn't follow you in
     ui.tab = "events"; ui.lens = p[0] === "secretary" ? "secretary" : "treasurer";
     setView("hub");
   }
