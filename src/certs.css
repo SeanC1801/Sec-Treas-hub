@@ -40,3 +40,14 @@
 #printArea .cprint{display:block}
 #printArea .cprint .cpg{width:297mm;border-radius:0;box-shadow:none}
 @media print{ #printArea .cprint .cpg{height:210mm;aspect-ratio:auto;break-after:page} }
+
+/* the bottom bar stays at the bottom of the screen while the page scrolls (S2, F2). Scoped to #cert. */
+#cert > .dock-wrap{position:sticky;bottom:0;top:auto;margin-top:calc(-1 * var(--s2))}
+#cert > .layout{padding-bottom:var(--s5)}
+/* short pages: the content fills the screen so the bar still sits at the bottom */
+.device[data-view="cert"] #cert{display:flex;flex-direction:column}
+#cert > .layout{flex:1 0 auto;width:100%;box-sizing:border-box}
+#cert > .dock-wrap{flex:none}
+/* a very long name wraps onto two balanced lines inside the name box instead of being cut off */
+.c-name.two{white-space:normal;text-wrap:balance;line-height:1.08;flex-wrap:wrap;align-content:center}
+#cert .key[aria-disabled="true"]{opacity:.5;cursor:not-allowed}

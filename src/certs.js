@@ -54,7 +54,8 @@ function people(c) {
   String(c.names || "").split("\n").forEach((raw, i) => {
     const line = raw.trim(); if (!line) return;
     const m = line.split(/\s+[—–-]\s+|\t/);
-    const name = m[0].trim(), award = (m[1] || "").trim(), k = name.toLowerCase().replace(/\s+/g, " ");
+    // names always print in capitals, like the chapter's certificates; the Names box keeps what was typed
+    const name = m[0].trim().replace(/\s+/g, " ").toLocaleUpperCase("en-PH"), award = (m[1] || "").trim(), k = name.toLowerCase();
     const dup = seen.has(k); seen.set(k, true);
     out.push({ name, award, dup, line: i + 1 });
   });
@@ -68,7 +69,16 @@ function namePt(name) {
   const w = ctx.measureText(name).width;
   return Math.max(MIN_NAME_PT, Math.min(MAX_NAME_PT, (MAX_NAME_PT * 640) / Math.max(w, 1)));
 }
-const tooLong = (name) => namePt(name) <= MIN_NAME_PT + 0.01 && (() => { ctx.font = `700 ${MIN_NAME_PT}px "Libre Baskerville", Georgia, serif`; return ctx.measureText(name).width > 640; })();
+const widthAt = (name, pt) => { namePt(name); ctx.font = `700 ${pt}px "Libre Baskerville", Georgia, serif`; return ctx.measureText(name).width; };
+// a name too wide for one line at the smallest size wraps onto two lines (never cut off);
+// only a name too long even for two lines is an error, and the batch can't print until it's shortened
+const twoLines = (name) => widthAt(name, MIN_NAME_PT) > 640;
+const tooLong = (name) => {
+  if (!twoLines(name)) return false;
+  const words = name.split(" "); let best = Infinity; // the most balanced break into two lines
+  for (let i = 1; i < words.length; i++) best = Math.min(best, Math.max(widthAt(words.slice(0, i).join(" "), MIN_NAME_PT), widthAt(words.slice(i).join(" "), MIN_NAME_PT)));
+  return best > 640;
+};
 
 /* ---------------- the certificate ---------------- */
 const ord = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n + "<sup>" + (s[(v - 20) % 10] || s[v] || s[0]) + "</sup>"; };
@@ -86,11 +96,11 @@ function reasonHTML(c, award) {
 }
 function certHTML(c, p) {
   const T = TYPES[c.type];
-  const pt = namePt(p.name);
+  const pt = namePt(p.name), two = twoLines(p.name);
   return `<div class="cpg"><div class="c-in">
     <div class="c-title"><span>${T.title[0]}</span><span>${T.title[1]}</span></div>
     <div class="c-to">is presented to</div>
-    <div class="c-name" style="font-size:calc(100cqi*${pt.toFixed(2)}/842.25)">${esc(p.name)}</div>
+    <div class="c-name${two ? " two" : ""}" style="font-size:calc(100cqi*${pt.toFixed(2)}/842.25)">${esc(p.name)}</div>
     <div class="c-body"><p>${reasonHTML(c, p.award)}</p><p>${givenLine(c)}</p></div>
     <div class="c-sig l"><b>${esc(c.left.name)}</b><span>${esc(c.left.title)}</span></div>
     <div class="c-sig r"><b>${esc(c.right.name)}</b><span>${esc(c.right.title)}</span></div>
@@ -143,7 +153,7 @@ function dockView(c, list) {
   const P = people(c);
   if (DB.step === "review")
     return `<div class="tot"><div class="l">${P.length ? `${Math.min(DB.at, P.length - 1) + 1} of ${P.length}` : "No names"}</div><div class="s">A4 landscape</div></div>
-      <button class="key" type="button" id="cPrint"${P.length ? "" : ' aria-disabled="true"'}><svg class="i"><use href="#i-print"/></svg>Print all ${P.length || ""}</button>`;
+      <button class="key" type="button" id="cPrint"${P.length && !P.some((p) => tooLong(p.name)) ? "" : ' aria-disabled="true"'}><svg class="i"><use href="#i-print"/></svg>Print all ${P.length || ""}</button>`;
   const i = STEPS.findIndex((s) => s[0] === DB.step), nx = STEPS[i + 1];
   return `<div class="tot"><div class="l">Next</div><div class="s">${nx[1]}</div></div><button class="key" type="button" data-cgo="${nx[0]}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
 }
@@ -170,11 +180,12 @@ function detailsView(c) {
 function namesView(c) {
   const P = people(c), bad = P.filter((p) => p.dup || tooLong(p.name));
   const hint = c.type === "winner" ? "One per line, with the place after a dash: “Juan Dela Cruz — 1st Place”." : "One per line. Paste straight from a sheet or the attendance list.";
-  const flags = bad.length ? `<ul class="c-flags">${bad.map((p) => `<li>Line ${p.line}: <b>${esc(p.name)}</b> ${p.dup ? "is listed twice." : "is too long to fit at the smallest size. Shorten the middle name or use an initial."}</li>`).join("")}</ul>` : "";
-  const shrunk = P.filter((p) => !p.dup && namePt(p.name) < MAX_NAME_PT - 0.5 && !tooLong(p.name)).length;
+  const flags = bad.length ? `<ul class="c-flags">${bad.map((p) => `<li>Line ${p.line}: <b>${esc(p.name)}</b> ${p.dup ? "is listed twice." : "is too long, even on two lines. Shorten the middle name or use an initial. The batch can’t print until it fits."}</li>`).join("")}</ul>` : "";
+  const shrunk = P.filter((p) => !p.dup && namePt(p.name) < MAX_NAME_PT - 0.5 && !twoLines(p.name)).length;
+  const wrapped = P.filter((p) => twoLines(p.name) && !tooLong(p.name)).length;
   return `<section class="sheet sheet-pad"><h2 tabindex="-1">Names <span class="opt">(${P.length})</span></h2><p class="lede">${hint}</p>
     <div class="fields"><div class="field"><label for="cNames" class="sr">Names</label><textarea class="line-in grow-ta c-names" id="cNames" data-cf="names" rows="6" placeholder="${c.type === "winner" ? "e.g. Juan Dela Cruz — 1st Place" : "e.g. Juan Dela Cruz"}">${esc(c.names)}</textarea></div></div>
-    <div id="cFlags">${flags}${shrunk ? `<p class="lede fhelp">${shrunk} long ${shrunk === 1 ? "name is" : "names are"} set a little smaller so ${shrunk === 1 ? "it fits" : "they fit"} on one line.</p>` : ""}</div></section>`;
+    <div id="cFlags">${flags}${shrunk ? `<p class="lede fhelp">${shrunk} long ${shrunk === 1 ? "name is" : "names are"} set a little smaller so ${shrunk === 1 ? "it fits" : "they fit"} on one line.</p>` : ""}${wrapped ? `<p class="lede fhelp">${wrapped} very long ${wrapped === 1 ? "name prints" : "names print"} on two lines.</p>` : ""}</div></section>`;
 }
 function reviewView(c) {
   const P = people(c);
@@ -182,7 +193,7 @@ function reviewView(c) {
   DB.at = Math.min(DB.at || 0, P.length - 1);
   const p = P[DB.at];
   return `<h2 class="sr" tabindex="-1">Preview and print</h2><div class="cpaper" aria-label="Certificate for ${esc(p.name)}">${certHTML(c, p)}</div>
-    <div class="c-flip"><button class="ghost sm" type="button" id="cPrev" aria-label="Previous name"${DB.at === 0 ? " disabled" : ""}>←</button><span><b>${esc(p.name)}</b>${p.dup ? ' <span class="c-warn">Listed twice</span>' : ""}</span><button class="ghost sm" type="button" id="cNext" aria-label="Next name"${DB.at === P.length - 1 ? " disabled" : ""}>→</button></div>
+    <div class="c-flip"><button class="ghost sm" type="button" id="cPrev" aria-label="Previous name"${DB.at === 0 ? " disabled" : ""}>←</button><span><b>${esc(p.name)}</b>${p.dup ? ' <span class="c-warn">Listed twice</span>' : ""}${tooLong(p.name) ? ' <span class="c-warn">Too long to fit. Shorten it in Names</span>' : ""}</span><button class="ghost sm" type="button" id="cNext" aria-label="Next name"${DB.at === P.length - 1 ? " disabled" : ""}>→</button></div>
     <p class="hint">A4 landscape. Print all saves one PDF with a page per name.</p>`;
 }
 
@@ -225,6 +236,7 @@ root.addEventListener("click", (e) => {
   if (q("#cNext")) { DB.at = DB.at + 1; save(false); render(); $("#cNext")?.focus(); return; }
   if (q("#cPrint")) {
     const P = people(c); if (!P.length) { TR.toast("Add names first"); return; }
+    const bad = P.filter((p) => tooLong(p.name)); if (bad.length) { TR.toast(`${bad.length === 1 ? "1 name is" : bad.length + " names are"} too long to fit. Shorten ${bad.length === 1 ? "it" : "them"} in Names first`); DB.at = P.indexOf(bad[0]); render(); return; }
     $("#printArea").innerHTML = `<div class="cpaper cprint">${P.map((p) => certHTML(c, p)).join("")}</div>`;
     $("#pageSize").textContent = "@page{size:297mm 210mm;margin:0}";
     window.print();
