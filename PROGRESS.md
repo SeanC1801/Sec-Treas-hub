@@ -11,7 +11,7 @@ A task is **finished only when Sean has verified it** against the [rubric](SecTr
 | Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
 |---|---|---|---|---|---|---|
 | Nico (Treasurer) | Not yet | 0 of 10 | 4 | 10 | 0 | Waiting for start day and approval |
-| Ian (Secretary) | Not yet | 0 of 10 | 0 | 10 | 0 | Waiting for start day and approval |
+| Ian (Secretary) | Not yet | 0 of 11 | 3 | 11 | 0 | Waiting for start day and approval |
 
 ## Nico (Treasurer)
 
@@ -37,8 +37,8 @@ Task file: [secretary.md](SecTreas%20-%20Harness/01_SPECS/secretary.md)
 | Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
 |---|---|---|---|---|---|---|---|---|---|---|
 | S0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
-| S1 | Minutes: keep the bottom bar at the bottom | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
-| S2 | Certificates: stop the bottom bar covering the signatory fields | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| S1 | Minutes: keep the bottom bar at the bottom | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Thu, Dec 10 |  | Sean's starting list (Nov 20) |  | main |
+| S2 | Certificates: stop the bottom bar covering the signatory fields | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Thu, Dec 10 |  | Sean's starting list (Nov 20) |  | main |
 | S3 | Download Minutes and Certificates as PDF and Word | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
 | S4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
 | S5 | Filter events by date and by when they take place | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
@@ -46,6 +46,7 @@ Task file: [secretary.md](SecTreas%20-%20Harness/01_SPECS/secretary.md)
 | S7 | No names on the sign-in screen | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | S8 | Access settings: who can use the hub (screens now, rules later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | S9 | Hand a document over to another officer | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| S10 | Secretary hub fixes from the December 10 audit | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Thu, Dec 10 |  | Sean's audit (Dec 10) |  | main |
 
 ## Pushed work not linked to a task
 
