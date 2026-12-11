@@ -10,7 +10,7 @@ A task is **finished only when Sean has verified it** against the [rubric](SecTr
 
 | Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
 |---|---|---|---|---|---|---|
-| Nico (Treasurer) | Not yet | 0 of 10 | 4 | 10 | 0 | Waiting for start day and approval |
+| Nico (Treasurer) | Not yet | 0 of 10 | 6 | 10 | 0 | Waiting for start day and approval |
 | Ian (Secretary) | Not yet | 0 of 11 | 3 | 11 | 0 | Waiting for start day and approval |
 
 ## Nico (Treasurer)
@@ -19,13 +19,13 @@ Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
 
 | Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
 |---|---|---|---|---|---|---|---|---|---|---|
-| T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
-| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
-| T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
-| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean |  |  | Sean's starting list (Nov 20) |  | main |
-| T4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
+| T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Fri, Dec 11 |  | Sean's starting list (Nov 20) | https://github.com/SeanC1801/Sec-Treas-hub/pull/2 | harness/record-treasurer-progress |
+| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Fri, Dec 11 |  | Sean's starting list (Nov 20) |  | harness/record-treasurer-progress |
+| T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Fri, Dec 11 |  | Sean's starting list (Nov 20) |  | harness/record-treasurer-progress |
+| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Fri, Dec 11 |  | Sean's starting list (Nov 20) | https://github.com/SeanC1801/Sec-Treas-hub/pull/2 | harness/record-treasurer-progress |
+| T4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Fri, Dec 11 |  | Sean's starting list (Nov 20) |  | harness/record-treasurer-progress |
 | T5 | Add a Google Drive link to each budget request | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| T6 | Make budget requests editable at any stage | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| T6 | Make budget requests editable at any stage | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Fri, Dec 11 |  | senior's suggestion (Nov 24) |  | harness/record-treasurer-progress |
 | T7 | Add Budget Requests and Liquidation Reports to the sidebar | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T8 | Send to the President for approval (screens now, email later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T9 | Show a status timeline for each document | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
