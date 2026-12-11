@@ -40,8 +40,9 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T0. Review your section (do this first)
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: done
+- Status: submitted 2026-12-08
 - From: Sean's starting list (Nov 20)
+- Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/2
 - Estimate: 1 day
 
 1. Open the live hub: https://sec-treas-hub.vercel.app/ on your computer and your phone.
@@ -65,7 +66,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T1. Make the Budget Tracker's Open and Start buttons easy to tap
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: done
+- Status: dropped 2026-12-10: Nico skipped it as a minor issue and Sean agreed; the buttons are still 37 × 26 px (F3)
 - From: Sean's starting list (Nov 20)
 - Estimate: 0.5 day
 
@@ -85,7 +86,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T2. Bring back "Copy link" for documents waiting on a signer
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: done
+- Status: dropped 2026-12-10: Nico replaced Copy link with Copy as image; links come back with the planned inbox
 - From: Sean's starting list (Nov 20)
 - Estimate: 0.5 day, senior check
 
@@ -106,8 +107,9 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T3. Download the Budget Request and Liquidation Report as PDF and Word
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: done
+- Status: submitted 2026-12-08
 - From: Sean's starting list (Nov 20)
+- Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/2
 - Estimate: 2 days, senior check
 
 - Why: officers need files to send, not only printouts.
@@ -130,7 +132,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T4. Test on a real Android phone
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: dropped 2026-12-10: Nico skipped it and Sean agreed; the officers test the prototype instead
 - From: Sean's starting list (Nov 20)
 - Estimate: 1 day
 
@@ -148,7 +150,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T5. Add a Google Drive link to each budget request
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: dropped 2026-12-10: Nico skipped it and Sean agreed
 - From: senior's suggestion (Nov 24)
 - Estimate: 1 day
 
@@ -169,7 +171,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T6. Make budget requests editable at any stage
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: dropped 2026-12-10: Nico skipped it and Sean agreed
 - From: senior's suggestion (Nov 24)
 - Estimate: 1 day, senior check
 
