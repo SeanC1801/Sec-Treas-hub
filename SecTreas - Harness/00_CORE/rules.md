@@ -227,6 +227,7 @@ Sean follows your progress in one file at the top of the repository: [PROGRESS.m
      - `submitted YYYY-MM-DD` (the pull request is final: no flaws or errors on your localhost). `done`, `finished` and `complete` are read as submitted too
      - `returned YYYY-MM-DD: <reason>` (written by Sean: fix it and submit again)
      - `verified YYYY-MM-DD` (written only by Sean, after the rubric)
+     - `dropped YYYY-MM-DD: <reason>` (written only by Sean: the task is no longer needed. It stops counting in PROGRESS.md, and pushes don't reopen it)
    - `- From: Sean's starting list`, `senior's suggestion`, or `your review`,
    - `- Pull request: <link>` once you open one.
 3. Claude updates those lines when a task is added, when it starts, when it is submitted, when it is returned, and when a date changes. They go into your next commit on the task's branch. Push your branch right after a status change (Claude gives you the commands), because Sean only sees what is pushed.

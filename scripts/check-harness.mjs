@@ -40,6 +40,8 @@ if (ruleFiles.length && !isLead)
 for (const f of Object.values(ROLES)) {
   if (!isLead && added(`${SPECS}/${f.file}`).some((l) => /^- Status:\s*verified/i.test(l)))
     fail("Verified by someone else", `A task in ${f.file} was set to "verified".`, 'Only Sean sets "verified" after checking the rubric. Set it to "submitted YYYY-MM-DD" instead.');
+  if (!isLead && added(`${SPECS}/${f.file}`).some((l) => /^- Status:\s*dropped/i.test(l)))
+    fail("Dropped by someone else", `A task in ${f.file} was set to "dropped".`, "Only Sean drops a task. Ask him first; until then keep its real status.");
 }
 
 if (!isLead) {
