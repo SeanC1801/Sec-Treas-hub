@@ -279,4 +279,46 @@ Format for each task:
 - Steps to see it (for a bug):
 ```
 
-- (none yet)
+## T10. Inbox tab for Budget Requests and Liquidation Reports
+
+- Due: not set yet (calculated from your start day, see timeline.md)
+- Status: in progress
+- From: your review (2026-12-10)
+- Estimate: 1 day
+
+- What you saw or want: an inbox for each officer, where requests to verify a document arrive and related officers can see where it is.
+- Desktop, phone or both: both
+- Screen: Inbox
+
+## T11. Review a Budget Request: mark changes, then approve or send back
+
+- Due: not set yet (calculated from your start day, see timeline.md)
+- Status: in progress
+- From: your review (2026-12-10)
+- Estimate: 2 days, senior check
+
+- What you saw or want: the President or Adviser highlights in red what to change or remove, types the correction in green, then applies it and approves, or sends it back.
+- Desktop, phone or both: both
+- Screen: review of a Budget Request
+
+## T12. Treasurer: see the marked changes, fix or confirm, and send again
+
+- Due: not set yet (calculated from your start day, see timeline.md)
+- Status: in progress
+- From: your review (2026-12-10)
+- Estimate: 1 day, senior check
+
+- What you saw or want: the Treasurer changes what was marked and sends it again for verification, or confirms changes the signer applied.
+- Desktop, phone or both: both
+- Screen: Inbox and Budget Request
+
+## T13. Review for Liquidation Reports
+
+- Due: not set yet (calculated from your start day, see timeline.md)
+- Status: not started
+- From: your review (2026-12-10)
+- Estimate: 2 days, senior check
+
+- What you saw or want: the same red and green review for Liquidation Reports.
+- Desktop, phone or both: both
+- Screen: review of a Liquidation Report
