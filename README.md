@@ -20,13 +20,13 @@ Then open http://localhost:5173. All data in the draft is sample data, saved in 
 The section below is updated automatically from the task files (the same data as [PROGRESS.md](PROGRESS.md)). Do not edit it by hand.
 
 <!-- PROGRESS:START -->
-_Updated 2026-12-13. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
+_Updated 2026-12-14. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
 
 ### Summary
 
 | Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
 |---|---|---|---|---|---|---|
-| Nico (Treasurer) | Not yet | 0 of 10 | 6 | 10 | 0 | Waiting for start day and approval |
+| Nico (Treasurer) | Not yet | 0 of 14 | 9 | 14 | 0 | Waiting for start day and approval |
 | Ian (Secretary) | Not yet | 0 of 11 | 3 | 11 | 0 | Waiting for start day and approval |
 
 ### Nico (Treasurer)
@@ -45,6 +45,10 @@ Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
 | T7 | Add Budget Requests and Liquidation Reports to the sidebar | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T8 | Send to the President for approval (screens now, email later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T9 | Show a status timeline for each document | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
+| T10 | Inbox tab for Budget Requests and Liquidation Reports | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Mon, Dec 14 |  | your review (2026-12-10) |  | Treasurer |
+| T11 | Review a Budget Request: mark changes, then approve or send back | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Mon, Dec 14 |  | your review (2026-12-10) |  | Treasurer |
+| T12 | Treasurer: see the marked changes, fix or confirm, and send again | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Mon, Dec 14 |  | your review (2026-12-10) |  | Treasurer |
+| T13 | Review for Liquidation Reports | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | your review (2026-12-10) |  | Treasurer |
 
 ### Ian (Secretary)
 
