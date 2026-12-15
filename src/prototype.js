@@ -195,14 +195,14 @@ function renderDock(){
       d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">Actual expense</div><div class="v" id="totV">${peso(L.shown)}</div><div class="s ${r.c}">${r.t}</div></div><button class="key" type="button" data-to="proof">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
       countTo(lActual());}
     else{const r=remainLine();
-      d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">${S.d.cohost.on?ORG.short+" share":"Total"}</div><div class="v" id="totV">${peso(S.shown)}</div><div class="s ${r.c}">${r.t}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;
+      d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">${S.d.cohost.on?ORG.short+" share":"Total"}</div><div class="v" id="totV">${peso(S.shown)}</div><div class="s ${r.c}">${r.t}</div>${(()=>{const A=Number(S.d.allot);if(!A)return"";const p=total()/A;return `<div class="meter${p>1?" over":p>=.9?" near":""}" role="img" aria-label="${Math.round(p*100)}% of the allotted budget"><span style="width:${Math.min(100,p*100).toFixed(1)}%"></span></div>`;})()}</div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;
       countTo(total());}}
   else if(st==="proof"){const P=proofState();
     d.innerHTML=`<div class="tot"><div class="l">${P.need?"Proof":"Next"}</div><div class="s ${P.need?"over":""}" style="font-size:13px">${P.need?`${P.need} ${P.need===1?"ID photo":"ID photos"} missing`:"Preview & print"}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(st==="review"){
     d.innerHTML=`<button class="ghost" type="button" id="copyBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Copy as image"><svg class="i"><use href="#i-image"/></svg><span class="desk-only">Copy as image</span></button>
       <button class="ghost" type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-down"/></svg><span class="desk-only">Download</span><span class="phone-only">More</span></button>
-      ${printBtn}<span style="flex:1"></span><button class="key" type="button" id="submitBtn" aria-label="Send to the Chair">Send<span class="sub-to"> to the Chair</span><svg class="i"><use href="#i-arrow"/></svg></button>`;}
+      ${printBtn}<span style="flex:1"></span><button class="key" type="button" id="submitBtn" aria-label="Send to the Chair"><span>Send<span class="sub-to"> to the Chair</span></span><svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(stg===1){
     d.innerHTML=`<div class="msg"><b>Sent to the Chair</b><span class="desk-only">For signing. The status above updates as it moves.</span></div><button class="ghost" type="button" id="unsend">Undo send</button><button class="key" type="button" id="homeBtn">Back to Events</button>`;}
   else if(stg<4){
@@ -315,13 +315,13 @@ function renderMeta(){const liq=AREA==="liq",Dd=D(),d=Dd.d,stp=Dd.step,F=FLOW[AR
   $$('[data-bind="title"]').forEach(e=>e.textContent=d.name||(liq?"Choose a request":"Untitled request"));
   $('[data-bind="date"]').textContent=dLong(d.date);$('[data-bind="venue"]').textContent=d.venue||"—";$('[data-bind="fund"]').textContent=fundLabel(d);
   $('[data-bind="allot"]').textContent=Number(d.allot)?peso(d.allot):"—";
-  $(".kicker").textContent=liq?"Liquidation report":"Budget request";
+  $("#railKicker").textContent=liq?"Liquidation report":"Budget request";
   const keys=F.steps.map(s=>s[0]),idx=keys.indexOf(stp);
   $("#tbSub").textContent=`${liq?"Liquidation":"Budget request"} · ${STAGE[Dd.stage].b}`;
   renderSteps();renderStatus();renderReviewSteps();
   $("[data-apv]").hidden=true;
   $("#phoneSigns").hidden=true;
-  if(liq&&stp==="tracker"){$$('[data-bind="title"]').forEach(e=>e.textContent="First semester");$(".kicker").textContent="Liquidation · budget tracker";
+  if(liq&&stp==="tracker"){$$('[data-bind="title"]').forEach(e=>e.textContent="First semester");$("#railKicker").textContent="Liquidation · budget tracker";
     $("#tbSub").textContent="Liquidation · A.Y. 2026–27";renderRailTrack();}
 }
 
@@ -455,7 +455,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#submitBtn")){submit();return;}
   if(e.target.closest("#unsend")){D().submitted=null;D().stage=0;D().review=D().marks=null;logStage(D(),0,"Unsent");go("review",{force:true});toast("Unsent. It’s back to draft");return;}
   if(e.target.closest("#homeBtn")){dispatchEvent(new CustomEvent("hub:close"));return;}
-  if(!e.target.closest("#morePop,#copyPop"))closePop();});
+  if(!e.target.closest("#morePop,#copyPop,#pastPop"))closePop();});
 function act(k){
   if(k==="pdf"||k==="word")saveDoc(k);
   if(k==="print")doPrint();}
@@ -479,7 +479,20 @@ $("#needFix").addEventListener("click",()=>{
   go("edit");const it=S.items.find(i=>!priced(i));if(it)setTimeout(()=>toggle(it.id),240);});
 $("#peekBtn").addEventListener("click",()=>openZoom());
 $("#lpeek").addEventListener("click",()=>openZoom());
-$("#pastBtn").addEventListener("click",()=>toast("Opens your Library to pick a past request (designed next)"));
+/* start from a past request: copies an approved budget's lines into this one (senior's "clone previous event"), with Undo */
+function pastSources(){const out=REQS.filter(r=>r.ok&&!r.fromBR&&!r.provisional&&r.items&&r.items.length).map(r=>({key:"r:"+r.id,name:r.short||r.name,when:r.approved?"Approved "+r.approved:"Approved",lines:r.items.map(([cat,note,amt])=>({cat,note,amt:Number(amt)}))}));
+  for(const ev in BRS){const b=BRS[ev];if(ev===S.ev||!b.items||!b.items.length)continue;out.push({key:"b:"+ev,name:b.d&&b.d.name||"Budget request",when:STAGE[b.stage||0].b,lines:b.items.map(i=>({cat:i.cat,note:i.note,amt:Number(i.amt)||0}))});}
+  return out;}
+$("#pastBtn").setAttribute("aria-haspopup","menu");$("#pastBtn").setAttribute("aria-expanded","false");
+$("#pastBtn").addEventListener("click",e=>{e.stopPropagation();const p=$("#pastPop"),btn=$("#pastBtn");if(p.classList.contains("open")){closePop();return;}closePop();
+  const L=pastSources();
+  p.innerHTML=L.length?L.map(s=>`<button type="button" role="menuitem" data-past="${esc(s.key)}"><span>${esc(s.name)}<small>${esc(s.when)} · ${s.lines.length} ${s.lines.length===1?"line":"lines"} · ${pm(s.lines.reduce((a,l)=>a+l.amt,0))}</small></span></button>`).join(""):`<p class="pop-empty">No past requests with budget lines yet.</p>`;
+  const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
+  p.style.left=Math.max(8,Math.min(r.left-d.left,d.width-p.offsetWidth-8))+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button")?.focus(),20);});
+$("#pastPop").addEventListener("click",e=>{const b=e.target.closest("[data-past]");if(!b)return;const s=pastSources().find(x=>x.key===b.dataset.past);closePop();if(!s)return;
+  const before=JSON.stringify({items:S.items,uid:S.uid});
+  s.lines.forEach(l=>S.items.push({id:++S.uid,cat:l.cat,note:l.note,amt:l.amt}));saved();renderLedger();renderDock();renderMeta();
+  toast(`Copied ${s.lines.length} ${s.lines.length===1?"line":"lines"} from ${s.name}. Check the amounts`,()=>{const o=JSON.parse(before);S.items=o.items;S.uid=o.uid;saved();renderLedger();renderDock();renderMeta();});});
 $("#paperBtn").addEventListener("click",()=>{if(!wide()||AREA==="liq")openZoom();});
 /* preview overlay: Close button, Esc, or a click outside the paper all leave it, and focus goes back */
 let zoomFrom=null;
@@ -503,7 +516,7 @@ function togglePop(btn){const p=$("#morePop");if(p.classList.contains("open")){c
 /* T2: the "Copy as image" choices open above their button, kept inside the screen on narrow phones */
 function toggleCopyPop(btn){const p=$("#copyPop");if(p.classList.contains("open")){closePop();return;}closePop();const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
   p.style.left=Math.max(8,Math.min(r.left-d.left,d.width-p.offsetWidth-8))+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
-function closePop(){[["#morePop","#moreBtn"],["#copyPop","#copyBtn"]].forEach(([ps,bs])=>{const p=$(ps);if(!p||!p.classList.contains("open"))return;p.classList.remove("open");const b=$(bs);b&&b.setAttribute("aria-expanded","false");});}
+function closePop(){[["#morePop","#moreBtn"],["#copyPop","#copyBtn"],["#pastPop","#pastBtn"]].forEach(([ps,bs])=>{const p=$(ps);if(!p||!p.classList.contains("open"))return;p.classList.remove("open");const b=$(bs);b&&b.setAttribute("aria-expanded","false");});}
 addEventListener("hub:close",()=>closePop());
 
 /* ================= T2: copy the preview as a picture, ready to paste in a chat =================

@@ -483,7 +483,7 @@
 .ev-cb .nm{font-size:18px;line-height:24px;font-weight:700;color:var(--ink);margin-bottom:2px}
 .ev-li{display:grid;grid-template-columns:20px minmax(0,1fr);gap:var(--s3);align-items:start;font-size:14px;line-height:20px;color:var(--ink)}
 .ev-li svg.i{width:20px;height:20px;color:#8FA3B8}
-.ev-li.venue span{font-style:italic;text-decoration:underline dotted rgba(11,42,74,.4);text-underline-offset:3px}
+.ev-li.venue span{font-style:normal;text-decoration:none} /* plain text: it is not a link */
 .ev-li.muted span{color:var(--ink-2)}
 .ev-li.st span{font-weight:600;color:var(--action)}
 .ev-back{margin:0 0 var(--s2)}

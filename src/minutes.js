@@ -3,6 +3,7 @@
 // The document copies the chapter's template (091126.docx): Letter 8.5 × 11 in,
 // Arial 12, the letterhead's top strip on every page, blue headings, names as mentions.
 import { TR } from "./prototype.js";
+import { openMeeting } from "./meeting.js";
 import { me } from "./session.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
 
@@ -243,14 +244,16 @@ function listView() {
   const rows = DB.list.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((m) => `<li class="hrow"><button class="go" type="button" data-mopen="${m.id}"><span><span class="nm">Meeting, ${esc(dShort(m.date))}</span><span class="mt">${esc(m.location || "No location yet")} · ${m.present.length} present</span></span></button><span class="stbtn ${secCls(m)}" style="text-decoration:none;cursor:default">${secLabel(m)}</span></li>`).join("");
   return `<div class="hub-title"><div class="kicker">Secretary</div><h1>Minutes</h1></div><section class="sheet"><div class="sheet-h"><h2>Meetings</h2><p class="lede">Newest first. Tap one to edit or print it.</p></div><ul class="rows">${rows || '<li><p class="empty">No minutes yet.</p></li>'}</ul></section>`;
 }
+// Meeting mode: take the minutes live (src/meeting.js); only while the minutes are a draft
+const liveCard = (m) => m.stage >= 1 ? "" : `<section class="sheet m-live"><div><b>Meeting mode</b><span>${(m.transcript || []).length ? `${m.transcript.length} ${m.transcript.length === 1 ? "line" : "lines"} in the transcript. Continue, or build the draft from it.` : "Take the minutes live: listen or type, mark decisions and action items, then build the draft."}</span></div><button class="key" type="button" id="mLive"><svg class="i" aria-hidden="true"><use href="#i-doc"/></svg>${(m.transcript || []).length ? "Open" : "Start"}</button></section>`;
 function detailsView(m) {
   const roster = DB.roster.map((n) => `<button type="button" class="tagbtn" role="checkbox" aria-checked="${m.present.includes(n)}" data-pres="${esc(n)}">${esc(n)}</button>`).join("");
-  return `<section class="sheet sheet-pad"><h2 tabindex="-1">Meeting details</h2><p class="lede">These fill in the top of the minutes.</p>
+  return `${liveCard(m)}<section class="sheet sheet-pad"><h2 tabindex="-1">Meeting details</h2><p class="lede">These fill in the top of the minutes.</p>
     <div class="fields"><div class="two"><div class="field"><label for="mDate">Date</label><input class="line-in" id="mDate" type="date" data-mf="date" value="${esc(m.date)}"></div>
       <div class="field"><label for="mLoc">Location</label><input class="line-in" id="mLoc" data-mf="location" autocomplete="off" placeholder="e.g. Discord Channel, EYA-CLI…" value="${esc(m.location)}"></div></div>
       <div class="two"><div class="field"><label for="mStart">Start</label><input class="line-in" id="mStart" type="time" data-mf="start" value="${esc(m.start)}"></div>
       <div class="field"><label for="mEnd">End</label><input class="line-in" id="mEnd" type="time" data-mf="end" value="${esc(m.end)}"></div></div></div></section>
-  <section class="sheet sheet-pad"><h2>Attendees <span class="opt">(${m.present.length} present)</span></h2><p class="lede">Tap who was there. They’re listed in the order you tap.</p>
+  <section class="sheet sheet-pad"><h2>Attendees <span class="opt" id="mPresN">(${m.present.length} present)</span></h2><p class="lede">Tap who was there. They’re listed in the order you tap.</p>
     <div class="tags" id="mRoster">${roster}</div>
     <div class="m-add"><input class="line-in" id="mNewName" autocomplete="off" placeholder="Add someone not on the list…" aria-label="Add a name"><button class="ghost sm" type="button" id="mAddName">Add</button></div>
     <div class="m-foot"><button class="textbtn" type="button" id="mAll">Everyone was there</button><button class="textbtn danger" type="button" id="mDel"><svg class="i"><use href="#i-trash"/></svg>Delete these minutes</button></div></section>`;
@@ -260,7 +263,7 @@ function notesView(m) {
   const topics = m.topics.map((t, i) => `<div class="m-topic" data-ti="${i}"><div class="field"><label for="mtT${i}">Topic</label><input class="line-in" id="mtT${i}" data-tt="${i}" autocomplete="off" placeholder="e.g. General Assembly Details" value="${esc(t.title)}"></div>
       <div class="field"><label for="mtX${i}">Points <span class="opt">(one per line)</span></label><textarea class="line-in grow-ta" id="mtX${i}" data-tx="${i}" rows="3" placeholder="e.g. The General Assembly is on September 22…">${esc(t.text)}</textarea></div>
       ${m.topics.length > 1 ? `<button class="textbtn danger" type="button" data-tdel="${i}">Remove topic</button>` : ""}</div>`).join("");
-  return `<section class="sheet sheet-pad"><h2 tabindex="-1">Objectives and call to order</h2><p class="lede">One point per line. Names on the attendance list turn into mentions.</p>
+  return `${liveCard(m)}<section class="sheet sheet-pad"><h2 tabindex="-1">Objectives and call to order</h2><p class="lede">One point per line. Names on the attendance list turn into mentions.</p>
       <div class="fields">${ta("mObjectives", "Meeting objectives", m.objectives, "e.g. To discuss the logistics for the General Assembly…")}${ta("mCalltoorder", "Call to order", m.callToOrder, "e.g. The meeting started at 8:00 PM.")}</div></section>
     <section class="sheet sheet-pad"><h2>Discussion highlights</h2><p class="lede">A topic, then its points, one per line.</p><div class="fields">${topics}</div>
       <button class="textbtn" type="button" id="mTopicAdd" style="margin-top:var(--s4)">+ Add a topic</button></section>
@@ -314,7 +317,7 @@ root.addEventListener("click", (e) => {
   if (c("#mNew")) { DB.back = null; newMinutes(); return; }
   if (!m) return;
   const pr = c("[data-pres]");
-  if (pr) { const n = pr.dataset.pres, i = m.present.indexOf(n); i < 0 ? m.present.push(n) : m.present.splice(i, 1); pr.setAttribute("aria-checked", i < 0); save(); $(".sheet h2 .opt", root.querySelectorAll(".sheet")[1]).textContent = `(${m.present.length} present)`; return; }
+  if (pr) { const n = pr.dataset.pres, i = m.present.indexOf(n); i < 0 ? m.present.push(n) : m.present.splice(i, 1); pr.setAttribute("aria-checked", i < 0); save(); $("#mPresN").textContent = `(${m.present.length} present)`; return; }
   if (c("#mAll")) { m.present = DB.roster.slice(); save(); render(); return; }
   if (c("#mAddName")) {
     const inp = $("#mNewName"), n = inp.value.trim(); if (!n) { inp.focus(); return; }
@@ -348,6 +351,11 @@ root.addEventListener("click", (e) => {
   if (c("#mUnsend")) { m.stage = 0; m.submitted = null; m.review = m.marks = null; TR.logStage(m, 0, "Unsent"); save(); render(); TR.toast("Unsent. It’s back to draft"); return; }
   if (c("#mUnlock")) { m.stage = 0; m.submitted = null; m.review = m.marks = null; TR.logStage(m, 0, "Back to draft"); save(); render(); TR.toast("Back to draft. Send it to the Chair again when it’s ready"); return; }
   if (c("[data-mreview]")) { dispatchEvent(new CustomEvent("hub:review", { detail: "mn:" + m.id })); return; }
+  if (c("#mLive")) {
+    openMeeting(m, { roster: () => DB.roster, people: () => (m.present.length ? m.present : DB.roster), title: () => `Meeting, ${dShort(m.date)}`,
+      save: () => save(), onClose: () => render(), onBuilt: () => go("notes") });
+    return;
+  }
   if (c("#mZoom")) { zoomed = !zoomed; render(); $("#mZoom")?.focus(); return; }
   if (c("#mPrint")) {
     $("#printArea").innerHTML = `<div class="mpaper mprint">${pagesHTML(m)}</div>`;

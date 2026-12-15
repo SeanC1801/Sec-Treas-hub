@@ -1,6 +1,6 @@
 # Decisions already made
 
-Back to: [agents.md](../00_CORE/agents.md). These were decided by Sean (the project lead). Do not reverse one without asking Sean. If a new decision is made, add it at the bottom with the date and who decided.
+Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The task files it mentions (treasurer.md, secretary.md, timeline.md, rules.md) are in the git history; what was left open is in the README's "Ideas for later".
 
 ## Product and documents
 
@@ -55,3 +55,7 @@ Back to: [agents.md](../00_CORE/agents.md). These were decided by Sean (the proj
 - Treasurer tasks T1, T2, T4, T5 and T6 are dropped. Nico skipped T1 and T4–T6 as minor issues, and T2 waits for the inbox he plans (he added Copy as image instead of Copy link). The officers test the prototype before more fixes. T0 and T3 count as submitted on Dec 8 through pull request #2. A new status, `dropped YYYY-MM-DD: <reason>`, is written only by Sean. 2026-12-10.
 - Nico's side is finished: Sean marked T0, T3 and T7 to T13 verified (the inbox and the review screen, pull request #7), without a separate rubric pass. The officers test the prototype next, and the next step is the backend (Supabase). 2026-12-15.
 - The Secretary's documents have an approval chain: Minutes and Certificates go to the AUF-ACM Chair only (no Adviser, no CSC); approval makes minutes final; printing works at every stage. The President is called the "AUF-ACM Chair" in the hub. 2026-12-15.
+- Backend, version 2 (proposal to the CCS): Supabase (the seniors agreed over AWS), one project for every CCS organization with row level security; one documents table for all four kinds; approval chains stored as data so each organization can have its own; every send freezes a fingerprinted copy, approvals point at it, and approved documents carry a public verification code; the college office reads every organization and changes nothing. About US$25 a month in total. Production pilot for AUF-ACM aimed at mid-January (staging earlier). 2026-12-15.
+- The officer handoff is finished. The harness (tasks, rules, skills, progress tracking, workflows) is removed; decisions, changelog and findings are kept in docs/history. Ideas set aside go in the README's "Ideas for later". 2026-12-15.
+- Backend proposal 2.1: everything the platform includes is used before anything is added (outbox, pg_cron, Realtime, full-text search, Edge Functions for email, calendar and file deletion). No message broker, cache, search engine, API server or framework rewrite at this scale. AI receipt reading is an optional later phase, off by default, after the Data Protection Officer and a cost check. 2026-12-15.
+- Jums' meeting ideas: build what works on the device now (Meeting mode: live or typed transcript, decisions, action items, speaker labels, editing, a rule-based draft, the Chair's approval). Audio upload, automatic speakers, AI summaries and AI-written minutes, and seminar mode wait for the backend, the Data Protection Officer and a cost check; they are in the README's Ideas for later. 2026-12-15.

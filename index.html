@@ -86,6 +86,8 @@
   <button class="menu-btn glass" id="menuBtn" type="button" aria-label="Open the menu" aria-controls="side" aria-expanded="false"><svg class="i"><use href="#i-menu"/></svg></button>
   <div class="side-scrim" id="sideScrim" hidden></div>
   <aside class="side glass" id="side" aria-label="Hub menu"></aside>
+  <!-- phones: the main tabs at the bottom, where thumbs reach; More opens the full menu -->
+  <nav class="phonetabs glass" id="phoneTabs" aria-label="Hub tabs"></nav>
   <div class="apscrim" id="apScrim" hidden></div>
   <div class="apsheet" id="apSheet" role="dialog" aria-modal="true" aria-labelledby="apT" hidden></div>
   <header class="apphead glass" id="apphead"><a class="hd-mark" href="#" aria-label="sectreas hub, home">sectreas hub</a><nav class="areas" aria-label="Treasurer area"><button type="button" data-area="req" aria-current="page">Budget Requests</button><button type="button" data-area="liq">Liquidation</button></nav><span class="grow"></span><span class="badge" id="hdBadge" data-stage="0" role="status">Draft</span></header>
@@ -105,7 +107,7 @@
     <div class="layout">
       <!-- desktop rail: the activity, its details, the steps, who signs -->
       <aside class="rail" aria-label="Request summary">
-        <div class="kicker">Budget request</div>
+        <div class="kicker" id="railKicker">Budget request</div>
         <h1 data-bind="title">ACM-AUF Hackathon 2026</h1>
         <dl>
           <dt>Date</dt><dd data-bind="date">—</dd>
@@ -264,6 +266,8 @@
     <button type="button" role="menuitem" data-act="pdf"><svg class="i"><use href="#i-down"/></svg><span>Download PDF<small>For printing and signing</small></span></button>
     <button type="button" role="menuitem" data-act="word"><svg class="i"><use href="#i-down"/></svg><span>Download Word (.docx)<small>If the office asks for an editable copy</small></span></button>
   </div>
+
+  <div class="pop glass" id="pastPop" role="menu" aria-label="Start from a past request"></div>
 
   <div class="pop glass" id="copyPop" role="menu" aria-label="Copy as image">
     <button type="button" role="menuitem" data-copyimg="all"><svg class="i"><use href="#i-image"/></svg><span>All pages as one picture<small>Paste once in the chat</small></span></button>

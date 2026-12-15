@@ -1,8 +1,10 @@
 # SecTreas Hub: instructions for Codex
 
-If you are helping Nico (Treasurer) or Ian (Secretary) work on the SecTreas Hub, read `SecTreas - Harness/00_CORE/agents.md` first and follow it. It routes you to every other file in `SecTreas - Harness/`.
+The hub is a Vite app (`src/`) for the AUF-ACM Student Chapter's Treasurer and Secretary. The officer handoff (task files, skills, progress tracking) finished on December 15, 2026 and was removed; its records are in `docs/history/`.
 
-- Start page for people: `SecTreas - Harness/START-HERE.md`
-- Skills: `/treasurer-handoff` (Nico) and `/secretary-handoff` (Ian), in `.agents/skills/`
-- Never commit, push or open a pull request yourself. Give the person the commands to type. Keep the task file's Due and Status lines current; never edit or commit `PROGRESS.md` (an Action rebuilds it). Never set "verified" (only Sean, after `SecTreas - Harness/00_CORE/rubric.md`). Every pull request must pass the harness check. Never type due dates by hand: after the review questions, get the person's start day, working days and hours a day, run `npm run schedule`, show the table, and run it with `--apply` only after a clear yes and only if it says FITS.
-- Write only what you saw or were told. If unsure, write it in `SecTreas - Harness/03_TRACKING/blocked.md` and stop.
+- Never commit, push or open a pull request yourself. Give the person the commands to type.
+- Write only what you saw or were told. If something is unclear, ask.
+- Ideas set aside for later go in the README's "Ideas for later" section; take an idea off the list when it is built.
+- Record each decision in `docs/history/decisions.md` and each change in `docs/history/changelog.md`.
+- The backend design is `docs/backend/proposal.md`. Its database sketch and checks are in `docs/backend/supabase/`; keep the checks passing when the sketch changes.
+- Sample data only: no real receipts, personal data or keys in the code or the repository.

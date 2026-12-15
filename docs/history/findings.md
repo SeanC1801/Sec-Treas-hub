@@ -1,6 +1,6 @@
 # Findings: check of the hub on November 20, 2026
 
-Router: [agents.md](../00_CORE/agents.md). Back to: [overview.md](../02_CONTEXT/overview.md). Tasks that fix these: [treasurer.md](../01_SPECS/treasurer.md), [secretary.md](../01_SPECS/secretary.md).
+Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The task files it mentions (treasurer.md, secretary.md, timeline.md, rules.md) are in the git history; what was left open is in the README's "Ideas for later".
 
 ## How the hub was checked
 
@@ -38,7 +38,7 @@ Router: [agents.md](../00_CORE/agents.md). Back to: [overview.md](../02_CONTEXT/
 - What happens: the "Next / Continue" bar moves up with the page and ends up in the middle of the screen, covering attendee names. On Preview & print (desktop) the Print / Back to draft bar floats over the printed page. Buttons hit while checking: an attendee chip, "Everyone was there", "Delete these minutes", a topic heading, a topic note, an action item.
 - What should happen: the bar stays fixed at the bottom of the screen, like it does in the Budget Request.
 - Why: the bar (`.dock-wrap`, built in `src/minutes.js`, styled in `src/styles.css`) sits inside `#sec`, and `#sec` is the element that scrolls (`src/minutes.css`, `overflow:auto`). So the bar scrolls with the content.
-- Fixed by task: [secretary.md](../01_SPECS/secretary.md), S1. **Fixed on 2026-12-10** (branch `secretary/S1-secretary-fixes`): the bar is `position:sticky` at the bottom of `#sec`, and the screen is a column so it also sits at the bottom on short pages.
+- Fixed by task: secretary.md, S1. **Fixed on 2026-12-10** (branch `secretary/S1-secretary-fixes`): the bar is `position:sticky` at the bottom of `#sec`, and the screen is a column so it also sits at the bottom on short pages.
 
 ### F2. Certificates: the bottom bar covers the signatory fields (desktop)
 
@@ -49,14 +49,14 @@ Router: [agents.md](../00_CORE/agents.md). Back to: [overview.md](../02_CONTEXT/
   3. Scroll to the bottom of Details.
 - What happens: the "Next / Continue" bar sits on top of the "Left" signatory's name and title fields, even when scrolled all the way down.
 - Why: same cause as F1. The bar is inside `#cert`, which is the element that scrolls (`src/certs.css`).
-- Fixed by task: [secretary.md](../01_SPECS/secretary.md), S2. **Fixed on 2026-12-10**, same fix scoped to `#cert`. The audit found it worse than first noted: after scrolling, the bar floated mid-screen on desktop and at the top on a phone.
+- Fixed by task: secretary.md, S2. **Fixed on 2026-12-10**, same fix scoped to `#cert`. The audit found it worse than first noted: after scrolling, the bar floated mid-screen on desktop and at the top on a phone.
 
 ### F3. Budget Tracker: the Open and Start buttons are too small to tap
 
 - Where: Budget Tracker, the "Budget Request Document" and "Liquidation Report Document" columns. Desktop and phone.
 - What happens: each Open / Start button is about 37 × 26 px. The hub's rule is at least 44 px tall.
 - Code: `renderTracker()` in `src/hub.js`; style `.tk-tbl .docs .textbtn` in `src/hub.css`.
-- Fixed by task: [treasurer.md](../01_SPECS/treasurer.md), T1.
+- Fixed by task: treasurer.md, T1.
 
 ## Not bugs (checked and fine)
 
@@ -66,13 +66,13 @@ Router: [agents.md](../00_CORE/agents.md). Back to: [overview.md](../02_CONTEXT/
 
 ## Missing features (not bugs)
 
-- Copy link for documents waiting on the President or Adviser was removed with the old Home page. Task: [treasurer.md](../01_SPECS/treasurer.md), T2.
-- No PDF or Word download. Every document can only be printed. Tasks: [treasurer.md](../01_SPECS/treasurer.md), T3 and [secretary.md](../01_SPECS/secretary.md), S3.
-- Not yet tested on a real Android phone: glass effect speed, camera for photos, printing. Tasks: [treasurer.md](../01_SPECS/treasurer.md), T4 and [secretary.md](../01_SPECS/secretary.md), S4.
+- Copy link for documents waiting on the President or Adviser was removed with the old Home page. Task: treasurer.md, T2.
+- No PDF or Word download. Every document can only be printed. Tasks: treasurer.md, T3 and secretary.md, S3.
+- Not yet tested on a real Android phone: glass effect speed, camera for photos, printing. Tasks: treasurer.md, T4 and secretary.md, S4.
 
 ## Secretary hub audit: December 10, 2026
 
-Checked by Claude for Sean, signed in as Ian (Secretary), at desktop (1024 px) and phone (375 px). Ian handed the Secretary side to Sean; Sean approved each fix below before it was made. All fixed on branch `secretary/S1-secretary-fixes` ([secretary.md](../01_SPECS/secretary.md), S1, S2 and S10).
+Checked by Claude for Sean, signed in as Ian (Secretary), at desktop (1024 px) and phone (375 px). Ian handed the Secretary side to Sean; Sean approved each fix below before it was made. All fixed on branch `secretary/S1-secretary-fixes` (secretary.md, S1, S2 and S10).
 
 | # | What was wrong | Fix |
 |---|---|---|
