@@ -45,9 +45,9 @@ Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
 | T7 | Add Budget Requests and Liquidation Reports to the sidebar | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T8 | Send to the President for approval (screens now, email later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
 | T9 | Show a status timeline for each document | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| T10 | Inbox tab for Budget Requests and Liquidation Reports | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Mon, Dec 14 |  | your review (2026-12-10) |  | Treasurer |
-| T11 | Review a Budget Request: mark changes, then approve or send back | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Mon, Dec 14 |  | your review (2026-12-10) |  | Treasurer |
-| T12 | Treasurer: see the marked changes, fix or confirm, and send again | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Mon, Dec 14 |  | your review (2026-12-10) |  | Treasurer |
+| T10 | Inbox tab for Budget Requests and Liquidation Reports | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 15 |  | your review (2026-12-10) |  | Treasurer |
+| T11 | Review a Budget Request: mark changes, then approve or send back | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 15 |  | your review (2026-12-10) |  | Treasurer |
+| T12 | Treasurer: see the marked changes, fix or confirm, and send again | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 15 |  | your review (2026-12-10) |  | Treasurer |
 | T13 | Review for Liquidation Reports | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | your review (2026-12-10) |  | Treasurer |
 
 ### Ian (Secretary)
