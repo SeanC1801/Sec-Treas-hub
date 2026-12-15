@@ -89,7 +89,7 @@ Under 300ms, transform/opacity (+ color for ink). Press = 1px down + edge collap
 14. Fake names (role labels until real names come from Profile).
 
 ## 11. Components
-*Populated at lock.* Expected: sky, glass bar, dock (with lens), key button, ghost (secondary) button, ledger sheet, writing line + pencil row, ledger row + inline editor, category select (one per editor), tag, rail definition list, step list, approval list, paper, stamp, popover, toast.
+*Populated at lock.* Added 2026-12-15: **status marks**, the concept applied to every status (dashed pencil ring = not started, hatched pencil ring = in progress, ink drop = sent, tilted stamp with tick = approved, proofreader's return = returned), always beside the word; **segmented switch** (one view at a time); Expected: sky, glass bar, dock (with lens), key button, ghost (secondary) button, ledger sheet, writing line + pencil row, ledger row + inline editor, category select (one per editor), tag, rail definition list, step list, approval list, paper, stamp, popover, toast.
 
 ## 12. Explored & rejected
 - v0 calm desk (overwhelming, boring). v1 glass-card column with gel pill (AI tells). Using the reference image itself (text baked in; likely licensed).

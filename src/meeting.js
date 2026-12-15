@@ -9,6 +9,64 @@ const KINDS = [["note", "Note"], ["decision", "Decision"], ["action", "Action it
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 let M = null, opts = null, rec = null, listening = false, interim = "", started = 0, tick = null, whoFor = null;
+// on-device AI (src/ai-worker.js): one worker, started the first time it is needed
+let worker = null, ai = { busy: null, loaded: 0, total: 0, since: 0 }, wantSpeakers = true;
+const AI_WORDS = { speech: ["Downloading the speech model", "Turning the recording into text on this device"], speakers: ["Downloading the speaker model", "Telling the voices apart"] };
+const mb = (n) => `${Math.round(n / 1048576)} MB`;
+const SILENCE = /^[\s.,!?…-]*(you|thank you|thanks|thanks for watching|bye|okay|\[[^\]]*\]|\([^)]*\))?[\s.,!?…-]*$/i;
+function aiWorker() {
+  if (worker) return worker;
+  worker = new Worker(new URL("./ai-worker.js", import.meta.url), { type: "module" });
+  worker.onmessage = ({ data }) => {
+    if (data.type === "progress") { ai.loaded = data.loaded; ai.total = data.total; ai.busy = data.task; ai.phase = 0; return aiStatus(); }
+    if (data.type === "stage") { ai.busy = data.task; ai.phase = 1; ai.since = Date.now(); return aiStatus(); }
+    if (data.type === "transcript") { ai.busy = null; if (M) addTranscript(data.chunks, data.turns); return; }
+    if (data.type === "error") { ai.busy = null; if (M) draw(); TR.toast("The recording couldn’t be transcribed on this device"); console.warn("Meeting mode AI:", data.message); }
+  };
+  return worker;
+}
+// the line under the buttons while a model downloads or works: real numbers, no spinner
+function aiStatus() {
+  const el = box()?.querySelector("#mtAI"); if (!el) return;
+  if (!ai.busy) { el.hidden = true; return; }
+  const [dl, work] = AI_WORDS[ai.busy] || ["", ""], pct = ai.total ? Math.min(100, (ai.loaded / ai.total) * 100) : 0;
+  el.hidden = false;
+  el.innerHTML = ai.phase ? `<span>${work}…</span>` : `<span>${dl} · ${mb(ai.loaded)} of ${mb(ai.total)}</span><span class="mt-ai-bar" role="img" aria-label="${Math.round(pct)}% downloaded"><span style="width:${pct.toFixed(1)}%"></span></span><small>Once only. After this it works offline.</small>`;
+}
+// a recording, as 16 kHz mono samples (what Whisper and pyannote expect)
+async function decode(file) {
+  const ctx = new AudioContext({ sampleRate: 16000 });
+  try {
+    const b = await ctx.decodeAudioData(await file.arrayBuffer());
+    if (b.numberOfChannels === 1) return b.getChannelData(0);
+    const a = b.getChannelData(0), c = b.getChannelData(1), m = new Float32Array(a.length);
+    for (let i = 0; i < a.length; i++) m[i] = (a[i] + c[i]) / 2;
+    return m;
+  } finally { ctx.close(); }
+}
+// Whisper's lines, each given the voice heard most during it ("Speaker 1, 2, 3" in the order they first speak)
+function addTranscript(chunks, turns) {
+  const order = [];
+  const base = (label) => (/NO/i.test(label) ? null : label.split("+")[0]);
+  const at = M.transcript.length ? (M.transcript.at(-1).t || 0) + 1000 : 0;
+  chunks.forEach((c) => {
+    const [s0, s1raw] = c.timestamp || [0, 0], s1 = s1raw ?? s0 + 5, text = String(c.text || "").trim();
+    if (!text || SILENCE.test(text)) return; // Whisper's well-known inventions over silence
+    let spk = 1;
+    if (turns && turns.length) {
+      const over = {};
+      turns.forEach((t) => { const b = base(t.label); if (!b) return; const o = Math.min(s1, t.end) - Math.max(s0, t.start); if (o > 0) over[b] = (over[b] || 0) + o; });
+      const best = Object.entries(over).sort((a, b) => b[1] - a[1])[0];
+      if (best) { if (!order.includes(best[0])) order.push(best[0]); spk = order.indexOf(best[0]) + 1; }
+    }
+    // Whisper cuts every 30 seconds, sometimes mid-sentence: the same voice carrying on joins the line before
+    const prev = M.transcript.at(-1);
+    if (prev && prev.src === "audio" && prev.batch === at && prev.spk === spk && !/[.?!]["”']?$/.test(prev.text)) { prev.text = `${prev.text} ${text}`; return; }
+    M.transcript.push({ t: at + s0 * 1000, text, kind: "note", who: null, spk, src: "audio", batch: at });
+  });
+  opts.save(); draw();
+  TR.toast(`Transcribed ${chunks.length} ${chunks.length === 1 ? "line" : "lines"}${turns ? `, ${Math.max(order.length, 1)} ${order.length === 1 ? "voice" : "voices"}` : ""}. Check names and words before building the draft`);
+}
 const box = () => document.querySelector("#meet");
 const lines = () => (M.transcript ||= []);
 const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
@@ -59,6 +117,7 @@ export function openMeeting(minutes, o) {
     el.addEventListener("click", onClick);
     el.addEventListener("keydown", onKey);
     el.addEventListener("input", onInput);
+    el.addEventListener("change", onFile);
   }
   el.hidden = false;
   draw();
@@ -79,6 +138,9 @@ function draw() {
         ${SR ? `<p class="mt-priv">Speech is turned into text by the browser’s speech service. Listen only when everyone in the meeting agrees.</p>` : ""}
         <div class="mt-add"><label class="sr" for="mtIn">Type a note</label><input class="line-in" id="mtIn" autocomplete="off" placeholder="Type a note, then Enter">
           <div class="mt-addk">${KINDS.map(([k, l]) => `<button class="ghost sm" type="button" data-mtadd="${k}">${l}</button>`).join("")}</div></div>
+        <div class="mt-rec-file"><button class="ghost sm" type="button" id="mtFile"${ai.busy ? " disabled" : ""}><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg>Transcribe a recording</button>
+          <label class="mt-check"><input type="checkbox" id="mtSpk"${wantSpeakers ? " checked" : ""}> Label speakers</label><input type="file" id="mtFileIn" accept="audio/*,video/mp4,video/webm" hidden></div>
+        <p class="mt-ai" id="mtAI" role="status" aria-live="polite" hidden></p>
         ${interim ? `<p class="mt-interim" aria-live="polite">${esc(interim)}…</p>` : ""}
         <ol class="mt-lines" aria-label="Transcript">${L.map((l, i) => line(l, i)).join("") || `<li class="mt-empty">The transcript appears here. Mark a line as a decision or an action item with one tap.</li>`}</ol>
       </section>
@@ -89,6 +151,7 @@ function draw() {
       </aside>
     </div>
     <div class="rv-foot"><span class="mt-count">${fresh.length ? `${fresh.length} new ${fresh.length === 1 ? "line" : "lines"}` : L.length ? "Everything is in the draft" : ""}</span><button class="key" type="button" id="mtBuild"${fresh.length ? "" : " disabled"}>Build the minutes draft</button></div>`;
+  aiStatus();
 }
 function line(l, i) {
   const who = l.who ? esc(l.who) : `Speaker ${l.spk || 1}`;
@@ -149,12 +212,25 @@ function onClick(e) {
   const k = c("[data-mtkind]"); if (k) { const [i, kind] = k.dataset.mtkind.split(":"); L[+i].kind = kind; L[+i].used = false; opts.save(); draw(); box().querySelector(`[data-mtkind="${i}:${kind}"]`)?.focus(); return; }
   const d = c("[data-mtdel]"); if (d) { const i = +d.dataset.mtdel, was = L.splice(i, 1)[0]; opts.save(); draw(); TR.toast("Line removed", () => { L.splice(i, 0, was); opts.save(); draw(); }); return; }
   const w = c("[data-mtwho]"); if (w) { whoFor = whoFor === +w.dataset.mtwho ? null : +w.dataset.mtwho; draw(); box().querySelector(".mt-whomenu button")?.focus(); return; }
-  const s = c("[data-mtsetwho]"); if (s) { const i = +s.dataset.mtsetwho; L[i].who = s.dataset.n || null; whoFor = null; opts.save(); draw(); box().querySelector(`[data-mtwho="${i}"]`)?.focus(); return; }
+  const s = c("[data-mtsetwho]"); if (s) {
+    const i = +s.dataset.mtsetwho, n = s.dataset.n || null, l = L[i];
+    if (l.src === "audio" && !l.who) L.forEach((x) => { if (x.src === "audio" && x.spk === l.spk && !x.who) x.who = n; }); else l.who = n;
+    whoFor = null; opts.save(); draw(); box().querySelector(`[data-mtwho="${i}"]`)?.focus(); return;
+  }
+  if (c("#mtFile")) { box().querySelector("#mtFileIn").click(); return; }
   if (c("#mtBuild")) return build();
 }
 function onKey(e) {
   if (e.key === "Escape") { if (whoFor !== null) { whoFor = null; draw(); } else close(); return; }
   if (e.key === "Enter" && e.target.id === "mtIn") { e.preventDefault(); add(e.target.value, "note"); box().querySelector("#mtIn").focus(); }
+}
+async function onFile(e) {
+  if (e.target.id === "mtSpk") { wantSpeakers = e.target.checked; return; }
+  if (e.target.id !== "mtFileIn" || !e.target.files[0]) return;
+  const f = e.target.files[0]; e.target.value = "";
+  let audio; try { audio = await decode(f); } catch { TR.toast("That file isn’t a recording this browser can read"); return; }
+  ai.busy = "speech"; ai.phase = 0; ai.loaded = ai.total = 0; draw();
+  aiWorker().postMessage({ type: "transcribe", audio, speakers: wantSpeakers }, [audio.buffer]);
 }
 function onInput(e) {
   const t = e.target.closest("[data-mttext]"); if (!t) return;

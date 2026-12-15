@@ -26,6 +26,11 @@ Everything is **tentative** until it shows up again on a different project.
 - Keeps metrics (money totals) on their own tool, not on the home screen.
 - Copy: plain English only, no Taglish.
 
+## Concept (confirmed, SecTreas Hub 2026-12-15)
+- **Confirmed:** "pencil, ink, stamp" as the hub's concept. Chosen again for every status mark, on a second, independent piece of the product.
+- Tentative: wants open-source models (Hugging Face) where they add real value, run on the device, with honest limits. Not AI for show.
+- Tentative: "no AI slop" means following the locked brief to the letter: no pills, no glyph icons, no decorative stripes, no looping motion.
+
 ## Rejections (logged the same day)
 - **Rejected:** a large "Next up" hero slip on Home. 2026-11-06, SecTreas Hub.
 - **Rejected:** a prepared reminder message for the group chat; wants a plain "Copy link" only. 2026-11-06.
