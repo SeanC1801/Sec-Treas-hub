@@ -1,8 +1,6 @@
 # SecTreas Hub
 
-A web app for the AUF-ACM Student Chapter's Treasurer and Secretary. Fill in a form and the hub makes the official document (budget requests, liquidation reports, minutes, certificates) in the chapter's format, ready to print, and tracks its approval status.
-
-Officers working on the hub (Nico and Ian): start at [SecTreas - Harness/START-HERE.md](SecTreas%20-%20Harness/START-HERE.md).
+A web app for the AUF-ACM Student Chapter's Treasurer and Secretary. Fill in a form and the hub makes the official document (budget requests, liquidation reports, minutes, certificates) in the chapter's format, ready to print. It sends each document to the AUF-ACM Chair (and the Adviser, for the Treasurer's documents) through an Inbox, and tracks its approval.
 
 ## Setup
 
@@ -15,61 +13,48 @@ npm run dev
 
 Then open http://localhost:5173. All data in the draft is sample data, saved in your browser only.
 
-## Progress
+## Where things are
 
-The section below is updated automatically from the task files (the same data as [PROGRESS.md](PROGRESS.md)). Do not edit it by hand.
+| Folder | What it holds |
+|---|---|
+| `src/` | The app: the hub and Inbox (`hub.js`, `review.js`), the Treasurer's flows (`prototype.js`), Minutes (`minutes.js`) and Certificates (`certs.js`) |
+| `docs/backend/` | The backend proposal for the College of Computer Studies ([proposal.md](docs/backend/proposal.md)), with the database sketch and its 79 checks (`supabase/`) |
+| `docs/history/` | Why each choice was made ([decisions.md](docs/history/decisions.md)), what changed when ([changelog.md](docs/history/changelog.md)), and the known issues ([findings.md](docs/history/findings.md)) |
+| `docs/design/` | The design brief, UX map and design reviews |
 
-<!-- PROGRESS:START -->
-_Updated 2026-12-15. A task is finished only when Sean has verified it against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md)._
+## Ideas for later
 
-### Summary
+Ideas set aside for now, with why they wait. When one is built, it comes off this list.
 
-| Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |
-|---|---|---|---|---|---|---|
-| Nico (Treasurer) | Not yet | 9 of 9 | 0 | 0 | 0 | All done |
-| Ian (Secretary) | Not yet | 0 of 12 | 4 | 12 | 0 | Waiting for start day and approval |
+**Backend and platform** (details in [the backend proposal](docs/backend/proposal.md))
+- **AI receipt reading.** Reads the store, date and items from a receipt photo for the Treasurer to check. Optional and off by default. It waits for the Data Protection Officer's review and a cost-per-receipt check.
+- **CSC officers signing in the hub.** For now the Treasurer records the CSC's approval on its behalf.
+- **Supabase Queues (pgmq) instead of the outbox table.** Only if the volume of emails and jobs ever outgrows the table.
 
-### Nico (Treasurer)
+**Meetings and minutes** (from Jums' ideas, Dec 15, 2026; Meeting mode already covers live notes, decisions, action items, speaker labels and transcript editing on the device)
+- **Upload a recording and get the transcript.** Needs a speech-to-text service on the backend (an Edge Function), the Data Protection Officer's review, and a cost check.
+- **Automatic speaker labels** ("Speaker 3" until confirmed or renamed). The same service as above; today the Secretary picks the speaker from the attendees.
+- **An AI summary, and AI-written minutes and action items.** It would improve on today's rule-based draft (names and dates read from each line). The Secretary still checks the draft and the Chair still approves.
+- **Seminar and presentation mode:** study notes, key concepts, Q&A. Useful for the chapter's seminars, but not one of the Secretary's documents. It waits until the minutes side is settled.
+- **Search inside transcripts across meetings.** Comes with the backend's full-text search.
 
-Task file: [treasurer.md](SecTreas%20-%20Harness/01_SPECS/treasurer.md)
+**Look and feel**
+- **One top bar for every document flow.** The Treasurer's flows (area tabs, a status badge) and the Secretary's (a close button, "Saved") still differ. Approved layouts, so it waits for a deliberate redesign.
 
-| Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
-|---|---|---|---|---|---|---|---|---|---|---|
-| T0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | Sean's starting list (Nov 20) | https://github.com/SeanC1801/Sec-Treas-hub/pull/2 | main |
-| T1 | Make the Budget Tracker's Open and Start buttons easy to tap | 0.5 day | Not set (not approved yet) | Dropped: Nico skipped it as a minor issue and Sean agreed; the buttons are still 37 × 26 px (F3) | Not needed |  |  | Sean's starting list (Nov 20) |  | main |
-| T2 | Bring back "Copy link" for documents waiting on a signer | 0.5 day | Not set (not approved yet) | Dropped: Nico replaced Copy link with Copy as image; links come back with the planned inbox | Not needed |  |  | Sean's starting list (Nov 20) |  | main |
-| T3 | Download the Budget Request and Liquidation Report as PDF and Word | 2 days | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | Sean's starting list (Nov 20) | https://github.com/SeanC1801/Sec-Treas-hub/pull/2 | main |
-| T4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Dropped: Nico skipped it and Sean agreed; the officers test the prototype instead | Not needed |  |  | Sean's starting list (Nov 20) |  | main |
-| T5 | Add a Google Drive link to each budget request | 1 day | Not set (not approved yet) | Dropped: Nico skipped it and Sean agreed | Not needed |  |  | senior's suggestion (Nov 24) |  | main |
-| T6 | Make budget requests editable at any stage | 1 day | Not set (not approved yet) | Dropped: Nico skipped it and Sean agreed | Not needed |  |  | senior's suggestion (Nov 24) |  | main |
-| T7 | Add Budget Requests and Liquidation Reports to the sidebar | 1 day | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | senior's suggestion (Nov 24) |  | main |
-| T8 | Send to the President for approval (screens now, email later) | 1 day | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | senior's suggestion (Nov 24) |  | main |
-| T9 | Show a status timeline for each document | 1 day | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | senior's suggestion (Nov 24) |  | main |
-| T10 | Inbox tab for Budget Requests and Liquidation Reports | 1 day | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | your review (2026-12-10) | https://github.com/SeanC1801/Sec-Treas-hub/pull/7 | main |
-| T11 | Review a Budget Request: mark changes, then approve or send back | 2 days | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | your review (2026-12-10) | https://github.com/SeanC1801/Sec-Treas-hub/pull/7 | main |
-| T12 | Treasurer: see the marked changes, fix or confirm, and send again | 1 day | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | your review (2026-12-10) | https://github.com/SeanC1801/Sec-Treas-hub/pull/7 | main |
-| T13 | Review for Liquidation Reports | 2 days | Not set (not approved yet) | Verified | Done |  | Tue, Dec 15 | your review (2026-12-10) | https://github.com/SeanC1801/Sec-Treas-hub/pull/7 | main |
+**Treasurer** (left out on Dec 10, 2026)
+- **Bigger Open and Start buttons in the Budget Tracker.** They are still 37 × 26 px, under the 44 px tap target (findings F3).
+- **"Copy link" for a document waiting on a signer.** Replaced by Copy as image; the Inbox now covers most of the need.
+- **Testing on a real Android phone.** The officers test the prototype instead.
+- **A Google Drive link on each budget request** (senior's suggestion).
+- **Budget requests editable at any stage** (senior's suggestion). The backend's "reopen with a reason" covers approved ones.
+- **The red-and-green review for Liquidation Reports.** It was marked done on Dec 15, but Liquidation Reports are still approved from the "Who signs" panel, not on the paper.
+- **A long budget's PDF page looks stretched** (about 10 or more lines). Left for the officers' testing.
 
-### Ian (Secretary)
-
-Task file: [secretary.md](SecTreas%20-%20Harness/01_SPECS/secretary.md)
-
-| Task | Title | Estimate | Due | Status | Days left | Submitted | Verified | From | Pull request | Read from |
-|---|---|---|---|---|---|---|---|---|---|---|
-| S0 | Review your section (do this first) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
-| S1 | Minutes: keep the bottom bar at the bottom | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Thu, Dec 10 |  | Sean's starting list (Nov 20) |  | main |
-| S2 | Certificates: stop the bottom bar covering the signatory fields | 0.5 day | Not set (not approved yet) | Submitted | Waiting for Sean | Thu, Dec 10 |  | Sean's starting list (Nov 20) |  | main |
-| S3 | Download Minutes and Certificates as PDF and Word | 2 days | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
-| S4 | Test on a real Android phone | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | Sean's starting list (Nov 20) |  | main |
-| S5 | Filter events by date and by when they take place | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| S6 | Check marks on finished documents, and "Not submitted yet" | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| S7 | No names on the sign-in screen | 0.5 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| S8 | Access settings: who can use the hub (screens now, rules later) | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| S9 | Hand a document over to another officer | 1 day | Not set (not approved yet) | Not started | Waiting for approval |  |  | senior's suggestion (Nov 24) |  | main |
-| S10 | Secretary hub fixes from the December 10 audit | 1 day | Not set (not approved yet) | Submitted | Waiting for Sean | Thu, Dec 10 |  | Sean's audit (Dec 10) |  | main |
-| S11 | Send Minutes and Certificates to the AUF-ACM Chair: inbox, review and status timeline | 2 days | Not set (not approved yet) | Submitted | Waiting for Sean | Tue, Dec 15 |  | Sean (Dec 15): "copy the process for documentation submission and status timelines from treasurer to secretary" |  | main |
-
-### Pushed work not linked to a task
-
-None. Every pushed branch is linked to a task.
-<!-- PROGRESS:END -->
+**Secretary** (open when the officer tasks closed on Dec 15, 2026)
+- **Download Minutes and Certificates as PDF and Word.**
+- **Testing on a real Android phone.**
+- **Filters on Events:** upcoming, this month, past, no date, and a sort (senior's suggestion).
+- **Check marks with "Done", and "Not submitted yet",** on event cards and lists (senior's suggestion).
+- **No names on the sign-in screen** (senior's suggestion). The draft's "sign in as" list goes away with real Google sign-in.
+- **Access settings: who can use the hub** (senior's suggestion). The backend's memberships and terms are where this lives.
+- **Hand a document over to another officer** (senior's suggestion). The backend's `act(..., 'handover')` is ready for it.

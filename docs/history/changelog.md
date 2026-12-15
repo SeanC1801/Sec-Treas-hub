@@ -1,6 +1,6 @@
 # Changelog: from the first build to now
 
-Back to: [agents.md](../00_CORE/agents.md). Oldest first. Each entry is taken from the git history (`git log`) and checked against what the commit changed. Add new entries at the bottom, using the format at the end of this file.
+Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The task files it mentions (treasurer.md, secretary.md, timeline.md, rules.md) are in the git history; what was left open is in the README's "Ideas for later".
 
 How to check any entry yourself: `git show <commit> --stat`.
 
@@ -46,18 +46,18 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 ## November 20, 2026: check and handoff
 
-- Checked every screen on desktop and phone. Results in [findings.md](../03_TRACKING/findings.md).
+- Checked every screen on desktop and phone. Results in [findings.md](findings.md).
 - 0568bc9: Added the `Harness/` folder: the handoff for Nico and Ian, with tasks, rules, review questions, decisions, learnings, and these logs.
 - (next commit): the folder was renamed from `Harness/` to `SecTreas - Harness/`, and every path now uses the new name; deadlines added (`01_SPECS/timeline.md`, a due date on every task). Every harness file links back to `agents.md`; the skills moved to `.claude/skills/` so they work with no install; `CLAUDE.md` added at the repo root (replacing `AGENTS.md`); START-HERE simplified for Claude Code.
 
 ## November 24, 2026: progress file, deadline plans, seniors' suggestions (not committed yet when written)
 
 - `PROGRESS.md` at the repo root, made by `npm run progress` (`scripts/progress.mjs`) from the task files. Replaces putting the due date in commit messages.
-- Deadline plans: Plan A (everything by Mon, Nov 30) or Plan B (before Dec 15), chosen once by Nico and by Ian ([timeline.md](../01_SPECS/timeline.md)).
+- Deadline plans: Plan A (everything by Mon, Nov 30) or Plan B (before Dec 15), chosen once by Nico and by Ian (timeline.md).
 - The seniors' suggestions became tasks T5 to T9 (Nico) and S5 to S9 (Ian). Own tasks from the review now start at T10 and S10.
 - `AGENTS.md` (for Codex) points to `.agents/skills/`.
-- Progress Action and harness check: `.github/workflows/progress.yml` rebuilds `PROGRESS.md` on main from main and every officer branch; `.github/workflows/harness-check.yml` checks every pull request (status not skipped, proof before "submitted", no hand edits, dates not moved silently). Rubric: [rubric.md](../00_CORE/rubric.md). Sean's setup: [github-setup.md](../02_CONTEXT/github-setup.md).
-- Backend proposal for the seniors: [backend-proposal.md](../02_CONTEXT/backend-proposal.md) (Supabase free tier, built for all of CCS). Not decided yet.
+- Progress Action and harness check: `.github/workflows/progress.yml` rebuilds `PROGRESS.md` on main from main and every officer branch; `.github/workflows/harness-check.yml` checks every pull request (status not skipped, proof before "submitted", no hand edits, dates not moved silently). Rubric: rubric.md. Sean's setup: github-setup.md.
+- Backend proposal for the seniors: [backend-proposal.md](../backend/proposal.md) (Supabase free tier, built for all of CCS). Not decided yet.
 
 ## November 24, 2026 (later): README
 
@@ -65,15 +65,15 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 ## November 29, 2026: AWS backend draft
 
-- [backend-draft-aws.md](../02_CONTEXT/backend-draft-aws.md): a draft AWS design (Lambda, API Gateway, Aurora PostgreSQL Serverless v2, S3, Cognito, SES, CDK) with a study and build plan aiming for an AUF-ACM pilot by December 31. Not decided.
+- backend-draft-aws.md: a draft AWS design (Lambda, API Gateway, Aurora PostgreSQL Serverless v2, S3, Cognito, SES, CDK) with a study and build plan aiming for an AUF-ACM pilot by December 31. Not decided.
 
 ## November 30, 2026: soft deadline moved
 
-- One deadline for everyone, before January 2027: Plan A was removed and Plan B moved from before Dec 15. Due dates in [timeline.md](../01_SPECS/timeline.md) and both task files; the review (T0, S0) is due Dec 4.
+- One deadline for everyone, before January 2027: Plan A was removed and Plan B moved from before Dec 15. Due dates in timeline.md and both task files; the review (T0, S0) is due Dec 4.
 
 ## December 7, 2026: backend decided
 
-- The AWS design was rejected as over-engineered. The backend design is now Supabase, cloud-hosted: [backend-proposal.md](../02_CONTEXT/backend-proposal.md), with a tested schema sketch in [supabase/](../02_CONTEXT/supabase/) (54 checks on a local PostgreSQL 16; not yet on a real Supabase project).
+- The AWS design was rejected as over-engineered. The backend design is now Supabase, cloud-hosted: [backend-proposal.md](../backend/proposal.md), with a tested schema sketch in [supabase/](../backend/supabase/) (54 checks on a local PostgreSQL 16; not yet on a real Supabase project).
 
 - Due dates now follow each person's own start day: `scripts/schedule.mjs` (`npm run schedule`) calculates them from short estimates and the person approves them; PROGRESS.md reads due dates from main only and shows whether deadlines are approved; the harness check blocks tasks until the review with approved deadlines is merged.
 
@@ -83,11 +83,11 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 ## December 10, 2026: Secretary hub fixes (Sean, for Ian)
 
-- Ian handed the Secretary side to Sean. Claude audited it as Ian on desktop and phone ([findings.md](../03_TRACKING/findings.md), F4 to F14) and, with Sean's approval of each choice, fixed it on branch `secretary/S1-secretary-fixes`: the Minutes and Certificates bottom bar stays at the bottom (S1, S2), long certificate names wrap instead of being cut off, names print in capitals, final minutes are locked, Print leads on final minutes, clearer attendee chips, "Zoom in to read" on phones, Minutes and Certificates in the Secretary's sidebar, Secretary-first summaries, no Treasurer switch for the Secretary, and the "Signed out" message no longer follows a sign-in (S10).
+- Ian handed the Secretary side to Sean. Claude audited it as Ian on desktop and phone ([findings.md](findings.md), F4 to F14) and, with Sean's approval of each choice, fixed it on branch `secretary/S1-secretary-fixes`: the Minutes and Certificates bottom bar stays at the bottom (S1, S2), long certificate names wrap instead of being cut off, names print in capitals, final minutes are locked, Print leads on final minutes, clearer attendee chips, "Zoom in to read" on phones, Minutes and Certificates in the Secretary's sidebar, Secretary-first summaries, no Treasurer switch for the Secretary, and the "Signed out" message no longer follows a sign-in (S10).
 
-- Certificates, after Sean's testing: the left panel's name count updates as you type, and repeated names show one summary with a "Remove repeats" button and block printing until each name is listed once ([findings.md](../03_TRACKING/findings.md), F15 and F16).
+- Certificates, after Sean's testing: the left panel's name count updates as you type, and repeated names show one summary with a "Remove repeats" button and block printing until each name is listed once ([findings.md](findings.md), F15 and F16).
 
-- Nico's progress recorded: T0 and T3 submitted Dec 8 through pull request #2 (PDF and Word download, plus Copy as image). T1, T2, T4, T5 and T6 are dropped ([decisions.md](../03_TRACKING/decisions.md)). PROGRESS.md knows a new status, `dropped YYYY-MM-DD: <reason>`: dropped tasks stop counting and pushes don't reopen them. A pushed Status line that already says "submitted <date>" keeps that date.
+- Nico's progress recorded: T0 and T3 submitted Dec 8 through pull request #2 (PDF and Word download, plus Copy as image). T1, T2, T4, T5 and T6 are dropped ([decisions.md](decisions.md)). PROGRESS.md knows a new status, `dropped YYYY-MM-DD: <reason>`: dropped tasks stop counting and pushes don't reopen them. A pushed Status line that already says "submitted <date>" keeps that date.
 
 
 ## December 15, 2026: Nico's inbox, and the Treasurer side finished
@@ -97,23 +97,22 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - The Secretary's side gets the Treasurer's process (S11, branch `secretary/S11-approvals`): Minutes and Certificates are sent to the AUF-ACM Chair, reviewed on the paper in red and green, and approved, approved with changes or sent back; the Secretary has an Inbox to confirm or fix them; "Who signs" shows their timeline. The review screen now serves every document through a small adapter per kind. The President shows as "AUF-ACM Chair" across the hub.
 
----
 
-## Format for new entries
+- Backend proposal version 2 ([backend-proposal.md](../backend/proposal.md)), written for the CCS and its organizations: one Supabase project for all, documents with frozen fingerprinted copies, approval chains as data, the review with changes, verification codes, privacy rules. The schema sketch was rewritten and its 60 checks pass on a local PostgreSQL 16 ([supabase/](../backend/supabase/)).
 
-Officers write this entry in their pull request description. Sean copies it here when merging (officers never edit this file, so pull requests do not conflict).
+- Backend proposal 2.1 ([proposal.md](../backend/proposal.md)): "the database is the system". Added a transactional outbox for email with retries, saves refused when made on an old copy, full-text search, morning reminders, a nightly purge of personal files, approval-time statistics for the college office, and private calendar links, all inside the same Supabase project. Also a front-end plan: one data layer, renderers that draw a document from its data, an installable offline-tolerant app, live updates, a smaller first load, resumable uploads, QR verification, and end-to-end tests. 79 of 79 checks pass on PostgreSQL 16; they caught reminders and notifications still reaching a Treasurer whose term had ended.
 
-```
-## <date>: <task number> <short title> (<Nico or Ian>)
+## December 15, 2026: the officer handoff is finished and removed
 
-- Branch: treasurer/T1-tracker-buttons
-- Pull request: <link>
-- What changed: <one or two lines, in plain words>
-- Files: <list>
-- Checked on: desktop <yes/no>, phone <yes/no>, build <passed/failed>
-- Senior validation: <name and date, or "not needed">
-- Due: <date> / Done: <date>
-- Final: <yes, no flaws or errors on localhost / no, still to do: ...>
-- Merged by Sean: <commit, date> (filled in after the merge)
-- Task log: 04_LOGS/tasks/<file>.md
-```
+- Removed the `SecTreas - Harness/` folder, the treasurer and secretary handoff skills, the progress, branch-push and harness-check workflows, the pull request template, `scripts/`, `PROGRESS.md` and the progress section of the README. Kept and moved to `docs/`: the backend proposal and its database sketch (`docs/backend/`), and the decisions, changelog and findings (`docs/history/`). Open items are now the README's "Ideas for later". GitHub settings and branches were left as they are.
+
+## December 15, 2026: final polish of the front end
+
+- Events: grouped by what needs you (Needs you, Coming up, Past, Not scheduled yet) in both grid and list, with countdowns ("in 6 days", "3 weeks ago") and the one thing each event needs in words ("Liquidation report was due Sep 29"). Compact cards with a date stub instead of the large calendar drawing, and labeled steps ("✓ Budget · ◐ Liquidation") instead of the unlabeled colour bar.
+- The event page is a timeline, Before, On the day, After, each with its due date and a "Now" mark. Minutes sit before or after the event by their meeting date.
+- Phones: a bottom tab bar (Events, Inbox with its count, Tracker or Minutes, More).
+- Budget Tracker: "Each event at a glance" (spent against allotted, over-budget events in amber) above the chapter's sheet. The Budget step shows a meter of the allotted budget. "Start from a past request" now copies an approved budget's lines, with Undo; it was a placeholder.
+- Profile: the signatories are a roster, the chapter's officers and the CSC, on cards with initials.
+- Minutes: Meeting mode. A live transcript (the browser's speech-to-text where available, or typed), each line marked as a note, decision or action item, speakers picked from the attendees, and "Build the minutes draft", which reads officers and deadlines from each action item. Saved on the device; the Chair still approves.
+- Fixes: "Send  to the Chair" double space; the Liquidation rail said "Budget request"; "Swipe sideways" on desktop; "Start over" set apart; approval step labels kept level; the last tracker row clear of the bottom bar; the phone search box hint; venues no longer look like links; a crash when tapping an attendee after the Meeting mode card was added (found while testing).
+
