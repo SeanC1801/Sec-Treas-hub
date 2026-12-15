@@ -2,7 +2,10 @@
 // Flow: Details → Names → Preview & print. One design for every type, copied
 // from "Certificate Facilitators GA.pdf": A4 landscape, the chapter artwork
 // (public/assets/cert-bg.jpg, text removed), Libre Baskerville in #1800AD.
+// When it’s ready, the Secretary sends the batch to the AUF-ACM Chair, who approves it (src/review.js).
 import { TR } from "./prototype.js";
+import { me } from "./session.js";
+import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate } from "./review.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -32,12 +35,16 @@ const blank = () => ({
   venue: "EYA-CLI Building Angeles University Foundation, Angeles City, Philippines", reason: TYPES.participation.reason("[event]"), reasonEdited: false, names: "",
   left: { name: String(ORG.president).toUpperCase(), title: "AUF-ACM CHAIR" },
   right: { name: "MS. " + String(ORG.adviser).toUpperCase() + ", MCS", title: "AUF-ACM ADVISER" },
-  updated: Date.now(),
+  updated: Date.now(), preparedBy: me().role === "secretary" ? me().name : null,
+  stage: 0, log: [], review: null, marks: null, submitted: null,
 });
 let DB = load();
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.v === 1) return d; } catch {}
-  return { v: 1, list: [SAMPLE()], cur: null, step: "list", at: 0 };
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  if (!(d && d.v === 1)) d = { v: 1, list: [SAMPLE()], cur: null, step: "list", at: 0 };
+  d.list.forEach((c) => secUpgrade(c, c.id === "c-ga-fac")); // the sample batch was given in October, so it counts as approved
+  return d;
 }
 let saveT;
 function save(touch = true) {
@@ -47,6 +54,7 @@ function save(touch = true) {
 }
 const cur = () => DB.list.find((c) => c.id === DB.cur) || null;
 export const certList = () => DB.list;
+export const saveCerts = () => save(false);
 
 /* ---------------- names: one per line; "Name — 1st Place" for winners ---------------- */
 function people(c) {
@@ -92,7 +100,7 @@ function givenLine(c) {
   if (!c.date) return "";
   const d = new Date(c.date + "T00:00");
   const month = new Intl.DateTimeFormat("en-US", { month: "long" }).format(d);
-  return `Given this ${ord(d.getDate())} of ${month}, ${d.getFullYear()} at ${esc(c.venue)}.`;
+  return `<span data-rv="c.date">Given this ${ord(d.getDate())} of ${month}, ${d.getFullYear()}</span> at <span data-rv="c.venue">${esc(c.venue)}</span>.`;
 }
 function reasonHTML(c, award) {
   let h = esc(c.reason.replace("{award}", award || "{award}"));
@@ -104,13 +112,68 @@ function certHTML(c, p) {
   const T = TYPES[c.type];
   const pt = namePt(p.name), two = twoLines(p.name);
   return `<div class="cpg"><div class="c-in">
-    <div class="c-title"><span>${T.title[0]}</span><span>${T.title[1]}</span></div>
+    <div class="c-title" data-rv="c:type"><span>${T.title[0]}</span><span>${T.title[1]}</span></div>
     <div class="c-to">is presented to</div>
-    <div class="c-name${two ? " two" : ""}" style="font-size:calc(100cqi*${pt.toFixed(2)}/842.25)">${esc(p.name)}</div>
-    <div class="c-body"><p>${reasonHTML(c, p.award)}</p><p>${givenLine(c)}</p></div>
-    <div class="c-sig l"><b>${esc(c.left.name)}</b><span>${esc(c.left.title)}</span></div>
-    <div class="c-sig r"><b>${esc(c.right.name)}</b><span>${esc(c.right.title)}</span></div>
+    <div class="c-name${two ? " two" : ""}" style="font-size:calc(100cqi*${pt.toFixed(2)}/842.25)" data-rv="nm:${p.line}.name">${esc(p.name)}</div>
+    <div class="c-body"><p data-rv="c.reason">${reasonHTML(c, p.award)}</p><p>${givenLine(c)}</p></div>
+    <div class="c-sig l"><b data-rv="c.left.name">${esc(c.left.name)}</b><span data-rv="c.left.title">${esc(c.left.title)}</span></div>
+    <div class="c-sig r"><b data-rv="c.right.name">${esc(c.right.name)}</b><span data-rv="c.right.title">${esc(c.right.title)}</span></div>
   </div></div>`;
+}
+
+
+/* ---------------- the review screen (src/review.js): the AUF-ACM Chair checks the batch ---------------- */
+// a name's path is its line in the Names box ("nm:3" is line 3), so it stays put while other lines change
+export function certsReview(id, { onEdit, isOwner, onClose }) {
+  const c = DB.list.find((x) => x.id === id);
+  const raw = () => String(c.names || "").split("\n");
+  const at = (n) => people(c).find((p) => p.line === n);
+  const setRaw = (n, v) => { const R = raw(); if (v === null) R.splice(n - 1, 1); else R[n - 1] = v; c.names = R.join("\n"); };
+  const C = { event: ["Event", "text", true], date: ["Given on", "date", true], venue: ["Given at", "text", true], reason: ["Why it’s given", "long", true],
+    "left.name": ["Left signatory", "text", true], "left.title": ["Left signatory, title", "text"], "right.name": ["Right signatory", "text", true], "right.title": ["Right signatory, title", "text"] };
+  return {
+    ...SEC_CHAIN, kind: "ct", type: "Certificates", st: c, isOwner, onEdit, onClose,
+    names: { "c:type": `Certificate type (${TYPES[c.type].label})` },
+    title: () => batchTitle(c),
+    paper() {
+      const P = people(c), award = c.type === "winner";
+      return `<div class="cpaper">${P.length ? certHTML(c, P[0]) : ""}</div>
+        <div class="rv-names"><h3>Names in this batch (${P.length})</h3><p>Each name prints on its own certificate, like the one above. Tap a name to correct its spelling or remove it.</p>
+        <ol>${P.map((p) => `<li><span data-rv="nm:${p.line}.name">${esc(p.name)}</span>${award ? ` — <span data-rv="nm:${p.line}.award">${esc(p.award) || "no place yet"}</span>` : ""}</li>`).join("")}</ol></div>`;
+    },
+    field(path) {
+      if (path.startsWith("c.")) {
+        const k = path.slice(2), F = C[k]; if (!F) return null;
+        const [a, b] = k.split(".");
+        return { name: F[0], type: F[1], required: F[2], get: () => (b ? c[a][b] : c[a]) ?? "",
+          set: (v) => { if (b) c[a][b] = v; else c[a] = v; if (a === "event" && !c.reasonEdited) c.reason = TYPES[c.type].reason(v || "[event]"); if (a === "reason") c.reasonEdited = true; } };
+      }
+      const m = /^nm:(\d+)\.(name|award)$/.exec(path); if (!m) return null;
+      const n = +m[1], p = at(n); if (!p) return null;
+      return m[2] === "name"
+        ? { name: `Name on line ${n}`, type: "text", required: true, get: () => at(n).name, set: (v) => setRaw(n, at(n).award ? `${v} — ${at(n).award}` : v) }
+        : { name: `Place for ${p.name}`, type: "text", get: () => at(n).award, set: (v) => setRaw(n, v ? `${at(n).name} — ${v}` : at(n).name) };
+    },
+    line(path) {
+      const m = /^nm:(\d+)$/.exec(path); if (!m) return null;
+      const n = +m[1], p = at(n); if (!p) return null;
+      return { index: n, name: `Name “${p.name}”`, get: () => at(n).name, remove: () => setRaw(n, null) };
+    },
+    show: (path, v) => (path === "c.date" ? longDate(v) : String(v ?? "")),
+    canSend: () => sendProblem(c),
+    send: () => sendSec(c),
+    save: () => save(false),
+    refresh: () => { if (document.querySelector("#device").dataset.view === "cert") render(); },
+  };
+}
+// why a batch can't go to the Chair yet ("" when it can)
+function sendProblem(c) {
+  if (!stepDone(c, "details")) return "Add the event, date and venue first";
+  const P = people(c); if (!P.length) return "Add names first";
+  const B = blockers(P);
+  if (B.reps.extra) return "Remove the repeated names first";
+  if (B.long.length) return "Shorten the names that are too long first";
+  return "";
 }
 
 /* ---------------- flow UI ---------------- */
@@ -142,7 +205,7 @@ function render() {
   const tabs = list ? "" : `<nav class="tabs" aria-label="Steps"><div><ol>${STEPS.map(([k, l], i) => `<li><button class="stepbtn" type="button" data-cgo="${k}"${i === idx ? ' aria-current="step"' : ""} data-done="${stepDone(c, k)}">${l === "Preview & print" ? "Preview" : l}</button></li>`).join("")}</ol></div></nav>`;
   const rail = list
     ? `<div class="kicker">Secretary</div><h1>Certificates</h1><p class="rail-p">A batch of certificates from one list of names, in the chapter’s design.</p>`
-    : `<div class="kicker">Certificates · ${TYPES[c.type].label}</div><h1>${esc(c.event || "Untitled event")}</h1>
+    : `<div class="kicker">Certificates · ${secLabel(c)}</div><h1>${esc(c.event || "Untitled event")}</h1>
        <dl><dt>Given</dt><dd>${esc(dShort(c.date))}</dd><dt>Names</dt><dd id="cRailN">${n}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-cgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(c, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
@@ -150,21 +213,23 @@ function render() {
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : `Certificates · ${n} ${n === 1 ? "name" : "names"}`}</div></div>
       <span class="save" id="certSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${tabs}</header>
     <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-cclose>Close</button></div></aside>
-      <main class="main" id="certMain">${list ? listView() : { details: detailsView, names: namesView, review: reviewView }[DB.step](c)}</main></div>
+      <main class="main" id="certMain">${list ? listView() : note(c) + (DB.step !== "review" && c.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, names: namesView }[DB.step](c)}</fieldset>` : { details: detailsView, names: namesView, review: reviewView }[DB.step](c))}</main></div>
     <div class="dock-wrap"><div class="dock glass">${dockView(c, list)}</div></div>`;
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
 }
+// a batch with the Chair, or approved, is locked: nothing changes until it's unsent or goes back to draft
+const note = (c) => secNote(c, "This batch", { review: "data-creview", unsend: 'id="cUnsend"', unlock: 'id="cUnlock"' });
 function dockView(c, list) {
   if (list) return `<div class="tot"><div class="l">Batches</div><div class="v">${DB.list.length}</div></div><button class="key" type="button" id="cNew">New batch<svg class="i"><use href="#i-arrow"/></svg></button>`;
   const P = people(c);
   if (DB.step === "review")
-    return `<div class="tot"><div class="l">${P.length ? `${Math.min(DB.at, P.length - 1) + 1} of ${P.length}` : "No names"}</div><div class="s">A4 landscape</div></div>
-      <button class="key" type="button" id="cPrint"${P.length && !blockers(P).long.length && !blockers(P).reps.extra ? "" : ' aria-disabled="true"'}><svg class="i"><use href="#i-print"/></svg>Print all ${P.length || ""}</button>`;
+    return secDock(c, "c", P.length ? `${Math.min(DB.at, P.length - 1) + 1} of ${P.length} · A4` : "No names")
+      .replace(/(id="cPrint")/, `$1${P.length && !blockers(P).long.length && !blockers(P).reps.extra ? "" : ' aria-disabled="true"'}`).replace(/Print<\/button>/, `Print all ${P.length || ""}</button>`);
   const i = STEPS.findIndex((s) => s[0] === DB.step), nx = STEPS[i + 1];
   return `<div class="tot"><div class="l">Next</div><div class="s">${nx[1]}</div></div><button class="key" type="button" data-cgo="${nx[0]}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
 }
 function listView() {
-  const rows = DB.list.slice().sort((a, b) => b.updated - a.updated).map((c) => `<li class="hrow"><button class="go" type="button" data-copen="${c.id}"><span><span class="nm">${esc(c.event || "Untitled event")}</span><span class="mt">${TYPES[c.type].label} · ${esc(dShort(c.date))} · ${people(c).length} names</span></span><svg class="i" aria-hidden="true"><use href="#i-arrow"/></svg></button></li>`).join("");
+  const rows = DB.list.slice().sort((a, b) => b.updated - a.updated).map((c) => `<li class="hrow"><button class="go" type="button" data-copen="${c.id}"><span><span class="nm">${esc(c.event || "Untitled event")}</span><span class="mt">${TYPES[c.type].label} · ${esc(dShort(c.date))} · ${people(c).length} names</span></span></button><span class="stbtn ${secCls(c)}" style="text-decoration:none;cursor:default">${secLabel(c)}</span></li>`).join("");
   return `<div class="hub-title"><div class="kicker">Secretary</div><h1>Certificates</h1></div><section class="sheet"><div class="sheet-h"><h2>Batches</h2><p class="lede">One batch is one event and one type. Tap one to print it again.</p></div><ul class="rows">${rows || '<li><p class="empty">No batches yet.</p></li>'}</ul></section>`;
 }
 function detailsView(c) {
@@ -244,6 +309,10 @@ root.addEventListener("click", (e) => {
     TR.toast(`Removed ${n} repeated ${n === 1 ? "line" : "lines"}`, () => { c.names = was; save(); render(); });
     return;
   }
+  if (q("#cSend")) { const why = sendProblem(c); if (why) { TR.toast(why); go(stepDone(c, "details") ? "names" : "details"); return; } sendSec(c); save(); render(); TR.toast(`Sent to the ${CHAIR}`); return; }
+  if (q("#cUnsend")) { c.stage = 0; c.submitted = null; c.review = c.marks = null; TR.logStage(c, 0, "Unsent"); save(); render(); TR.toast("Unsent. It’s back to draft"); return; }
+  if (q("#cUnlock")) { c.stage = 0; c.submitted = null; c.review = c.marks = null; TR.logStage(c, 0, "Back to draft"); save(); render(); TR.toast("Back to draft. Send it to the Chair again when it’s ready"); return; }
+  if (q("[data-creview]")) { dispatchEvent(new CustomEvent("hub:review", { detail: "ct:" + c.id })); return; }
   if (q("#cPrev")) { DB.at = Math.max(0, DB.at - 1); save(false); render(); $("#cPrev")?.focus(); return; }
   if (q("#cNext")) { DB.at = DB.at + 1; save(false); render(); $("#cNext")?.focus(); return; }
   if (q("#cPrint")) {

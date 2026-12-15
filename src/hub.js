@@ -2,10 +2,10 @@
 // Profile and the approval path panel. Front-end draft only: everything is
 // kept on this device until the backend exists (see docs/design/UX_MAP.md).
 import { TR } from "./prototype.js";
-import { inbox, inboxHTML, openReview } from "./review.js";
+import { inbox, inboxHTML, openReview, brReview, CHAIR, secLabel, secCls } from "./review.js";
 import { ROLES, getSession, setSession, me, TEST_OFFICER } from "./session.js";
-import { minutesList, openMinutes, showMinutes, newMinutes } from "./minutes.js";
-import { certList, openCerts, showCerts, newBatch, TYPES as CERT_TYPES } from "./certs.js";
+import { minutesList, openMinutes, showMinutes, newMinutes, minutesReview, saveMinutes } from "./minutes.js";
+import { certList, openCerts, showCerts, newBatch, certsReview, saveCerts, TYPES as CERT_TYPES } from "./certs.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
 import { eventList, eventById, addEvent, updateEvent, removeEvent, restoreEvent, sameEvent, mentions, lrDue, brDue } from "./events.js";
 
@@ -44,9 +44,9 @@ function saveOrg() {
 
 
 /* ---------------- documents ---------------- */
-// the Adviser sees a Budget Request or Liquidation Report only once the President has signed it (stage 2 on)
+// the Adviser sees a Budget Request or Liquidation Report only once the Chair has signed it (stage 2 on)
 const notYetTheirs = (st) => me().role === "adviser" && st.stage < 2;
-// stage: 0 Draft · 1 With President · 2 With Adviser · 3 With CSC · 4 Approved
+// stage: 0 Draft · 1 With the Chair · 2 With Adviser · 3 With CSC · 4 Approved
 const NEXT = { 1: "president", 2: "adviser", 3: "treasurer" }; // who moves it forward (CSC stages recorded by the Treasurer)
 const lastLog = (st) => (st.log && st.log.length ? st.log[st.log.length - 1] : null);
 const lastAt = (st) => (st && st.log && st.log.length ? st.log[st.log.length - 1].at : 0);
@@ -88,29 +88,45 @@ function docs() {
   for (const m of minutesList()) {
     out.push({
       key: "mn:" + m.id, kind: "mn", id: m.id, title: `Meeting, ${m.date ? dShort(m.date) : "no date"}`, type: "Minutes",
-      meta: `${m.location || "No location"} · ${m.present.length} present`, label: m.final ? "Final" : "Draft",
-      at: m.updated || Date.parse(m.date + "T12:00"), st: () => ({ stage: m.final ? 4 : 0, log: [] }), open: () => { setView("sec"); openMinutes(m.id); },
+      meta: `${m.location || "No location"} · ${m.present.length} present`, prep: m.preparedBy || ORG.secretaries[0],
+      at: m.updated || Date.parse(m.date + "T12:00"), st: () => m, save: saveMinutes, open: () => { setView("sec"); openMinutes(m.id); },
     });
   }
   for (const c of certList()) {
     const n = String(c.names || "").split("\n").filter((x) => x.trim()).length;
     out.push({
       key: "ct:" + c.id, kind: "ct", id: c.id, title: c.event || "Untitled event", type: "Certificates",
-      meta: `${CERT_TYPES[c.type].label} · ${n} ${n === 1 ? "name" : "names"}`, label: n ? "Ready" : "No names",
-      at: c.updated || Date.parse(c.date + "T12:00"), st: () => ({ stage: n ? 4 : 0, log: [] }), open: () => { setView("cert"); openCerts(c.id); },
+      meta: `${CERT_TYPES[c.type].label} · ${n} ${n === 1 ? "name" : "names"}`, prep: c.preparedBy || ORG.secretaries[0],
+      at: c.updated || Date.parse(c.date + "T12:00"), st: () => c, save: saveCerts, open: () => { setView("cert"); openCerts(c.id); },
     });
   }
   return out;
 }
 const doc = (key) => docs().find((d) => d.key === key);
 const stageOf = (d) => d.st().stage;
-function statusLabel(d) { if (d.label) return d.label; const st = d.st(); return isReturned(st) ? "Returned" : STAGE[st.stage].b; }
-// signed with changes: it waits for the Treasurer to confirm before anything else happens
+// the Secretary's documents (Minutes, Certificates) go to the AUF-ACM Chair only: Draft → With the Chair → Approved
+const isSec = (d) => d.kind === "mn" || d.kind === "ct";
+function statusLabel(d) { if (d.label) return d.label; const st = d.st(); return isSec(d) ? secLabel(st) : isReturned(st) ? "Returned" : STAGE[st.stage].b; }
+const statusCls = (d) => (isSec(d) ? secCls(d.st()) : isReturned(d.st()) ? "ret" : "s" + stageOf(d));
+const saveDoc = (d) => (d.save ? d.save() : TR.saved());
+// who moves it on next, and whose document it is (the one who fixes it when it comes back)
+const nextRole = (d) => (isSec(d) ? (stageOf(d) === 1 ? "president" : null) : NEXT[stageOf(d)]);
+const ownerNow = (d) => (isSec(d) ? lensRole() === "secretary" : me().role === "treasurer");
+const ownerName = (d) => (isSec(d) ? "Secretary" : "Treasurer");
+// signed (or approved) with changes: it waits for its owner to confirm before anything else happens
 const toConfirm = (st) => st.review?.kind === "confirm";
-const needsMe = (d) => !d.past && d.kind !== "mn" && d.kind !== "ct" && ((NEXT[stageOf(d)] === me().role && !toConfirm(d.st())) || (me().role === "treasurer" && (isReturned(d.st()) || toConfirm(d.st()))));
-// Budget Requests open on the review screen: for a signer whose turn it is, and for the Treasurer while there are marks
-const reviewable = (d) => !!d && d.kind === "br" && (me().role === "treasurer" ? !!d.st().review : signerRole() && needsMe(d));
-const review = (d) => openReview(d.ev, { onEdit: () => { openBR(d.ev); TR.go("review", { force: true, instant: true, noFocus: true }); } });
+const needsMe = (d) => !d.past && ((nextRole(d) === me().role && !toConfirm(d.st())) || (ownerNow(d) && (isReturned(d.st()) || toConfirm(d.st()))));
+// Budget Requests, Minutes and Certificates open on the review screen: for a signer whose turn it is, and for the owner while there are marks
+const reviewable = (d) => !!d && (d.kind === "br" || isSec(d)) && (ownerNow(d) ? !!d.st().review : signerRole() && needsMe(d));
+function review(d) {
+  const from = device.dataset.view; // opened from inside Minutes or Certificates: closing goes back there
+  const onClose = from === "sec" ? () => showMinutes() : from === "cert" ? () => showCerts() : null;
+  const o = { isOwner: () => ownerNow(d), onClose };
+  if (d.kind === "br") return openReview(brReview(d.ev, { ...o, onEdit: () => { openBR(d.ev); TR.go("review", { force: true, instant: true, noFocus: true }); } }));
+  if (d.kind === "mn") return openReview(minutesReview(d.id, { ...o, onEdit: () => { setView("sec"); openMinutes(d.id); } }));
+  if (d.kind === "ct") return openReview(certsReview(d.id, { ...o, onEdit: () => { setView("cert"); openCerts(d.id); } }));
+}
+addEventListener("hub:review", (e) => { const d = doc(e.detail); if (d) review(d); });
 
 /* ---------------- views ---------------- */
 function setView(v) {
@@ -139,9 +155,10 @@ $("#apphead .hd-mark")?.addEventListener("click", (e) => { e.preventDefault(); s
 /* ---------------- hub chrome: Events · Profile (Events is the landing page) ---------------- */
 const ALL_TABS = [["events", "Events", "i-cal"], ["inbox", "Inbox", "i-inbox"], ["tracker", "Budget Tracker", "i-sheet"], ["profile", "Profile", "i-user"]];
 const trackerOK = () => !signerRole() && lensRole() !== "secretary"; // the Budget Tracker is the Treasurer's alone
-const inboxOK = () => signerRole() || lensRole() !== "secretary"; // Treasurer documents: the Treasurer and the signers (a Secretary never sees it)
-const myInbox = () => inbox(docs(), signerRole() ? me().role : "treasurer", isReturned);
-const tabsNow = () => ALL_TABS.filter((t) => (t[0] !== "tracker" || trackerOK()) && (t[0] !== "inbox" || inboxOK()));
+// every officer has an Inbox: the Treasurer's documents, the Secretary's, and the signers' (src/review.js)
+const inboxRole = () => (signerRole() ? me().role : lensRole() === "secretary" ? "secretary" : "treasurer");
+const myInbox = () => inbox(docs(), inboxRole(), isReturned);
+const tabsNow = () => ALL_TABS.filter((t) => t[0] !== "tracker" || trackerOK());
 const signerRole = () => me().role === "president" || me().role === "adviser";
 // the Secretary's own lists (every set of minutes and every certificate batch, with or without an event)
 const secTools = () => lensRole() !== "secretary" ? "" : [["minutes", "Minutes", "i-doc"], ["certs", "Certificates", "i-lib"]].map(([k, l, i]) => `<button type="button" data-tool="${k}" title="${l}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span></button>`).join("");
@@ -152,12 +169,12 @@ function renderChrome() {
   const u = me(), role = lensRole();
   const cur = (k) => (k === ui.tab ? ' aria-current="page"' : "");
   const min = !!ui.sideMin;
-  const waiting = inboxOK() ? myInbox().count : 0;
+  const waiting = myInbox().count;
   device.classList.toggle("side-min", min);
   const initials = u.name.replace(/^(Ms\.|Mr\.)\s*/, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(0, 2).join("");
   $("#side").innerHTML = `<div class="side-brand">${LOGOS}<span class="wm lbl">sectreas hub</span>
       <button class="icon-btn side-min-btn" type="button" id="sideMin" aria-label="${min ? "Expand the sidebar" : "Collapse the sidebar"}" aria-pressed="${min}"><svg class="i"><use href="#i-collapse"/></svg></button></div>
-    <nav class="side-nav" aria-label="Hub">${tabsNow().map(([k, l, i]) => `<button type="button" data-tab="${k}"${cur(k)} title="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span>${k === "inbox" && waiting ? `<span class="lbl nav-count">${waiting} waiting</span>` : ""}</button>${k === "events" ? secTools() : ""}`).join("")}</nav>
+    <nav class="side-nav" aria-label="Hub">${tabsNow().map(([k, l, i]) => `<button type="button" data-tab="${k}"${cur(k)} title="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span>${k === "inbox" && waiting ? `<span class="lbl nav-count">${waiting} waiting</span>` : ""}</button>${k === "inbox" ? secTools() : ""}`).join("")}</nav>
     <div class="side-guides"><button type="button" data-tab="guides"${cur("guides")} title="Templates and guides"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="lbl">Templates and guides</span></button></div>
     <div class="side-foot"><div class="me"><span class="av" aria-hidden="true">${esc(initials)}</span><span class="lbl"><b>${esc(u.name)}</b><span>${esc(ROLES[u.role])}</span></span></div><button class="icon-btn" type="button" id="sideOut" aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-out"/></svg></button></div>`;
 }
@@ -192,22 +209,28 @@ function renderHub() {
 }
 
 /* ---- Inbox (src/review.js) ---- */
+const INBOX_WHAT = {
+  treasurer: "Budget Requests and Liquidation Reports that wait on you, and where the others are.",
+  secretary: "Minutes and Certificates that wait on you, and where the others are.",
+  president: "Documents from the Treasurer and the Secretary that wait on you, and where the others are.",
+  adviser: "Budget Requests and Liquidation Reports that wait on you, and where the others are.",
+};
 function renderInbox() {
-  const role = signerRole() ? me().role : "treasurer";
-  return titleBlock(ROLES[role], "Inbox", `<p class="who">Budget Requests and Liquidation Reports that wait on you, and where the others are.</p>`) + inboxHTML(myInbox(), role);
+  const role = inboxRole();
+  return titleBlock(ROLES[role], "Inbox", `<p class="who">${INBOX_WHAT[role]}</p>`) + inboxHTML(myInbox(), role);
 }
 
 /* ---- rows ---- */
 function docRow(d) {
-  const st = d.st(), cls = isReturned(st) ? "ret" : "s" + st.stage;
+  const cls = statusCls(d);
   return `<li class="hrow"><button class="go" type="button" data-open="${d.key}"><span><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${esc(d.meta)}</span></span></button>
     <button class="stbtn ${cls}" type="button" data-path="${d.key}" aria-label="${esc(statusLabel(d))}. See who signs">${esc(statusLabel(d))}</button></li>`;
 }
 document.addEventListener("click", (e) => {
   const o = e.target.closest("[data-open]");
-  if (o && o.closest("#hub")) { const d = doc(o.dataset.open); if (d) { if (reviewable(d)) review(d); else if (needsMe(d) && me().role !== "treasurer") openPath(d); else d.open(); } return; }
+  if (o && o.closest("#hub")) { const d = doc(o.dataset.open); if (d) { if (reviewable(d)) review(d); else if (needsMe(d) && !ownerNow(d)) openPath(d); else d.open(); } return; }
   const p = e.target.closest("[data-path]");
-  if (p && p.closest("#hub")) { const d = doc(p.dataset.path); if (d) (d.kind === "mn" || d.kind === "ct" ? d.open() : openPath(d)); return; }
+  if (p && p.closest("#hub")) { const d = doc(p.dataset.path); if (d) openPath(d); return; }
   const tl = e.target.closest("[data-tool]");
   if (tl) { openTool(tl.dataset.tool); }
 });
@@ -243,7 +266,7 @@ function toolStatus(k) {
     const x = A - T;
     return x >= 0 ? `Semester excess ${peso(x)}` : `Semester deficit (${peso(-x)})`;
   }
-  if (k === "minutes") { const n = minutesList().filter((m) => !m.final).length; return plural(minutesList().length, "meeting", "meetings") + (n ? ` · ${n} draft` : ""); }
+  if (k === "minutes") { const n = minutesList().filter((m) => m.stage === 0).length; return plural(minutesList().length, "meeting", "meetings") + (n ? ` · ${n} draft` : ""); }
   if (k === "certs") return plural(certList().length, "batch", "batches");
   return "";
 }
@@ -272,14 +295,14 @@ const dueText = (due) => { if (!due) return ""; const g = groupOf(due); return g
 const markSetup = (k) => { const n = me().name; ui.setup = { ...(ui.setup || {}), [n]: { ...((ui.setup || {})[n] || {}), [k]: true } }; keep(); };
 
 const GUIDE = {
-  treasurer: ["Open an event in Events and tap Budget Request to start its draft. Send it to the President when every line has an amount.",
-    "It goes to the President, then the Adviser, then the CSC. When the CSC approves, record it here.",
+  treasurer: ["Open an event in Events and tap Budget Request to start its draft. Send it to the AUF-ACM Chair when every line has an amount.",
+    "It goes to the Chair, then the Adviser, then the CSC. When the CSC approves, record it here.",
     "The day after the event, liquidate it: add each receipt, and the winners’ IDs if there were cash prizes.",
     "Send the liquidation report the same way. Finished documents live in Events."],
-  secretary: ["After each meeting, write the minutes: details, attendance, notes and action items. Mark them final when done.",
+  secretary: ["After each meeting, write the minutes: details, attendance, notes and action items. Send them to the AUF-ACM Chair from Preview; they’re final once approved.",
     "Before an event, open it in Events, tap Certificates to start a batch, and paste the names.",
-    "Check each name in the preview, then print all as one PDF.",
-    "Finished minutes and certificates live in Events, under their event."],
+    "Check each name in the preview, send the batch to the Chair, and print all as one PDF.",
+    "If the Chair marks changes, confirm them from your Inbox. Approved minutes and certificates live in Events, under their event."],
   president: ["In Events, tap Needs action to see the documents waiting for your signature.", "Open one, check it, then mark it as signed or return it with a note.", "Events shows where every document stands."],
   adviser: ["In Events, tap Needs action to see the documents waiting for your note.", "Open one, check it, then mark it as noted or return it with a note.", "Events shows where every document stands."],
 };
@@ -367,7 +390,7 @@ function eventSummary(e, x) {
   }
   if (x.b) p.push(x.b.stage === 4 ? "Budget approved" : isReturned(x.b) ? "Budget returned" : x.b.stage === 0 ? "Budget draft" : "Budget " + STAGE[x.b.stage].b.toLowerCase());
   else if (x.bp) p.push("Budget approved"); else p.push(me().role === "adviser" ? "No budget with you yet" : "No budget yet");
-  if (x.lr && x.lr.e.items.length) p.push(["LR draft", "LR with President", "LR with Adviser", "LR with CSC", "LR approved"][x.lr.e.stage]);
+  if (x.lr && x.lr.e.items.length) p.push(["LR draft", "LR with Chair", "LR with Adviser", "LR with CSC", "LR approved"][x.lr.e.stage]);
   if (!sec && x.certs.length) p.push(plural(x.certs.length, "certificate batch", "certificate batches"));
   if (!sec && x.mins.length) p.push(plural(x.mins.length, "meeting", "meetings"));
   return p.join(" · ");
@@ -388,9 +411,9 @@ function eventDrop(e, x) {
       : canStart("br") ? startBtn(`data-evbrnew="${e.id}"`, "Budget Request", withDue("Not started", brDue(e))) : noteRow("Budget Request", notYet("br", "Not started")),
     lr: x.lr ? docBtn(`data-evlr="${e.id}"`, "Liquidation Report", x.lr.r.provisional ? `Draft · budget not approved yet` : x.lr.e.items.length ? `${peso(x.lr.e.items.reduce((a, b) => a + TR.lTot(b), 0))} of ${peso(TR.evAllot(x.lr.r))}` : `Not started · ${peso(TR.evAllot(x.lr.r))} allotted`, x.lr.e.items.length ? STAGE[x.lr.e.stage].b : x.lr.r.provisional ? "Draft" : "Start", "s" + x.lr.e.stage)
       : canStart("lr") ? startBtn(`data-evlrnew="${e.id}"`, "Liquidation Report", withDue("Not started", lrDue(e))) : noteRow("Liquidation Report", notYet("lr", "Not started")),
-    certs: x.certs.map((c) => { const n = String(c.names || "").split("\n").filter((v) => v.trim()).length; return docBtn(`data-evct="${c.id}"`, "Certificates · " + CERT_TYPES[c.type].label, plural(n, "name", "names"), n ? "Ready" : "No names", n ? "s4" : "s0"); }).join("")
+    certs: x.certs.map((c) => { const n = String(c.names || "").split("\n").filter((v) => v.trim()).length; return docBtn(`data-evct="${c.id}"`, "Certificates · " + CERT_TYPES[c.type].label, plural(n, "name", "names"), secLabel(c), secCls(c)); }).join("")
       + (canStart("certs") ? (x.certs.length ? addBtn(`data-evctnew="${e.id}"`, "Another certificate batch") : startBtn(`data-evctnew="${e.id}"`, "Certificates", "None yet")) : x.certs.length ? "" : noteRow("Certificates", notYet("certs", "None yet"))),
-    mins: x.mins.map((m) => docBtn(`data-evmn="${m.id}"`, `Minutes · Meeting, ${dShort(m.date)}`, "Talks about this event", m.final ? "Final" : "Draft", m.final ? "s4" : "s0")).join("")
+    mins: x.mins.map((m) => docBtn(`data-evmn="${m.id}"`, `Minutes · Meeting, ${dShort(m.date)}`, "Talks about this event", secLabel(m), secCls(m))).join("")
       + (canStart("mins") ? (x.mins.length ? addBtn(`data-evmnnew="${e.id}"`, "Minutes for another meeting") : startBtn(`data-evmnnew="${e.id}"`, "Minutes", "Not discussed in any minutes yet")) : x.mins.length ? "" : noteRow("Minutes", notYet("mins", "Not discussed in any minutes yet"))),
   };
   const order = lensRole() === "secretary" ? ["certs", "mins", "br", "lr"] : ["br", "lr", "certs", "mins"];
@@ -407,8 +430,9 @@ function eventKinds(x) {
   const k = [];
   k.push(x.bp || (x.b && x.b.stage === 4) ? "done" : x.b ? (isReturned(x.b) ? "ret" : x.b.stage >= 1 ? "wait" : "prog") : "todo");
   k.push(x.lr && x.lr.e.stage === 4 ? "done" : x.lr && x.lr.e.stage >= 1 ? "wait" : x.lr && x.lr.e.items.length ? "prog" : "todo");
-  x.certs.forEach((c) => k.push(String(c.names || "").trim() ? "done" : "prog"));
-  x.mins.forEach((m) => k.push(m.final ? "done" : "prog"));
+  const sec = (st) => (st.stage === 4 ? "done" : secCls(st) === "ret" ? "ret" : st.stage >= 1 ? "wait" : "prog");
+  x.certs.forEach((c) => k.push(sec(c)));
+  x.mins.forEach((m) => k.push(sec(m)));
   return k;
 }
 const eventBar = (e, x) => `<div class="ev-bar">${statusBar(eventKinds(x))}</div>`;
@@ -523,9 +547,9 @@ document.addEventListener("click", (e) => {
   if (c("[data-evlr]")) { const id = c("[data-evlr]").dataset.evlr; if (signer("lr:" + id)) return; TR.BACK.hub = true; openFlow("liq", id); return; }
   if (c("[data-evlrnew]")) { const x = eventById(c("[data-evlrnew]").dataset.evlrnew); markSetup("started"); TR.ensureReq(x.id, { name: x.name, date: x.date, venue: x.venue }); TR.BACK.hub = true; openFlow("liq", x.id); return; }
   if (c("[data-evmnnew]")) { const x = eventById(c("[data-evmnnew]").dataset.evmnnew); markSetup("started"); setView("sec"); newMinutes(true, { objectives: `To discuss ${x.name}.` }); return; }
-  if (c("[data-evct]")) { setView("cert"); openCerts(c("[data-evct]").dataset.evct); return; }
+  if (c("[data-evct]")) { const id = c("[data-evct]").dataset.evct; if (signer("ct:" + id)) return; setView("cert"); openCerts(id); return; }
   if (c("[data-evctnew]")) { const x = eventById(c("[data-evctnew]").dataset.evctnew); markSetup("started"); setView("cert"); newBatch({ event: x.name, date: x.date || todayISO(), evId: x.id }); return; }
-  if (c("[data-evmn]")) { setView("sec"); openMinutes(c("[data-evmn]").dataset.evmn); return; }
+  if (c("[data-evmn]")) { const id = c("[data-evmn]").dataset.evmn; if (signer("mn:" + id)) return; setView("sec"); openMinutes(id); return; }
 });
 // a new background photo for an event (shrunk and kept on this device, like proof photos)
 document.addEventListener("change", async (e) => {
@@ -548,7 +572,7 @@ function renderGuides() {
   const dl = (href, name, what) => `<li class="hrow single"><a class="go" href="${href}" download><span><span class="nm">${name}</span><span class="mt">${what}</span></span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a></li>`;
   const files = `<section class="sheet">${bandK("navy", "Templates")}<ul class="rows">${dl("/assets/letterhead.png", "Chapter letterhead", "PNG · Long bond, 8.5 × 13 in · prints behind Budget Requests and Liquidation reports")}${dl("/assets/cert-bg.jpg", "Certificate background", "JPG · A4 landscape · the artwork behind every certificate")}${dl("/assets/auf-acm.png", "AUF-ACM logo", "PNG with a clear background")}${dl("/assets/auf-ccs.png", "AUF CCS logo", "PNG with a clear background")}</ul></section>`;
   const how = `<section class="sheet">${bandK("navy", `How the hub works for the ${ROLES[gk]}`)}<ol class="guide">${GUIDE[gk].map((g) => `<li>${esc(g)}</li>`).join("")}</ol><div style="height:var(--s4)"></div></section>`;
-  const rules = `<section class="sheet">${bandK("navy", "Deadlines")}<ul class="guide rules"><li><b>Liquidation report:</b> due the day after the event (chapter meeting, Sep 11, 2026).</li><li><b>Budget request:</b> due on the date the Treasurer sets for each event, in Events → Edit.</li><li><b>Approval path:</b> President signs, Adviser notes, then the CSC Treasurer receives it and the CSC approves. The Treasurer records the CSC’s steps.</li></ul><div style="height:var(--s4)"></div></section>`;
+  const rules = `<section class="sheet">${bandK("navy", "Deadlines")}<ul class="guide rules"><li><b>Liquidation report:</b> due the day after the event (chapter meeting, Sep 11, 2026).</li><li><b>Budget request:</b> due on the date the Treasurer sets for each event, in Events → Edit.</li><li><b>Approval path:</b> the AUF-ACM Chair signs, the Adviser notes, then the CSC Treasurer receives it and the CSC approves. The Treasurer records the CSC’s steps.</li></ul><div style="height:var(--s4)"></div></section>`;
   return head + files + how + rules;
 }
 
@@ -561,7 +585,7 @@ document.addEventListener("keydown", (e) => {
 
 /* ---- Profile ---- */
 const SIGN = [
-  ["president", "Chapter President", () => ORG.president, (v) => (ORG.president = v)],
+  ["president", "AUF-ACM Chair", () => ORG.president, (v) => (ORG.president = v)],
   ["t0", "Treasurer", () => ORG.treasurers[0], (v) => { ORG.treasurers[0] = v; ORG.treasurer = v; }],
   ["t1", "Treasurer", () => ORG.treasurers[1], (v) => (ORG.treasurers[1] = v)],
   ["s0", "Secretary", () => ORG.secretaries[0], (v) => (ORG.secretaries[0] = v)],
@@ -689,48 +713,53 @@ function closePath() { $("#apScrim").hidden = true; $("#apSheet").hidden = true;
 function renderPath() {
   const d = doc(apKey); if (!d) return closePath();
   const st = d.st(), sg = st.stage, u = me(), ret = isReturned(st);
-  const ROWS = [
+  const sec = isSec(d), owner = ownerName(d);
+  const ROWS = sec ? [ // the Secretary's documents: the AUF-ACM Chair approves them, nobody else
+    [1, "Secretary", d.prep, "Prepares and submits", "Submitted"],
+    [4, CHAIR, ORG.president, "Approves", "Approved"],
+  ] : [
     [1, "Treasurer", TR.prep(st), "Prepares and submits", "Submitted"],
-    [2, "President", ORG.president, "Signs", "Signed"],
+    [2, CHAIR, ORG.president, "Signs", "Signed"],
     [3, "Adviser", ORG.adviser, "Notes", "Noted"],
     [4, "CSC Treasurer", ORG.through.name, "Receives", "Received"],
     [4, "CSC", ORG.to.name, "Approves", "Approved"],
   ];
+  const ROLE_KEY = { Treasurer: "treasurer", Secretary: "secretary", [CHAIR]: "president", Adviser: "adviser" }; // "recorded by" shows only when someone else recorded it
   const logFor = (to) => (st.log || []).filter((x) => x.to === to).pop();
   const nextIdx = ROWS.findIndex(([at]) => sg < at);
   const rows = ROWS.map(([at, role, name, does, past], i) => {
     const done = sg >= at || d.past, next = i === nextIdx && !d.past, lg = done && logFor(at);
     const cls = done ? "done" : next ? (ret && i === 0 ? "ret" : "next") : "";
     const stx = done ? past : next ? (ret && i === 0 ? "Returned" : "Next") : "Waiting";
-    const det = lg ? `${esc(past)} ${when(lg.at)}${lg.by && lg.role !== role.toLowerCase() ? ` · recorded by <b>${esc(lg.by)}</b>` : ""}` : esc(does);
+    const det = lg ? `${esc(past)} ${when(lg.at)}${lg.by && lg.role !== ROLE_KEY[role] ? ` · recorded by <b>${esc(lg.by)}</b>` : ""}` : esc(does);
     return `<li class="${cls}"><span class="dot" aria-hidden="true"></span><span><span class="r">${esc(role)}</span><span class="d" style="display:block">${esc(name)}</span><span class="d" style="display:block">${det}</span></span><span class="st">${stx}</span></li>`;
   }).join("");
-  const who = NEXT[sg], mineNow = !d.past && who === u.role && !toConfirm(st);
+  const who = nextRole(d), mineNow = !d.past && who === u.role && !toConfirm(st);
   let now;
   if (d.past) now = `<b>Approved</b>A past budget request. Its approved amounts feed the Liquidation tracker.`;
-  else if (toConfirm(st)) now = `<b>Signed with changes</b>${esc(st.review.by)} changed the document. Waiting for the Treasurer to confirm.`;
+  else if (toConfirm(st)) now = `<b>${sec ? "Approved" : "Signed"} with changes</b>${esc(st.review.by)} changed the document. Waiting for the ${owner} to confirm.`;
   else if (ret) now =`<b>Returned to draft</b>${esc((lastLog(st).note || "").replace(/^Returned:?\s*/, "")) || "No note."} · ${esc(lastLog(st).by)}, ${when(lastLog(st).at)}`;
-  else if (sg === 0) now = `<b>Draft</b>Not sent yet. Submit it from Preview & print.`;
-  else if (sg === 4) now = `<b>${esc(STAGE[4].t)}</b>Done. Nothing else to sign.`;
-  else if (mineNow) now = `<b>Your turn</b>${sg === 3 ? "The CSC officers don’t use the hub. Record it here once the CSC approves it." : `It’s waiting for your ${sg === 1 ? "signature" : "note"}.`}`;
-  else now = `<b>${esc(STAGE[sg].t)}</b>Waiting for ${esc(ROWS[nextIdx]?.[2] || "")}${sg === 3 ? ". The Treasurer records the CSC’s approval." : "."}`;
-  const ACT = { 1: "Mark as signed", 2: "Mark as noted", 3: "Record the CSC’s approval" };
+  else if (sg === 0) now = `<b>Draft</b>Not sent yet. ${sec ? "Send it to the Chair from Preview." : "Submit it from Preview & print."}`;
+  else if (sg === 4) now = `<b>${sec ? `Approved by the ${CHAIR}` : esc(STAGE[4].t)}</b>Done. Nothing else to sign.`;
+  else if (mineNow) now = `<b>Your turn</b>${sg === 3 ? "The CSC officers don’t use the hub. Record it here once the CSC approves it." : `It’s waiting for your ${sec ? "approval" : sg === 1 ? "signature" : "note"}.`}`;
+  else now = `<b>${sec ? "With the Chair" : esc(STAGE[sg].t)}</b>Waiting for ${esc(ROWS[nextIdx]?.[2] || "")}${sg === 3 ? ". The Treasurer records the CSC’s approval." : "."}`;
+  const ACT = sec ? { 1: "Approve" } : { 1: "Mark as signed", 2: "Mark as noted", 3: "Record the CSC’s approval" };
   let acts = "";
   if (reviewable(d)) { // a Budget Request is checked on the paper itself, not signed from this panel
-    acts = `<button class="key" type="button" id="apReview">${me().role === "treasurer" ? "See the marked changes" : "Review the document"}</button>`;
+    acts = `<button class="key" type="button" id="apReview">${ownerNow(d) ? "See the marked changes" : "Review the document"}</button>`;
   } else if (mineNow) {
     acts = apReturning
       ? `<div class="ap-ret"><label class="lab" for="apNote" style="font-weight:600;font-size:13px">Why is it going back?</label><textarea class="line-in grow-ta" id="apNote" rows="2" placeholder="e.g. Please split the snacks into two lines"></textarea>
-          <button class="key" type="button" id="apRetGo">Return to the Treasurer</button><button class="ghost" type="button" id="apRetNo">Cancel</button></div>`
+          <button class="key" type="button" id="apRetGo">Return to the ${owner}</button><button class="ghost" type="button" id="apRetNo">Cancel</button></div>`
       : `<button class="key" type="button" id="apFwd">${ACT[sg]}<svg class="i"><use href="#i-check"/></svg></button>
          <button class="ghost" type="button" id="apOpen">Open the document</button>
          <button class="textbtn danger" type="button" id="apRet" style="justify-self:start;margin:0">Return with a note</button>`;
-  } else if (!d.past && u.role === "treasurer") {
+  } else if (!d.past && ownerNow(d)) {
     acts = `<button class="${sg === 0 ? "key" : "ghost"}" type="button" id="apOpen">${sg === 0 ? "Open to finish and submit" : "Open the document"}</button>`;
   } else if (!d.past) {
     acts = `<button class="ghost" type="button" id="apOpen">Open the document</button>`;
   }
-  const DID = { 0: "Back to draft", 1: "Submitted", 2: "Signed by the President", 3: "Noted by the Adviser", 4: "Approved by the CSC" };
+  const DID = sec ? { 0: "Back to draft", 1: "Submitted", 4: `Approved by the ${CHAIR}` } : { 0: "Back to draft", 1: "Submitted", 2: `Signed by the ${CHAIR}`, 3: "Noted by the Adviser", 4: "Approved by the CSC" };
   const hist = st.log || [];
   const log = hist.some((x) => x.to === 0) ? hist.slice(-8).reverse().map((x) => `<li><b>${esc(x.to === 0 ? (x.note || DID[0]) : DID[x.to])}</b> · ${esc(x.by)} · ${when(x.at)}</li>`).join("") : "";
   $("#apSheet").innerHTML = `<div class="ap-grab" aria-hidden="true"></div>
@@ -743,7 +772,8 @@ function moveDoc(d, to, note) {
   const st = d.st();
   st.stage = to; if (to === 0) st.submitted = null;
   TR.logStage(st, to, note);
-  TR.saved();
+  saveDoc(d);
+  if (isSec(d)) { if (device.dataset.view === "sec") showMinutes(); if (device.dataset.view === "cert") showCerts(); return; }
   if (device.dataset.view === "flow") TR.go(TR.doc().step === "done" && to === 0 ? "review" : TR.doc().step, { force: true, instant: true, noFocus: true });
 }
 document.addEventListener("click", (e) => {
@@ -751,15 +781,15 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#apX") || e.target.id === "apScrim") { closePath(); return; }
   const d = doc(apKey);
   if (e.target.closest("#apFwd")) {
-    const to = d.st().stage + 1; moveDoc(d, to);
-    TR.toast(to === 4 ? "Recorded. It’s approved" : to === 3 ? "Noted. It goes to the CSC Treasurer" : "Signed. It goes to the Adviser");
+    const to = isSec(d) ? 4 : d.st().stage + 1; moveDoc(d, to);
+    TR.toast(isSec(d) ? "Approved" : to === 4 ? "Recorded. It’s approved" : to === 3 ? "Noted. It goes to the CSC Treasurer" : "Signed. It goes to the Adviser");
     renderPath(); if (device.dataset.view === "hub") renderHub(); return;
   }
   if (e.target.closest("#apRet")) { apReturning = true; renderPath(); $("#apNote").focus(); return; }
   if (e.target.closest("#apRetNo")) { apReturning = false; renderPath(); return; }
   if (e.target.closest("#apRetGo")) {
     const note = $("#apNote").value.trim(); moveDoc(d, 0, "Returned: " + (note || "No note")); apReturning = false;
-    TR.toast("Returned to the Treasurer with your note"); renderPath(); if (device.dataset.view === "hub") renderHub(); return;
+    TR.toast(`Returned to the ${ownerName(d)} with your note`); renderPath(); if (device.dataset.view === "hub") renderHub(); return;
   }
   if (e.target.closest("#apReview")) { closePath(); review(d); return; }
   if (e.target.closest("#apOpen")) { closePath(); d.open(); if (d.kind === "br" && S.stage > 0) TR.go("done", { force: true, instant: true, noFocus: true }); }

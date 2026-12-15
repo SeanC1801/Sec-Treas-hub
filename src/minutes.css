@@ -53,6 +53,7 @@
 .mbody .mtab{width:100%;border-collapse:collapse;table-layout:fixed;margin:calc(100cqi*4/612) 0 calc(100cqi*10/612)}
 .mbody .mtab th,.mbody .mtab td{border:calc(100cqi*.5/612) solid #000;padding:calc(100cqi*5/612) calc(100cqi*6/612);vertical-align:top;text-align:left;overflow-wrap:anywhere}
 .mbody .mtab th{font-weight:700}
+.mbody .msigs{display:grid;grid-template-columns:1fr 1fr;column-gap:calc(100cqi*24/612)} /* Prepared by (Secretary) beside Approved by (AUF-ACM Chair) */
 .mbody .msig{margin-top:calc(100cqi*18/612)}
 .mbody .msig p{margin:0}
 .mbody .msig .b{margin-top:calc(100cqi*24/612)}
@@ -81,13 +82,16 @@
 #sec > .dock-wrap{flex:none}
 
 /* final minutes: a note above the locked editors (fields can't change until "Back to draft") */
-#sec .m-lock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);border-radius:var(--r-paper);background:var(--leaf-bg);color:var(--ink);font-size:14px;line-height:20px}
-#sec .m-lock p{margin:0}
-#sec .m-lock > svg.i{color:var(--leaf);width:20px;height:20px;stroke-width:2.2}
-@container app (max-width: 520px){ #sec .m-lock{grid-template-columns:auto minmax(0,1fr)} #sec .m-lock .ghost{grid-column:1 / -1;justify-self:start} }
-#sec fieldset.m-locked{display:contents;border:0;margin:0;padding:0;min-width:0}
-#sec fieldset.m-locked :is(input,textarea,button):disabled{opacity:1;cursor:default;-webkit-text-fill-color:currentColor}
-#sec fieldset.m-locked .textbtn,#sec fieldset.m-locked .m-add,#sec fieldset.m-locked #mGroupAdd{display:none}
+:is(#sec,#cert) .m-lock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);border-radius:var(--r-paper);background:var(--leaf-bg);color:var(--ink);font-size:14px;line-height:20px}
+:is(#sec,#cert) .m-lock p{margin:0}
+:is(#sec,#cert) .m-lock > svg.i{color:var(--leaf);width:20px;height:20px;stroke-width:2.2}
+@container app (max-width: 520px){ :is(#sec,#cert) .m-lock{grid-template-columns:auto minmax(0,1fr)} :is(#sec,#cert) .m-lock :is(.ghost,.key){grid-column:1 / -1;justify-self:start} }
+:is(#sec,#cert) fieldset.m-locked{display:contents;border:0;margin:0;padding:0;min-width:0}
+:is(#sec,#cert) fieldset.m-locked :is(input,textarea,button):disabled{opacity:1;cursor:default;-webkit-text-fill-color:currentColor}
+:is(#sec,#cert) fieldset.m-locked :is(.textbtn,.m-add,#mGroupAdd,#cDedup){display:none}
+/* returned: the note turns amber, like the Returned status */
+:is(#sec,#cert) .m-lock.ret{background:#FFF4DC}
+:is(#sec,#cert) .m-lock.ret > svg.i{color:var(--sun);transform:scaleX(-1)}
 
 /* attendance and "assigned" chips: selected ones are filled and ticked, not just a darker border; 44 px tall to tap */
 #sec .tagbtn[role="checkbox"]{min-height:44px;height:auto;border-color:rgba(11,42,74,.45);display:inline-flex;align-items:center;gap:6px}

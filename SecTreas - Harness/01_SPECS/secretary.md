@@ -289,3 +289,23 @@ Format for each task:
 - Checked on: desktop yes, phone yes (375 px), build passed
 - Senior validation: not yet. Trizy should see the capital names and two-line names on a certificate.
 
+## S11. Send Minutes and Certificates to the AUF-ACM Chair: inbox, review and status timeline
+
+- Due: not set yet (calculated from your start day, see timeline.md)
+- Status: submitted 2026-12-15
+- From: Sean (Dec 15): "copy the process for documentation submission and status timelines from treasurer to secretary"
+- Estimate: 2 days, senior check
+
+- Done by Sean with Claude. The Treasurer's process, without the parts that are only the Treasurer's (Adviser, CSC, budgets).
+- Branch: `secretary/S11-approvals`
+- What changed:
+  - Minutes and certificate batches go Draft → With the Chair → Approved. Sean's choices: the AUF-ACM Chair alone approves both; approval makes minutes final; Print works at every stage.
+  - The Secretary has an Inbox ("Waiting for you to confirm changes", "Returned to you", "In progress"), and the Chair's Inbox holds the Secretary's documents next to the Treasurer's. The Adviser's does not.
+  - The Chair reviews on the paper, like a Budget Request: correct any line of the minutes or any name on a certificate (red and green), comment, remove a line, then approve, approve with changes, or send back. The Secretary confirms the changes or fixes and sends again.
+  - "Who signs" shows each document's timeline and history (Secretary, then AUF-ACM Chair).
+  - While with the Chair or approved, a document is locked; "Unsend" and "Back to draft" reopen it.
+  - The minutes print "Approved by" with the AUF-ACM Chair beside "Prepared by".
+  - The President is shown as "AUF-ACM Chair" across the hub (the printed Budget Request and Liquidation Report keep the CSC's wording).
+- Files: `src/review.js`, `src/review.css`, `src/minutes.js`, `src/minutes.css`, `src/certs.js`, `src/hub.js`, `src/session.js`, `src/prototype.js`
+- Checked on: desktop yes, phone yes (375 px), build passed; the Budget Request flow was run again (send, sign with changes, confirm, Adviser returns, send again).
+- Senior validation: not yet. Trizy should see the "Approved by" line on the minutes.

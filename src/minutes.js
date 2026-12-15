@@ -1,9 +1,10 @@
 // Secretary · Minutes of the meeting. Front-end draft: saved on this device.
-// Flow: Details & attendance → Notes → Action items → Preview & print.
+// Flow: Details & attendance → Notes → Action items → Preview & print, then the AUF-ACM Chair approves them.
 // The document copies the chapter's template (091126.docx): Letter 8.5 × 11 in,
 // Arial 12, the letterhead's top strip on every page, blue headings, names as mentions.
 import { TR } from "./prototype.js";
 import { me } from "./session.js";
+import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
 
 const $ = (s, r = document) => r.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
@@ -44,21 +45,27 @@ const SAMPLE = () => ({
   final: true, updated: Date.parse("2026-09-12T10:00:00"), preparedBy: "Trizy Gabriel N. Nicdao",
 });
 const ROSTER0 = ["LAUREN KAILEY FRANCISCO", "TRIZY GABRIEL NICDAO", "ALISTAIRE MARC GULLIVER ESPINOSA", "ALEXIS YUMI SUZUKI", "JULLIAN MANALO", "ELICIA KLYDE MARTIGNE APOSTOL", "JAN ALDRINN FLORES", "IAN PATRICK FLORES", "CHRISTIAN DOMINIC LIWANAG", "MARK JEMIEL GUEVARRA", "SEAN KEITH HEAVEN CALING", "Jaeda Marthena Iral", "ZOIE CARLISLE MENDOZA", "JACOB ANTONIO", "LANCE JACOB SILVERIO", "PAUL ANDREI CALMA"];
-const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), start: "", end: "", location: "", present: [], objectives: "", callToOrder: "", topics: [{ title: "", text: "" }], groups: [{ title: "", rows: [] }], reminders: "", adjournment: "", final: false, updated: Date.now(), preparedBy: me().role === "secretary" || me().name === "Test Officer" ? me().name : null });
+const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), start: "", end: "", location: "", present: [], objectives: "", callToOrder: "", topics: [{ title: "", text: "" }], groups: [{ title: "", rows: [] }], reminders: "", adjournment: "", stage: 0, log: [], review: null, marks: null, submitted: null, final: false, updated: Date.now(), preparedBy: me().role === "secretary" || me().name === "Test Officer" ? me().name : null });
 
 let DB = load();
 function load() {
-  try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.v === 1) return d; } catch {}
-  return { v: 1, roster: ROSTER0.slice(), list: [SAMPLE()], cur: null, step: "list" };
+  let d = null;
+  try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  if (!(d && d.v === 1)) d = { v: 1, roster: ROSTER0.slice(), list: [SAMPLE()], cur: null, step: "list" };
+  d.list.forEach((m) => secUpgrade(m, m.final)); // minutes marked final before approvals existed count as approved
+  return d;
 }
 let saveT;
 function save(touch = true) {
   const m = cur(); if (m && touch) m.updated = Date.now();
+  DB.list.forEach((x) => { x.final = x.stage === 4; }); // approved minutes are the final ones
   try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch {}
   const b = $("#secSave"); if (b) { b.classList.add("saving"); b.querySelector(".t").textContent = "Saving…"; clearTimeout(saveT); saveT = setTimeout(() => { b.classList.remove("saving"); b.querySelector(".t").textContent = "Saved"; }, 600); }
 }
 const cur = () => DB.list.find((m) => m.id === DB.cur) || null;
 export const minutesList = () => DB.list;
+export const saveMinutes = () => save(false);
+const isFinal = (m) => m.stage === 4;
 
 /* ---------------- formatting ---------------- */
 const dLong = (d) => (d ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "");
@@ -78,33 +85,40 @@ function mention(text) {
 }
 
 /* ---------------- the document (blocks → Letter pages) ---------------- */
+// data-rv marks each part the Chair can comment on or correct on the review screen (src/review.js)
 function blocks(m) {
   const B = [];
   const H = (t) => B.push(`<h3 class="mh">${esc(t)}</h3>`);
-  const UL = (arr, bold) => arr.forEach((x) => B.push(`<ul class="ml"><li${bold ? ' class="b"' : ""}>${mention(x)}</li></ul>`));
-  B.push(`<h1 class="mt1">MINUTES OF THE MEETING</h1><h2 class="mt2">${esc(dLong(m.date).toUpperCase())}</h2>`);
+  const UL = (arr, bold, rv) => arr.forEach((x, i) => B.push(`<ul class="ml"><li${bold ? ' class="b"' : ""} data-rv="${rv(i)}.text">${mention(x)}</li></ul>`));
+  const time = [m.start && `<span data-rv="m.start">${esc(t12(m.start))}</span>`, m.end && `<span data-rv="m.end">${esc(t12(m.end))}</span>`].filter(Boolean).join(" – ");
+  B.push(`<h1 class="mt1">MINUTES OF THE MEETING</h1><h2 class="mt2" data-rv="m.date">${esc(dLong(m.date).toUpperCase())}</h2>`);
   H("Meeting Details");
-  B.push(`<p class="b">Date: ${esc(dLong(m.date))}</p><p class="b">Time: ${esc([t12(m.start), t12(m.end)].filter(Boolean).join(" – "))}</p><p class="b">Location: ${esc(m.location)}</p>`);
+  B.push(`<p class="b">Date: <span data-rv="m.date">${esc(dLong(m.date))}</span></p><p class="b">Time: ${time}</p><p class="b">Location: <span data-rv="m.location">${esc(m.location)}</span></p>`);
   H("Attendees");
-  m.present.forEach((n) => B.push(`<ul class="ml"><li><span class="mn-at">${esc(n)}</span></li></ul>`));
-  if (lines(m.objectives).length) { H("Meeting Objectives"); UL(lines(m.objectives), true); }
-  if (m.callToOrder.trim()) { H("Call to Order"); B.push(`<p class="j">${mention(m.callToOrder)}</p>`); }
-  const tps = m.topics.filter((t) => t.title.trim() || lines(t.text).length);
-  if (tps.length) {
+  m.present.forEach((n, i) => B.push(`<ul class="ml"><li><span class="mn-at" data-rv="pr:${i}.name">${esc(n)}</span></li></ul>`));
+  if (lines(m.objectives).length) { H("Meeting Objectives"); UL(lines(m.objectives), true, (i) => `obj:${i}`); }
+  if (m.callToOrder.trim()) { H("Call to Order"); B.push(`<p class="j" data-rv="m.callToOrder">${mention(m.callToOrder)}</p>`); }
+  if (m.topics.some((t) => t.title.trim() || lines(t.text).length)) {
     H("Discussion Highlights");
-    tps.forEach((t) => { if (t.title.trim()) B.push(`<p class="b j">${esc(t.title)}</p>`); UL(lines(t.text)); });
-  }
-  const gs = m.groups.filter((g) => g.rows.length);
-  if (gs.length) {
-    H("Action Items & Task Delegation");
-    gs.forEach((g) => {
-      if (g.title.trim()) B.push(`<p class="b">${esc(g.title)}</p>`);
-      B.push(`<table class="mtab"><colgroup><col style="width:46.2%"><col style="width:34.4%"><col style="width:19.4%"></colgroup><thead><tr><th>Task Description</th><th>Assigned Officer(s)</th><th>Deadline</th></tr></thead><tbody>${g.rows.map((r) => `<tr><td>${esc(r.task)}</td><td>${r.who.map((n) => `<span class="mn-at">${esc(n)}</span>`).join("<br>")}</td><td>${esc(r.due)}</td></tr>`).join("")}</tbody></table>`);
+    m.topics.forEach((t, ti) => {
+      if (!t.title.trim() && !lines(t.text).length) return;
+      if (t.title.trim()) B.push(`<p class="b j" data-rv="tp:${ti}.title">${esc(t.title)}</p>`);
+      UL(lines(t.text), false, (j) => `tpl:${ti}:${j}`);
     });
   }
-  if (lines(m.reminders).length) { H("Other Reminders"); UL(lines(m.reminders), true); }
-  if (m.adjournment.trim()) { H("Adjournment"); B.push(`<p class="j">${mention(m.adjournment)}</p>`); }
-  B.push(`<div class="msig"><p>Prepared by:</p><p class="b">${esc(secretary(m))}</p><p class="mh-c">Secretary, ${esc(ORG.name)}</p></div>`);
+  if (m.groups.some((g) => g.rows.length)) {
+    H("Action Items & Task Delegation");
+    m.groups.forEach((g, gi) => {
+      if (!g.rows.length) return;
+      if (g.title.trim()) B.push(`<p class="b" data-rv="grp:${gi}.title">${esc(g.title)}</p>`);
+      B.push(`<table class="mtab"><colgroup><col style="width:46.2%"><col style="width:34.4%"><col style="width:19.4%"></colgroup><thead><tr><th>Task Description</th><th>Assigned Officer(s)</th><th>Deadline</th></tr></thead><tbody>${g.rows.map((r, ri) => `<tr><td data-rv="row:${gi}:${ri}.task">${esc(r.task)}</td><td data-rv="row:${gi}:${ri}.who">${r.who.map((n) => `<span class="mn-at">${esc(n)}</span>`).join("<br>")}</td><td data-rv="row:${gi}:${ri}.due">${esc(r.due)}</td></tr>`).join("")}</tbody></table>`);
+    });
+  }
+  if (lines(m.reminders).length) { H("Other Reminders"); UL(lines(m.reminders), true, (i) => `rem:${i}`); }
+  if (m.adjournment.trim()) { H("Adjournment"); B.push(`<p class="j" data-rv="m.adjournment">${mention(m.adjournment)}</p>`); }
+  // the Secretary prepares the minutes and the AUF-ACM Chair approves them
+  B.push(`<div class="msigs"><div class="msig" data-rv="c:prepared"><p>Prepared by:</p><p class="b">${esc(secretary(m))}</p><p class="mh-c">Secretary, ${esc(ORG.name)}</p></div>
+    <div class="msig" data-rv="c:approved"><p>Approved by:</p><p class="b">${esc(ORG.president)}</p><p class="mh-c">${CHAIR}</p></div></div>`);
   return B;
 }
 // lay blocks onto pages the way Word would: fill a page, then start the next
@@ -125,15 +139,61 @@ function pagesHTML(m) {
   return pages.map((p) => `<div class="mpg"><div class="mhead" aria-hidden="true"></div><div class="mbody">${p.join("")}</div></div>`).join("");
 }
 
+
+/* ---------------- the review screen (src/review.js): the AUF-ACM Chair marks the minutes ---------------- */
+export function minutesReview(id, { onEdit, isOwner, onClose }) {
+  const m = DB.list.find((x) => x.id === id);
+  const KEYS = { obj: "objectives", rem: "reminders" }, WORD = { obj: "Meeting objective", rem: "Reminder" };
+  const M = { date: ["Date", "date", true], start: ["Start time", "time"], end: ["End time", "time"], location: ["Location", "text", true], callToOrder: ["Call to order", "long"], adjournment: ["Adjournment", "long"] };
+  const setLine = (text, j, v) => { const L = lines(text); if (v === null) L.splice(j, 1); else L[j] = v; return L.join("\n"); };
+  const topicName = (i) => `Topic “${m.topics[i].title || i + 1}”`;
+  return {
+    ...SEC_CHAIN, kind: "mn", type: "Minutes", st: m, isOwner, onEdit, onClose,
+    names: { "c:prepared": "Prepared by", "c:approved": "Approved by" },
+    title: () => `Meeting, ${dShort(m.date)}`,
+    paper: () => `<div class="mpaper">${pagesHTML(m)}</div>`,
+    field(path) {
+      const [head, key] = path.split(".");
+      if (head === "m") { const F = M[key]; return F ? { name: F[0], type: F[1], required: F[2], get: () => m[key] ?? "", set: (v) => { m[key] = v; } } : null; }
+      const [kind, a, b] = head.split(":"), i = +a, j = +b;
+      if (KEYS[kind] && key === "text") { const k = KEYS[kind]; return i < lines(m[k]).length ? { name: `${WORD[kind]} ${i + 1}`, type: "long", get: () => lines(m[k])[i], set: (v) => { m[k] = setLine(m[k], i, v); } } : null; }
+      if (kind === "pr" && key === "name" && m.present[i] != null) return { name: `Attendee ${i + 1}`, type: "text", required: true, get: () => m.present[i], set: (v) => { m.present[i] = v; } };
+      if (kind === "tp" && key === "title" && m.topics[i]) return { name: `${topicName(i)}, title`, type: "text", get: () => m.topics[i].title, set: (v) => { m.topics[i].title = v; } };
+      if (kind === "tpl" && key === "text" && m.topics[i] && j < lines(m.topics[i].text).length) return { name: `${topicName(i)}, point ${j + 1}`, type: "long", get: () => lines(m.topics[i].text)[j], set: (v) => { m.topics[i].text = setLine(m.topics[i].text, j, v); } };
+      if (kind === "grp" && key === "title" && m.groups[i]) return { name: `Action group ${i + 1}, title`, type: "text", get: () => m.groups[i].title, set: (v) => { m.groups[i].title = v; } };
+      const r = kind === "row" && m.groups[i]?.rows[j], P = { task: "task", who: "assigned officers", due: "deadline" };
+      if (r && P[key]) return { name: `Action item “${r.task || j + 1}”, ${P[key]}`, type: key === "task" ? "long" : "text", get: () => (key === "who" ? r.who.join(", ") : r[key]), set: (v) => { if (key === "who") r.who = v.split(",").map((x) => x.trim()).filter(Boolean); else r[key] = v; } };
+      return null;
+    },
+    line(path) {
+      if (path.includes(".")) return null;
+      const [kind, a, b] = path.split(":"), i = +a, j = +b;
+      if (KEYS[kind]) { const k = KEYS[kind]; return i < lines(m[k]).length ? { index: i, name: `${WORD[kind]} ${i + 1}`, get: () => lines(m[k])[i], remove: () => { m[k] = setLine(m[k], i, null); } } : null; }
+      if (kind === "pr" && m.present[i] != null) return { index: i, name: `Attendee ${i + 1}`, get: () => m.present[i], remove: () => m.present.splice(i, 1) };
+      if (kind === "tpl" && m.topics[i] && j < lines(m.topics[i].text).length) return { index: j, name: `${topicName(i)}, point ${j + 1}`, get: () => lines(m.topics[i].text)[j], remove: () => { m.topics[i].text = setLine(m.topics[i].text, j, null); } };
+      const r = kind === "row" && m.groups[i]?.rows[j];
+      if (r) return { index: j, name: `Action item “${r.task || j + 1}”`, get: () => r.task, remove: () => m.groups[i].rows.splice(j, 1) };
+      return null;
+    },
+    show: (path, v) => (path === "m.date" ? longDate(v) : path === "m.start" || path === "m.end" ? time12(v) : String(v ?? "")),
+    canSend: () => (m.date && m.location.trim() && m.present.length ? "" : "Add the date, location and attendees first"),
+    send: () => sendSec(m),
+    save: () => save(false),
+    refresh: () => { if (document.querySelector("#device").dataset.view === "sec") render(); },
+  };
+}
+
 /* ---------------- the flow UI ---------------- */
 const STEPS = [["details", "Details"], ["notes", "Notes"], ["actions", "Action items"], ["review", "Preview & print"]];
 const root = $("#sec");
 let openRow = null; // "g:r" of the action row being edited
 
 export function openMinutes(id) {
-  DB.back = id ? "hub" : null; DB.cur = id || null; DB.step = id ? ((DB.list.find((x) => x.id === id) || {}).final ? "review" : "details") : "list"; save(false);
+  DB.back = id ? "hub" : null; DB.cur = id || null; DB.step = id ? (opensOnReview(DB.list.find((x) => x.id === id)) ? "review" : "details") : "list"; save(false);
   render(); root.scrollTop = 0;
 }
+// sent, approved or returned minutes open on Preview, where their status and actions are
+const opensOnReview = (m) => !!m && (m.stage >= 1 || secReturned(m));
 export function newMinutes(fromHub, pre) {
   DB.back = fromHub ? "hub" : null;
   const m = Object.assign(blank(), pre || {}); DB.list.unshift(m); DB.cur = m.id; DB.step = "details"; save();
@@ -148,43 +208,39 @@ function render() {
   const stepsPh = list ? "" : `<nav class="tabs" aria-label="Steps"><div><ol>${STEPS.map(([k, l], i) => `<li><button class="stepbtn" type="button" data-sgo="${k}"${i === idx ? ' aria-current="step"' : ""} data-done="${stepDone(m, k)}">${l === "Preview & print" ? "Preview" : l}</button></li>`).join("")}</ol></div></nav>`;
   const rail = list
     ? `<div class="kicker">Secretary</div><h1>Minutes</h1><p class="rail-p">Each meeting’s minutes, in the chapter’s format, on Letter paper.</p>`
-    : `<div class="kicker">Minutes${m.final ? " · Final" : " · Draft"}</div><h1>${esc(title)}</h1>
+    : `<div class="kicker">Minutes · ${secLabel(m)}</div><h1>${esc(title)}</h1>
        <dl><dt>Time</dt><dd>${esc([t12(m.start), t12(m.end)].filter(Boolean).join(" – ") || "—")}</dd><dt>Where</dt><dd>${esc(m.location || "—")}</dd><dt>Present</dt><dd>${m.present.length}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-sgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(m, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
     <header class="topbar glass"><div class="tb-row"><button class="icon-btn" type="button" data-sclose aria-label="Close. Your minutes are saved"><svg class="i"><use href="#i-x"/></svg></button>
-      <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : "Minutes · " + (m.final ? "Final" : "Draft")}</div></div>
+      <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : "Minutes · " + secLabel(m)}</div></div>
       <span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
     <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
-      <main class="main" id="secMain">${list ? listView() : DB.step !== "review" && m.final ? lockNote() + `<fieldset class="m-locked" disabled>${{ details: detailsView, notes: notesView, actions: actionsView }[DB.step](m)}</fieldset>` : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m)}</main></div>
+      <main class="main" id="secMain">${list ? listView() : note(m) + (DB.step !== "review" && m.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, notes: notesView, actions: actionsView }[DB.step](m)}</fieldset>` : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m))}</main></div>
     <div class="dock-wrap"><div class="dock glass">${dockView(m, list)}</div></div>`;
   if (DB.step === "review" && m) $("#mPages").innerHTML = pagesHTML(m);
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
 }
-// final minutes are locked: nothing can change until they go back to draft (like an approved budget request)
-const lockNote = () => `<div class="m-lock" role="note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><p><b>These minutes are final.</b> They can’t be edited, so what was shared stays the same. To change them, go back to draft.</p><button class="ghost sm" type="button" id="mUnlock">Back to draft</button></div>`;
+// minutes with the Chair, or approved (final), are locked: nothing changes until they're unsent or go back to draft
+const note = (m) => secNote(m, "These minutes", { review: "data-mreview", unsend: 'id="mUnsend"', unlock: 'id="mUnlock"' });
 function stepDone(m, k) {
   if (!m) return false;
   if (k === "details") return !!(m.date && m.location && m.present.length);
   if (k === "notes") return !!(lines(m.objectives).length || m.topics.some((t) => lines(t.text).length));
   if (k === "actions") return m.groups.some((g) => g.rows.length);
-  return m.final;
+  return isFinal(m);
 }
 function dockView(m, list) {
   if (list) return `<div class="tot"><div class="l">Meetings</div><div class="v">${DB.list.length}</div></div><button class="key" type="button" id="mNew">New minutes<svg class="i"><use href="#i-arrow"/></svg></button>`;
   const i = STEPS.findIndex((s) => s[0] === DB.step);
   if (DB.step === "review")
-    return m.final
-      ? `<div class="tot"><div class="l">Final</div><div class="s">Letter</div></div><button class="ghost" type="button" id="mFinal">Back to draft</button>
-      <button class="key" type="button" id="mPrint"><svg class="i"><use href="#i-print"/></svg>Print</button>`
-      : `<div class="tot"><div class="l">Draft</div><div class="s">Letter</div></div><button class="ghost" type="button" id="mPrint"><svg class="i"><use href="#i-print"/></svg>Print</button>
-      <button class="key" type="button" id="mFinal">Mark as final</button>`;
+    return secDock(m, "m", "Letter");
   const nx = STEPS[i + 1];
   return `<div class="tot"><div class="l">Next</div><div class="s">${nx[1]}</div></div><button class="key" type="button" data-sgo="${nx[0]}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
 }
 
 function listView() {
-  const rows = DB.list.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((m) => `<li class="hrow"><button class="go" type="button" data-mopen="${m.id}"><span><span class="nm">Meeting, ${esc(dShort(m.date))}</span><span class="mt">${esc(m.location || "No location yet")} · ${m.present.length} present</span></span></button><span class="stbtn ${m.final ? "s4" : "s0"}" style="text-decoration:none;cursor:default">${m.final ? "Final" : "Draft"}</span></li>`).join("");
+  const rows = DB.list.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((m) => `<li class="hrow"><button class="go" type="button" data-mopen="${m.id}"><span><span class="nm">Meeting, ${esc(dShort(m.date))}</span><span class="mt">${esc(m.location || "No location yet")} · ${m.present.length} present</span></span></button><span class="stbtn ${secCls(m)}" style="text-decoration:none;cursor:default">${secLabel(m)}</span></li>`).join("");
   return `<div class="hub-title"><div class="kicker">Secretary</div><h1>Minutes</h1></div><section class="sheet"><div class="sheet-h"><h2>Meetings</h2><p class="lede">Newest first. Tap one to edit or print it.</p></div><ul class="rows">${rows || '<li><p class="empty">No minutes yet.</p></li>'}</ul></section>`;
 }
 function detailsView(m) {
@@ -254,7 +310,7 @@ root.addEventListener("click", (e) => {
     return;
   }
   const sg = c("[data-sgo]"); if (sg) { go(sg.dataset.sgo); return; }
-  const mo = c("[data-mopen]"); if (mo) { DB.back = null; DB.cur = mo.dataset.mopen; go(DB.list.find((x) => x.id === DB.cur).final ? "review" : "details"); return; }
+  const mo = c("[data-mopen]"); if (mo) { DB.back = null; DB.cur = mo.dataset.mopen; go(opensOnReview(DB.list.find((x) => x.id === DB.cur)) ? "review" : "details"); return; }
   if (c("#mNew")) { DB.back = null; newMinutes(); return; }
   if (!m) return;
   const pr = c("[data-pres]");
@@ -285,7 +341,13 @@ root.addEventListener("click", (e) => {
   if (rw) { const [g, r] = rw.dataset.k.split(":").map(Number), w = m.groups[g].rows[r].who, n = rw.dataset.rwho, i = w.indexOf(n); i < 0 ? w.push(n) : w.splice(i, 1); rw.setAttribute("aria-checked", i < 0); save(); return; }
   const rd = c("[data-rdel]");
   if (rd) { const [g, r] = rd.dataset.rdel.split(":").map(Number), was = m.groups[g].rows.splice(r, 1)[0]; openRow = null; save(); render(); TR.toast(`Removed “${was.task || "task"}”`, () => { m.groups[g].rows.splice(r, 0, was); save(); render(); }); return; }
-  if (c("#mFinal") || c("#mUnlock")) { m.final = !m.final; m.finalAt = m.final ? Date.now() : null; m.finalBy = me().name; save(); render(); TR.toast(m.final ? "Marked as final" : "Back to draft"); return; }
+  if (c("#mSend")) {
+    if (!(m.date && m.location.trim() && m.present.length)) { TR.toast("Add the date, location and attendees first"); go("details"); return; }
+    sendSec(m); save(); render(); TR.toast(`Sent to the ${CHAIR}`); return;
+  }
+  if (c("#mUnsend")) { m.stage = 0; m.submitted = null; m.review = m.marks = null; TR.logStage(m, 0, "Unsent"); save(); render(); TR.toast("Unsent. It’s back to draft"); return; }
+  if (c("#mUnlock")) { m.stage = 0; m.submitted = null; m.review = m.marks = null; TR.logStage(m, 0, "Back to draft"); save(); render(); TR.toast("Back to draft. Send it to the Chair again when it’s ready"); return; }
+  if (c("[data-mreview]")) { dispatchEvent(new CustomEvent("hub:review", { detail: "mn:" + m.id })); return; }
   if (c("#mZoom")) { zoomed = !zoomed; render(); $("#mZoom")?.focus(); return; }
   if (c("#mPrint")) {
     $("#printArea").innerHTML = `<div class="mpaper mprint">${pagesHTML(m)}</div>`;

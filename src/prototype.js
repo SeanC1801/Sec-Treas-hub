@@ -202,9 +202,9 @@ function renderDock(){
   else if(st==="review"){
     d.innerHTML=`<button class="ghost" type="button" id="copyBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Copy as image"><svg class="i"><use href="#i-image"/></svg><span class="desk-only">Copy as image</span></button>
       <button class="ghost" type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-down"/></svg><span class="desk-only">Download</span><span class="phone-only">More</span></button>
-      ${printBtn}<span style="flex:1"></span><button class="key" type="button" id="submitBtn" aria-label="Send to President">Send<span class="sub-to"> to President</span><svg class="i"><use href="#i-arrow"/></svg></button>`;}
+      ${printBtn}<span style="flex:1"></span><button class="key" type="button" id="submitBtn" aria-label="Send to the Chair">Send<span class="sub-to"> to the Chair</span><svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(stg===1){
-    d.innerHTML=`<div class="msg"><b>Sent to the President</b><span class="desk-only">For signing. The status above updates as it moves.</span></div><button class="ghost" type="button" id="unsend">Undo send</button><button class="key" type="button" id="homeBtn">Back to Events</button>`;}
+    d.innerHTML=`<div class="msg"><b>Sent to the Chair</b><span class="desk-only">For signing. The status above updates as it moves.</span></div><button class="ghost" type="button" id="unsend">Undo send</button><button class="key" type="button" id="homeBtn">Back to Events</button>`;}
   else if(stg<4){
     d.innerHTML=`<div class="msg"><b>${STAGE[stg].t}</b><span class="desk-only">${STAGE[stg].s}</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
   else{
@@ -279,8 +279,8 @@ const FLOW={
 const SHORT={"Program flow":"Program","Preview & print":"Preview"};
 const STAGE=[
   {b:"Draft",t:"Draft",s:"Not sent yet. Only you can see it."},
-  {b:"With President",t:"With the President",s:""},
-  {b:"With Adviser",t:"With the Adviser",s:"Signed by the President. Waiting for the Adviser to note it."},
+  {b:"With Chair",t:"With the Chair",s:""},
+  {b:"With Adviser",t:"With the Adviser",s:"Signed by the Chair. Waiting for the Adviser to note it."},
   {b:"With CSC",t:"With the CSC Treasurer",s:"Signed and noted. The CSC Treasurer forwards it to the CSC President."},
   {b:"Approved",t:"Approved by the CSC",s:""}];
 const stampFmt=d=>d?new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(d):"";
@@ -302,8 +302,8 @@ function renderStatus(){const Dd=D(),stg=Dd.stage,bd=$("#hdBadge");bd.hidden=fal
   $("#statusBar").hidden=!(Dd.step==="review"||Dd.step==="done");
   const g=STAGE[stg];bd.textContent=g.b;bd.dataset.stage=stg;
   $("#stNow").textContent=g.t;
-  $("#stSub").textContent=stg===1?`Sent ${stampFmt(Dd.submitted)}. Waiting for the President’s signature.`:stg===4?(AREA==="liq"?"The CSC accepted this liquidation.":"The CSC approved the budget. You can start buying."):g.s;
-  const N=[["Draft","You prepare it"],["President","Signs"],["Adviser","Notes"],["CSC Treasurer","Receives"],["CSC","Approves"]];
+  $("#stSub").textContent=stg===1?`Sent ${stampFmt(Dd.submitted)}. Waiting for the Chair’s signature.`:stg===4?(AREA==="liq"?"The CSC accepted this liquidation.":"The CSC approved the budget. You can start buying."):g.s;
+  const N=[["Draft","You prepare it"],["Chair","Signs"],["Adviser","Notes"],["CSC Treasurer","Receives"],["CSC","Approves"]];
   $("#stTrack").innerHTML=N.map(([a,b],i)=>{const c=(i<stg||stg===4)?"done":i===stg?"cur":"";
     return `<li class="${c}"${i===stg?' aria-current="step"':""}><span class="tk" aria-hidden="true"></span><span class="tl">${a}</span><span class="td">${b}</span></li>`;}).join("");}
 function renderReviewSteps(){if(!$("#rvStep"))return;/* design review bar is not shipped */const B=AREA==="liq"?[["tracker","Tracker"],["details","Request"],["items","Receipts"],["review","Preview"],["done","Submitted"],["approved","Approved"]]
@@ -778,7 +778,7 @@ function evData(id){const r=REQS.find(x=>x.id===id);
   return{r,items:buildFromTrack(r),stage:0};}
 const evAllot=r=>r.ok&&!r.provisional?reqTot(r):null; /* a draft started before approval has no allotted budget yet */
 const rcBlocks=items=>{const B=[];items.forEach(i=>{const k=[i.g,i.inv,i.ref,i.store].join("|"),b=B[B.length-1];if(b&&b.k===k)b.rows.push(i);else B.push({k,rows:[i]});});return B;};
-const LR_LABEL=["LR draft","LR with the President","LR with the Adviser","LR with the CSC","LR approved"];
+const LR_LABEL=["LR draft","LR with the Chair","LR with the Adviser","LR with the CSC","LR approved"];
 function trkRow(id){const{r,items,stage}=evData(id),A=evAllot(r),T=items.reduce((a,b)=>a+lTot(b),0),open=L.trk===id;
   const pend=items.some(i=>!lp(i)),df=A==null?null:A-T,blocks=rcBlocks(items),nRc=blocks.filter(b=>b.rows[0].inv||b.rows[0].ref||b.rows[0].store).length;
   const name=r.short||r.name;
