@@ -156,11 +156,13 @@ function render() {
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : "Minutes · " + (m.final ? "Final" : "Draft")}</div></div>
       <span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
     <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
-      <main class="main" id="secMain">${list ? listView() : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m)}</main></div>
+      <main class="main" id="secMain">${list ? listView() : DB.step !== "review" && m.final ? lockNote() + `<fieldset class="m-locked" disabled>${{ details: detailsView, notes: notesView, actions: actionsView }[DB.step](m)}</fieldset>` : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m)}</main></div>
     <div class="dock-wrap"><div class="dock glass">${dockView(m, list)}</div></div>`;
   if (DB.step === "review" && m) $("#mPages").innerHTML = pagesHTML(m);
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
 }
+// final minutes are locked: nothing can change until they go back to draft (like an approved budget request)
+const lockNote = () => `<div class="m-lock" role="note"><svg class="i" aria-hidden="true"><use href="#i-check"/></svg><p><b>These minutes are final.</b> They can’t be edited, so what was shared stays the same. To change them, go back to draft.</p><button class="ghost sm" type="button" id="mUnlock">Back to draft</button></div>`;
 function stepDone(m, k) {
   if (!m) return false;
   if (k === "details") return !!(m.date && m.location && m.present.length);
@@ -172,8 +174,11 @@ function dockView(m, list) {
   if (list) return `<div class="tot"><div class="l">Meetings</div><div class="v">${DB.list.length}</div></div><button class="key" type="button" id="mNew">New minutes<svg class="i"><use href="#i-arrow"/></svg></button>`;
   const i = STEPS.findIndex((s) => s[0] === DB.step);
   if (DB.step === "review")
-    return `<div class="tot"><div class="l">${m.final ? "Final" : "Draft"}</div><div class="s">Letter</div></div><button class="ghost" type="button" id="mPrint"><svg class="i"><use href="#i-print"/></svg>Print</button>
-      <button class="key" type="button" id="mFinal">${m.final ? "Back to draft" : "Mark as final"}</button>`;
+    return m.final
+      ? `<div class="tot"><div class="l">Final</div><div class="s">Letter</div></div><button class="ghost" type="button" id="mFinal">Back to draft</button>
+      <button class="key" type="button" id="mPrint"><svg class="i"><use href="#i-print"/></svg>Print</button>`
+      : `<div class="tot"><div class="l">Draft</div><div class="s">Letter</div></div><button class="ghost" type="button" id="mPrint"><svg class="i"><use href="#i-print"/></svg>Print</button>
+      <button class="key" type="button" id="mFinal">Mark as final</button>`;
   const nx = STEPS[i + 1];
   return `<div class="tot"><div class="l">Next</div><div class="s">${nx[1]}</div></div><button class="key" type="button" data-sgo="${nx[0]}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
 }
@@ -222,8 +227,10 @@ function actionsView(m) {
   }).join("");
   return `<div class="m-intro"><h2 class="sr" tabindex="-1">Action items</h2></div>${gr}<button class="ghost" type="button" id="mGroupAdd" style="justify-self:start">+ Add a group</button>`;
 }
+let zoomed = false; // phones: show the pages at real Letter width, scrolled sideways
 function reviewView(m) {
-  return `<h2 class="sr" tabindex="-1">Preview and print</h2><div class="mpaper" id="mPages" aria-label="The minutes, as they print"></div>
+  return `<h2 class="sr" tabindex="-1">Preview and print</h2><div class="m-zoombar"><button class="ghost sm" type="button" id="mZoom" aria-pressed="${!!zoomed}"><svg class="i" aria-hidden="true"><use href="#i-zoom"/></svg>${zoomed ? "Fit to screen" : "Zoom in to read"}</button></div>
+    <div class="m-zoomwrap${zoomed ? " on" : ""}"><div class="mpaper" id="mPages" aria-label="The minutes, as they print"></div></div>
     <p class="hint">Letter, 8.5 × 11 in. Prints with the letterhead strip on every page.</p>`;
 }
 
@@ -278,7 +285,8 @@ root.addEventListener("click", (e) => {
   if (rw) { const [g, r] = rw.dataset.k.split(":").map(Number), w = m.groups[g].rows[r].who, n = rw.dataset.rwho, i = w.indexOf(n); i < 0 ? w.push(n) : w.splice(i, 1); rw.setAttribute("aria-checked", i < 0); save(); return; }
   const rd = c("[data-rdel]");
   if (rd) { const [g, r] = rd.dataset.rdel.split(":").map(Number), was = m.groups[g].rows.splice(r, 1)[0]; openRow = null; save(); render(); TR.toast(`Removed “${was.task || "task"}”`, () => { m.groups[g].rows.splice(r, 0, was); save(); render(); }); return; }
-  if (c("#mFinal")) { m.final = !m.final; m.finalAt = m.final ? Date.now() : null; m.finalBy = me().name; save(); render(); TR.toast(m.final ? "Marked as final" : "Back to draft"); return; }
+  if (c("#mFinal") || c("#mUnlock")) { m.final = !m.final; m.finalAt = m.final ? Date.now() : null; m.finalBy = me().name; save(); render(); TR.toast(m.final ? "Marked as final" : "Back to draft"); return; }
+  if (c("#mZoom")) { zoomed = !zoomed; render(); $("#mZoom")?.focus(); return; }
   if (c("#mPrint")) {
     $("#printArea").innerHTML = `<div class="mpaper mprint">${pagesHTML(m)}</div>`;
     $("#pageSize").textContent = "@page{size:8.5in 11in;margin:0}";

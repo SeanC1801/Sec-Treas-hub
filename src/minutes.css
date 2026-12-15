@@ -70,3 +70,35 @@
 .device[data-view="sec"] #sec .rail dl{display:grid}
 .device[data-view="sec"] #sec .rail .steps{display:block}
 @container app (min-width: 960px){ #sec .layout{padding-top:var(--s7)} #sec .rail{top:var(--s7)} }
+
+/* the bottom bar stays at the bottom of the screen while the page scrolls (S1, F1).
+   It sits after the content, so the last field can always be scrolled above it. Scoped to #sec. */
+#sec > .dock-wrap{position:sticky;bottom:0;top:auto;margin-top:calc(-1 * var(--s2))}
+#sec > .layout{padding-bottom:var(--s5)}
+/* short pages: the content fills the screen so the bar still sits at the bottom */
+.device[data-view="sec"] #sec{display:flex;flex-direction:column}
+#sec > .layout{flex:1 0 auto;width:100%;box-sizing:border-box}
+#sec > .dock-wrap{flex:none}
+
+/* final minutes: a note above the locked editors (fields can't change until "Back to draft") */
+#sec .m-lock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);border-radius:var(--r-paper);background:var(--leaf-bg);color:var(--ink);font-size:14px;line-height:20px}
+#sec .m-lock p{margin:0}
+#sec .m-lock > svg.i{color:var(--leaf);width:20px;height:20px;stroke-width:2.2}
+@container app (max-width: 520px){ #sec .m-lock{grid-template-columns:auto minmax(0,1fr)} #sec .m-lock .ghost{grid-column:1 / -1;justify-self:start} }
+#sec fieldset.m-locked{display:contents;border:0;margin:0;padding:0;min-width:0}
+#sec fieldset.m-locked :is(input,textarea,button):disabled{opacity:1;cursor:default;-webkit-text-fill-color:currentColor}
+#sec fieldset.m-locked .textbtn,#sec fieldset.m-locked .m-add,#sec fieldset.m-locked #mGroupAdd{display:none}
+
+/* attendance and "assigned" chips: selected ones are filled and ticked, not just a darker border; 44 px tall to tap */
+#sec .tagbtn[role="checkbox"]{min-height:44px;height:auto;border-color:rgba(11,42,74,.45);display:inline-flex;align-items:center;gap:6px}
+#sec .tagbtn[role="checkbox"][aria-checked="true"]{background:var(--ink);border-color:var(--ink);color:#fff;box-shadow:none}
+#sec .tagbtn[role="checkbox"][aria-checked="true"]::before{content:"";width:12px;height:7px;border:solid currentColor;border-width:0 0 2px 2px;transform:translateY(-2px) rotate(-45deg)}
+
+/* preview on a phone: "Zoom in to read" shows the pages at real Letter width, scrolled sideways */
+#sec .m-zoombar{display:none}
+@container app (max-width: 700px){ #sec .m-zoombar{display:flex;justify-content:flex-end} }
+#sec .m-zoomwrap.on{overflow-x:auto;margin:0 calc(-1 * var(--s2));padding:0 var(--s2);overscroll-behavior-x:contain}
+#sec .m-zoomwrap.on .mpaper{width:816px}
+
+/* phones: the step tabs fade at the edges, so a tab half off-screen reads as "scroll for more", not as cut-off text */
+#sec .tabs ol,#cert .tabs ol{-webkit-mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 20px),transparent);mask-image:linear-gradient(90deg,transparent 0,#000 20px,#000 calc(100% - 20px),transparent);padding-inline:12px}
