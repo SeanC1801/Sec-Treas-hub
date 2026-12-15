@@ -31,12 +31,22 @@ Ideas set aside for now, with why they wait. When one is built, it comes off thi
 - **CSC officers signing in the hub.** For now the Treasurer records the CSC's approval on its behalf.
 - **Supabase Queues (pgmq) instead of the outbox table.** Only if the volume of emails and jobs ever outgrows the table.
 
-**Meetings and minutes** (from Jums' ideas, Dec 15, 2026; Meeting mode already covers live notes, decisions, action items, speaker labels and transcript editing on the device)
-- **Upload a recording and get the transcript.** Needs a speech-to-text service on the backend (an Edge Function), the Data Protection Officer's review, and a cost check.
-- **Automatic speaker labels** ("Speaker 3" until confirmed or renamed). The same service as above; today the Secretary picks the speaker from the attendees.
-- **An AI summary, and AI-written minutes and action items.** It would improve on today's rule-based draft (names and dates read from each line). The Secretary still checks the draft and the Chair still approves.
+**Meetings and minutes** (from Jums' ideas, Dec 15, 2026). Meeting mode already does these on the device, with open-source models from Hugging Face:
+- live or typed notes, decisions and action items
+- transcribing an uploaded recording: Whisper, 76 MB once
+- speaker labels: pyannote, 6 MB once
+- transcript editing
+
+Still waiting:
+- **An AI summary of the meeting.** Tested on Dec 15 with Qwen2.5-0.5B-Instruct running in the browser (Hugging Face Transformers.js):
+  - The 4-bit graphics build looped ("2000000…").
+  - The 8-bit processor build wrote fluent text about something else.
+
+  A quality check now rejects both, so the feature was left out. It needs a larger model: on the backend, or a 1.5B+ model (over 1 GB) for laptops only. The Secretary would still check the draft, and the Chair would still approve.
+- **AI-written minutes and action items.** These would improve on today's rule-based draft, which reads names and dates from each line. Same model question as the summary.
 - **Seminar and presentation mode:** study notes, key concepts, Q&A. Useful for the chapter's seminars, but not one of the Secretary's documents. It waits until the minutes side is settled.
 - **Search inside transcripts across meetings.** Comes with the backend's full-text search.
+- **Hosting note for Meeting mode.** Its speech engine ships as one 27 MB file (6.7 MB compressed). Vercel serves it as it is. Cloudflare Pages caps a file at 25 MiB, so it would need the engine loaded from a public CDN instead.
 
 **Look and feel**
 - **One top bar for every document flow.** The Treasurer's flows (area tabs, a status badge) and the Secretary's (a close button, "Saved") still differ. Approved layouts, so it waits for a deliberate redesign.

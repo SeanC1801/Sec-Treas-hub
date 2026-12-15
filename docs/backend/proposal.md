@@ -106,7 +106,7 @@ flowchart LR
 | Calendar | **A private .ics link per officer**, served by an Edge Function | Events and due dates appear in Google Calendar. The link stops working when the term ends. |
 | Search | **PostgreSQL full-text search** | Find any document from any year in milliseconds. A separate search service is not needed at this size. |
 | Statistics | **Views over the history** (`v_turnaround`, `v_budget_vs_actual`) | Approval bottlenecks and spending come from data the system already keeps. |
-| Hosting | **Cloudflare Pages** (free, unlimited bandwidth) or **Vercel** | A static site. Vercel's free plan is for non-commercial personal use, so the college should confirm it. |
+| Hosting | **Cloudflare Pages** (free, unlimited bandwidth) or **Vercel** (Meeting mode's 27 MB speech engine file is over Cloudflare's 25 MiB per-file cap; load it from a CDN there) | A static site. Vercel's free plan is for non-commercial personal use, so the college should confirm it. |
 | Delivery | **GitHub**: migrations, database checks and end-to-end tests on every pull request; reviewed deploys | Every change is reviewed, tested and reversible. |
 
 ## 4. Using the whole platform, not just the tables

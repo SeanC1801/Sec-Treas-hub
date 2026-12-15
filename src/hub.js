@@ -487,7 +487,7 @@ function evSteps(x) {
   const tr = [["Budget", k[0]], ["Liquidation", k[1]]];
   const sc = [["Certificates", x.certs.length ? worst(certs) : null], ["Minutes", x.mins.length ? worst(mins) : null]];
   const list = (lensRole() === "secretary" ? [...sc.map(([l, v]) => [l, v || "todo"]), ...tr] : [...tr, ...sc.filter(([, v]) => v)]);
-  return `<span class="ev-steps" role="img" aria-label="${esc(list.map(([l, v]) => `${l} ${STEP_K[v][1]}`).join(", "))}">${list.map(([l, v]) => `<span class="pip k-${v}"><i aria-hidden="true">${STEP_K[v][0]}</i>${l}</span>`).join("")}</span>`;
+  return `<span class="ev-steps" role="img" aria-label="${esc(list.map(([l, v]) => `${l} ${STEP_K[v][1]}`).join(", "))}">${list.map(([l, v]) => `<span class="pip k-${v}"><span class="mk ${v}" aria-hidden="true"></span>${l}</span>`).join("")}</span>`;
 }
 // the keys of every document that belongs to an event (to filter, and to find the ones with no event)
 function eventKeys(e, x) {
@@ -714,8 +714,12 @@ function renderTracker() {
   }).join("");
   const nOver = REQS.filter((r) => { const Al = TR.evAllot(r); if (Al == null) return false; const { items } = TR.evData(r.id); return Al - items.reduce((x, i) => x + TR.lTot(i), 0) < 0; }).length;
   const glance = `<section class="sheet tk-glance">${bandK("navy", "Each event at a glance", nOver ? `${nOver} over budget` : "All within budget")}<ul class="gl-list">${rowsG}</ul></section>`;
-  return head + sum + glance + table;
+  // one view at a time, so no total shows twice: the answer (At a glance) or the chapter's own sheet (for printing)
+  const v = ui.tkView === "sheet" ? "sheet" : "glance", opt = (k, l) => `<button type="button" role="radio" data-tkview="${k}" aria-checked="${v === k}"${v === k ? ' aria-current="page"' : ""}>${l}</button>`;
+  const sw = `<div class="areas home-role tk-views" role="radiogroup" aria-label="Show">${opt("glance", "At a glance")}${opt("sheet", "Chapter sheet")}</div>`;
+  return head + sum + sw + (v === "sheet" ? table : glance);
 }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tkview]"); if (!b || !b.closest("#hub")) return; ui.tkView = b.dataset.tkview; keep(); renderHub(); $(`[data-tkview="${ui.tkView}"]`)?.focus(); });
 function renderProfile() {
   const u = me();
   const head = titleBlock("AUF-ACM Student Chapter", "Profile", `<p>Your account, the signatories and the officer list.</p>`);

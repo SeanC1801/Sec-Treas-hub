@@ -116,3 +116,15 @@ How to check any entry yourself: `git show <commit> --stat`.
 - Minutes: Meeting mode. A live transcript (the browser's speech-to-text where available, or typed), each line marked as a note, decision or action item, speakers picked from the attendees, and "Build the minutes draft", which reads officers and deadlines from each action item. Saved on the device; the Chair still approves.
 - Fixes: "Send  to the Chair" double space; the Liquidation rail said "Budget request"; "Swipe sideways" on desktop; "Start over" set apart; approval step labels kept level; the last tracker row clear of the bottom bar; the phone search box hint; venues no longer look like links; a crash when tapping an attendee after the Meeting mode card was added (found while testing).
 
+## December 15, 2026: Veronica audit, pencil-ink-stamp marks, Meeting mode on-device AI
+
+- An audit against the locked brief (DESIGN_BRIEF.md) found that the earlier polish had broken it: pill chips with ✓ ◐ glyphs, a coloured left stripe, a looping record pulse, radius 20, uppercase tracked labels, and the same totals twice on the Budget Tracker. All fixed.
+- Every status in the hub now carries a drawn mark from the brief's concept: a dashed pencil ring (not started), a pencil-hatched ring (in progress), an ink drop (sent), a tilted stamp with a tick (approved), a proofreader's return mark (returned). Shape and word, never colour alone.
+- Budget Tracker: "At a glance" and "Chapter sheet" are two views of one page, so no total shows twice.
+- Meeting mode, on the device with open-source models from Hugging Face (Transformers.js, Apache-2.0), in a background worker:
+  - **Transcribe a recording:** Whisper base, 8-bit, 76 MB once. Word for word on a 20-second two-voice test, in 3 seconds.
+  - **Label speakers:** pyannote segmentation 3.0, 6 MB. Both voices were told apart; naming one "Speaker N" names all of their lines.
+  - Lines split mid-sentence by Whisper's 30-second windows are joined, and Whisper's known inventions over silence ("you") are dropped.
+  - The AI summary was tried (Qwen2.5-0.5B-Instruct) and left out: it looped or wandered off topic.
+- A waveform icon for audio was added to the icon set.
+
