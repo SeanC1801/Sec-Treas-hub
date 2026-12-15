@@ -40,7 +40,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T0. Review your section (do this first)
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: submitted 2026-12-08
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: Sean's starting list (Nov 20)
 - Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/2
 - Estimate: 1 day
@@ -107,7 +107,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T3. Download the Budget Request and Liquidation Report as PDF and Word
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: submitted 2026-12-08
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: Sean's starting list (Nov 20)
 - Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/2
 - Estimate: 2 days, senior check
@@ -191,7 +191,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T7. Add Budget Requests and Liquidation Reports to the sidebar
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: senior's suggestion (Nov 24)
 - Estimate: 1 day
 
@@ -211,7 +211,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T8. Send to the President for approval (screens now, email later)
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: senior's suggestion (Nov 24)
 - Estimate: 1 day, senior check
 
@@ -232,7 +232,7 @@ Your templates, added by the AI from your answers ([rules.md](../00_CORE/rules.m
 ## T9. Show a status timeline for each document
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: senior's suggestion (Nov 24)
 - Estimate: 1 day
 
@@ -284,8 +284,9 @@ Format for each task:
 ## T10. Inbox tab for Budget Requests and Liquidation Reports
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: in progress
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: your review (2026-12-10)
+- Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/7
 - Estimate: 1 day
 
 - What you saw or want: an inbox for each officer, where requests to verify a document arrive and related officers can see where it is.
@@ -295,8 +296,9 @@ Format for each task:
 ## T11. Review a Budget Request: mark changes, then approve or send back
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: in progress
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: your review (2026-12-10)
+- Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/7
 - Estimate: 2 days, senior check
 
 - What you saw or want: the President or Adviser highlights in red what to change or remove, types the correction in green, then applies it and approves, or sends it back.
@@ -306,8 +308,9 @@ Format for each task:
 ## T12. Treasurer: see the marked changes, fix or confirm, and send again
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: in progress
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: your review (2026-12-10)
+- Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/7
 - Estimate: 1 day, senior check
 
 - What you saw or want: the Treasurer changes what was marked and sends it again for verification, or confirms changes the signer applied.
@@ -317,8 +320,9 @@ Format for each task:
 ## T13. Review for Liquidation Reports
 
 - Due: not set yet (calculated from your start day, see timeline.md)
-- Status: not started
+- Status: verified 2026-12-15 (Sean: "he has basically finished everything"; the officers test the prototype next)
 - From: your review (2026-12-10)
+- Pull request: https://github.com/SeanC1801/Sec-Treas-hub/pull/7
 - Estimate: 2 days, senior check
 
 - What you saw or want: the same red and green review for Liquidation Reports.

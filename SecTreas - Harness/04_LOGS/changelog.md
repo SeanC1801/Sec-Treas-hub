@@ -89,6 +89,14 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - Nico's progress recorded: T0 and T3 submitted Dec 8 through pull request #2 (PDF and Word download, plus Copy as image). T1, T2, T4, T5 and T6 are dropped ([decisions.md](../03_TRACKING/decisions.md)). PROGRESS.md knows a new status, `dropped YYYY-MM-DD: <reason>`: dropped tasks stop counting and pushes don't reopen them. A pushed Status line that already says "submitted <date>" keeps that date.
 
+
+## December 15, 2026: Nico's inbox, and the Treasurer side finished
+
+- Nico's inbox and review screen (pull request #7, T10 to T13): an Inbox tab for the Treasurer, President and Adviser; signers mark the paper in red and green, then approve, approve with changes, or send it back; the Treasurer confirms or fixes and sends again. main was merged into his branch (the Inbox uses `lensRole()`, so a Secretary never sees it). Sean marked every remaining Treasurer task verified.
+
+
+- The Secretary's side gets the Treasurer's process (S11, branch `secretary/S11-approvals`): Minutes and Certificates are sent to the AUF-ACM Chair, reviewed on the paper in red and green, and approved, approved with changes or sent back; the Secretary has an Inbox to confirm or fix them; "Who signs" shows their timeline. The review screen now serves every document through a small adapter per kind. The President shows as "AUF-ACM Chair" across the hub.
+
 ---
 
 ## Format for new entries

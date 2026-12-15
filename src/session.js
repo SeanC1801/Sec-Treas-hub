@@ -2,7 +2,7 @@
 const KEY = "sectreas:session:v1";
 export const ROLES = {
   treasurer: "Treasurer",
-  president: "President",
+  president: "AUF-ACM Chair", // the chapter president: shown as the AUF-ACM Chair everywhere in the hub
   adviser: "Adviser",
   secretary: "Secretary",
 };

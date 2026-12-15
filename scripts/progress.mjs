@@ -115,7 +115,7 @@ for (const p of people) {
   const next = open[0];
   const appDate = (p.approved.text.match(/on (\d{4}-\d{2}-\d{2})/) || [])[1];
   const approvedCell = p.approved.ok ? `Yes${appDate ? ` (${nice(appDate)})` : ""}` : "Not yet";
-  const nextCell = !p.approved.ok ? "Waiting for start day and approval" : next ? cell(`${next.id} ${next.title}: ${dueCell(next)}`) : "All submitted";
+  const nextCell = !open.length ? "All done" : !p.approved.ok ? "Waiting for start day and approval" : next ? cell(`${next.id} ${next.title}: ${dueCell(next)}`) : "All submitted";
   md += `| ${p.who} (${p.role}) | ${approvedCell} | ${verified} of ${all.length} | ${submitted} | ${all.length - verified} | ${late} | ${nextCell} |\n`;
 }
 for (const p of people) {
