@@ -1,0 +1,65 @@
+/* the Adviser reads the one document they opened: no switching to the Treasurer's other lists */
+.device[data-role="adviser"] [data-area]{display:none}
+/* Inbox: what waits on you on the left, the rest on the right; one under the other on phones */
+.inbox-cols,.inbox-cols>div{display:grid;gap:var(--s3);align-content:start;min-width:0}
+@container app (min-width: 960px){ .inbox-cols{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;align-content:stretch} }
+.inbox .sheet-h.band span{white-space:nowrap}
+
+/* on a wide screen the two columns reach the bottom of the screen */
+@container app (min-width: 960px){
+  .hub-layout:has(.inbox-cols){display:flex;flex-direction:column;box-sizing:border-box;min-height:100%;padding-bottom:var(--s4)}
+  .hub-main:has(.inbox-cols){flex:1;grid-template-rows:auto 1fr}
+}
+.inbox-cols>div{display:flex;flex-direction:column;padding:var(--s3);border-radius:var(--r-glass);background:rgba(11,42,74,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+/* both columns have the same gray background; only the documents themselves are white */
+.sheet.inbox{flex:1 0 auto;display:flex;flex-direction:column;background:transparent;box-shadow:none}
+.inbox .sheet-h.band{border-radius:20px} /* same corners as the document containers below */
+/* each document sits in its own gray container, with its white bubble inside */
+.inbox .rows{display:grid;gap:var(--s3);margin-top:var(--s3);border:0;background:transparent}
+.inbox .rows > .hrow{border:0;padding:var(--s2);border-radius:20px;background:linear-gradient(var(--sheet),var(--sheet)) content-box,rgba(11,42,74,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
+.inbox .rows .go{border-radius:12px}
+.inbox .sheet-h.band{align-items:center;padding:var(--s4)}
+.inbox .sheet-h.band.todo{background:#87CEEB} /* sky blue */
+.inbox .sheet-h.band.todo h2{color:#fff}
+.inbox-end{flex:1;display:flex;align-items:center;justify-content:center;margin:var(--s3) var(--s2) 0;padding-top:var(--s2);border-top:1px solid var(--ink);text-align:center;font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
+.inbox .sheet-h.todo ~ .rows .go:not(:focus-visible){box-shadow:inset 4px 0 0 #87CEEB}.inbox .sheet-h.band span{padding:2px var(--s3);border-radius:999px;background:rgba(255,255,255,.65);color:var(--ink);font-weight:700}
+.inbox .hrow .go{padding-top:var(--s4);padding-bottom:var(--s4)}
+.inbox .hrow .nm{font-size:16px;line-height:22px}.inbox .stbtn{margin-right:var(--s3);padding:var(--s1) var(--s3);border:1px solid rgba(11,42,74,.16);border-radius:999px;background:#fff;text-align:center;text-decoration:none}
+.inbox-none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);min-height:120px;padding:var(--s4);text-align:center}
+.inbox-none svg.i{width:56px;height:56px;padding:14px;border-radius:50%;background:var(--entry);color:var(--action);box-sizing:border-box}
+.inbox-none .empty{padding:0}
+.side-nav .nav-count{margin-left:auto;font-size:12px;line-height:16px;font-weight:700;color:var(--action);white-space:nowrap}
+
+/* the review screen */
+.rv{position:absolute;inset:0;z-index:45;display:flex;flex-direction:column;background:#DCEBF8}
+.rv[hidden]{display:none}
+.rv-bar{display:flex;align-items:center;gap:var(--s3);margin:var(--s3) var(--s3) 0;padding:var(--s2) var(--s2) var(--s2) var(--s4);border-radius:var(--r-glass)}
+.rv-bar b{font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rv-bar span{flex:1;font-size:13px;font-weight:600;color:var(--ink-2);white-space:nowrap}
+.rv-scroll{flex:1;min-height:0;overflow:auto;padding:var(--s3)}
+.rv-hint{margin:0 auto var(--s3);max-width:820px;font-size:14px;font-weight:600;color:var(--ink)}
+.rv .paper{width:max(640px,min(820px,100%));margin:0 auto}
+.rv .paper [data-rv][role="button"]{cursor:pointer;border-radius:2px;outline:1px dashed rgba(11,42,74,.28);outline-offset:1px}
+.rv .paper [data-rv][role="button"]:hover,.rv .paper [data-rv][role="button"]:focus-visible{outline:2px solid var(--action);background:rgba(76,148,216,.12)}
+.rv-marked{background:rgba(255,214,102,.25)}
+.rv-old{color:#B42318;background:#FDE2E0;text-decoration:line-through}
+.rv-new{color:#1D6B2C;background:#DDF3DF;text-decoration:underline}
+.rv-num{font-weight:700;color:#B42318}
+.rv-list{max-width:820px;margin:var(--s4) auto 0}
+.rv-list h2,.rv-edit h2{margin:0 0 var(--s2);font-size:15px}
+.rv-list ol{margin:0;padding:var(--s3) var(--s3) var(--s3) var(--s6);background:var(--sheet);border-radius:var(--r-paper);display:grid;gap:var(--s3);font-size:14px}
+.rv-list li span{display:block;overflow-wrap:anywhere}
+.rv-list li .rv-tag{display:inline}
+.rv-tag{font-size:12px;font-weight:700;color:var(--ink-2)}
+.rv-tag.old{color:#B42318}.rv-tag.new{color:#1D6B2C}
+.rv-note{color:var(--ink-2)}
+.rv-list .textbtn{min-height:44px;margin:0}
+.rv-edit{max-height:55%;overflow:auto;display:grid;gap:var(--s2);padding:var(--s4);background:var(--sheet);box-shadow:0 -6px 18px -8px rgba(16,62,120,.4);font-size:14px}
+.rv-edit[hidden],.rv-foot[hidden]{display:none}
+.rv-edit label{font-weight:600;font-size:13px}
+.rv-now{margin:0;color:var(--ink-2);overflow-wrap:anywhere}
+.rv-acts,.rv-foot{display:flex;flex-wrap:wrap;gap:var(--s2);justify-content:flex-end;align-items:center}
+.rv-acts .textbtn{margin:0 auto 0 0;min-height:44px}
+.rv-acts button,.rv-foot button{min-height:44px}
+.rv-foot{padding:var(--s3);background:rgba(236,246,255,.96)}
+.rv-foot button:disabled{opacity:.45;cursor:default}

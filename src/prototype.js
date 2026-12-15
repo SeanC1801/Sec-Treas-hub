@@ -247,24 +247,24 @@ const sig=(name,role)=>`<div class="sg"><b>${esc(name)}</b><span>${esc(role)}, $
 
 /* ---------- Budget Request: page 1 letter, page 2 program flow + budget breakdown ---------- */
 function paperHTML(){const d=S.d,T=total(),co=d.cohost.on,ask=co&&Number(d.cohost.total)>0?Number(d.cohost.total):T;
-  const act=d.name?`<b><i>${esc(d.name)}</i></b>`:`<span class="p-need">activity name</span>`;
+  const act=d.name?`<b data-rv="d.name"><i>${esc(d.name)}</i></b>`:`<span class="p-need">activity name</span>`;
   const cats=[...new Set(S.items.map(i=>i.cat))].map(catPhrase);
   const covers=cats.length?(co?` The requested ${esc(ORG.name.replace(" Student Chapter",""))} share will cover its portion of the expenses for ${esc(listJoin(cats))}.`:` The requested budget will cover the expenses for ${esc(listJoin(cats))}.`):"";
-  const purpose=d.purpose.trim()?esc(d.purpose.trim()):`<span class="p-need">Write what the activity is and what it aims to do.</span>`;
+  const purpose=d.purpose.trim()?`<span data-rv="d.purpose">${esc(d.purpose.trim())}</span>`:`<span class="p-need">Write what the activity is and what it aims to do.</span>`;
   const p1=page(`${addressee("Budget Request")}
-    <p class="lt-p">On behalf of the ${esc(ORG.name)}, we respectfully request a budget of <b>${wordsCaps(ask)} (${pm(ask)})</b> for the ${act}${co&&d.cohost.partner.trim()?`, co-hosted with ${esc(d.cohost.partner.trim())},`:""} scheduled on the <b>${d.date?dOrdinal(d.date):'<span class="p-need">date</span>'}</b>.</p>
+    <p class="lt-p" data-rv="c:request">On behalf of the ${esc(ORG.name)}, we respectfully request a budget of <b>${wordsCaps(ask)} (${pm(ask)})</b> for the ${act}${co&&d.cohost.partner.trim()?`, co-hosted with ${esc(d.cohost.partner.trim())},`:""} scheduled on the <b data-rv="d.date">${d.date?dOrdinal(d.date):'<span class="p-need">date</span>'}</b>.</p>
     <p class="lt-p">${purpose}${covers}</p>
-    <p class="lt-p">In view of the objectives of the activity, we respectfully request the support and approval of the ${esc(ORG.to.org)} for the proposed budget.</p>
+    <p class="lt-p" data-rv="c:closing">In view of the objectives of the activity, we respectfully request the support and approval of the ${esc(ORG.to.org)} for the proposed budget.</p>
     <p class="lt-thanks">Thank you very much!</p>
     <p class="lt-sub">Respectfully submitted,</p>
-    <div class="sgs two">${sig(ORG.president,"President")}${sig(prep(S),"Treasurer")}</div>
+    <div class="sgs two" data-rv="c:signatures">${sig(ORG.president,"President")}${sig(prep(S),"Treasurer")}</div>
     <p class="lt-sub">Noted by:</p>
     <div class="sgs">${sig(ORG.adviser,"Faculty Adviser")}</div>`);
   const P=d.program.filter(p=>p.seg.trim()||p.desc.trim());
   const flow=P.length?`<h3 class="pt">Program Flow</h3>
-    <div class="pf-meta"><span><b>Participants:</b> ${esc(d.participants||"—")}</span><span><b>Date:</b> ${d.date?dDoc(d.date):"—"}</span><span><b>Venue:</b> ${esc(d.venue||"—")}</span></div>
-    <table class="pt-table pf-t"><thead><tr><th>#</th><th>Segment</th><th></th></tr></thead><tbody>${P.map((p,i)=>`<tr><td class="n">${i+1}</td><td><b>${esc(p.seg)}</b></td><td>${esc(p.desc)}</td></tr>`).join("")}</tbody></table>`:"";
-  const rows=S.items.length?S.items.map(i=>`<tr><td><b>${esc(i.cat)}</b></td><td>${esc(i.note)}</td><td class="c"><b>${priced(i)?pm(i.amt):'<span class="p-need">needs amount</span>'}</b></td></tr>`).join("")
+    <div class="pf-meta"><span><b>Participants:</b> <span data-rv="d.participants">${esc(d.participants||"—")}</span></span><span><b>Date:</b> <span data-rv="d.date">${d.date?dDoc(d.date):"—"}</span></span><span><b>Venue:</b> <span data-rv="d.venue">${esc(d.venue||"—")}</span></span></div>
+    <table class="pt-table pf-t"><thead><tr><th>#</th><th>Segment</th><th></th></tr></thead><tbody>${P.map((p,i)=>`<tr><td class="n">${i+1}</td><td data-rv="pf:${d.program.indexOf(p)}.seg"><b>${esc(p.seg)}</b></td><td data-rv="pf:${d.program.indexOf(p)}.desc">${esc(p.desc)}</td></tr>`).join("")}</tbody></table>`:"";
+  const rows=S.items.length?S.items.map(i=>`<tr><td data-rv="item:${i.id}.cat"><b>${esc(i.cat)}</b></td><td data-rv="item:${i.id}.note">${esc(i.note)}</td><td class="c" data-rv="item:${i.id}.amt"><b>${priced(i)?pm(i.amt):'<span class="p-need">needs amount</span>'}</b></td></tr>`).join("")
     :`<tr><td colspan="3" class="p-empty">Budget lines you add appear here</td></tr>`;
   const p2=page(`${flow}<h3 class="pt">Budget Breakdown</h3>
     <p class="lt-p flush">The following table presents the itemized breakdown of the requested budget:</p>
@@ -329,6 +329,7 @@ function renderMeta(){const liq=AREA==="liq",Dd=D(),d=Dd.d,stp=Dd.step,F=FLOW[AR
 function go(step,o={}){queueMicrotask(persist);
   const liq=AREA==="liq",Dd=D(),F=FLOW[AREA];
   if(step==="edit")step="items";
+  if(step==="done"&&!Dd.stage)step="review"; /* returned to draft while closed: open it where it can be fixed and sent again */
   if(liq&&!L.req&&(step==="review"||step==="done")){toast("Choose an approved request first");step="details";}
   else if(step==="review"&&!o.force&&!Dd.items.length){toast(liq?"Add at least one receipt first":"Add at least one item first");$(liq?"#lqa":"#qa").focus();return;}
   Dd.step=step;closePop();const secs=F.show[step];
@@ -452,7 +453,7 @@ document.addEventListener("click",e=>{
   const ci=e.target.closest("[data-copyimg]");if(ci){closePop();if(ci.dataset.copyimg==="all")copyAllPages();else copyPage(0);return;}
   const a=e.target.closest("[data-act]");if(a){closePop();act(a.dataset.act);return;}
   if(e.target.closest("#submitBtn")){submit();return;}
-  if(e.target.closest("#unsend")){D().submitted=null;D().stage=0;logStage(D(),0,"Unsent");go("review",{force:true});toast("Unsent. It’s back to draft");return;}
+  if(e.target.closest("#unsend")){D().submitted=null;D().stage=0;D().review=D().marks=null;logStage(D(),0,"Unsent");go("review",{force:true});toast("Unsent. It’s back to draft");return;}
   if(e.target.closest("#homeBtn")){dispatchEvent(new CustomEvent("hub:close"));return;}
   if(!e.target.closest("#morePop,#copyPop"))closePop();});
 function act(k){
@@ -470,7 +471,7 @@ function submit(){const liq=AREA==="liq";if(liq&&!L.req){go("review");return;}
   if(liq&&L.req.provisional){toast("You can send this once its budget request is approved. Your draft is saved");return;}
   const need=liq?L.items.filter(i=>!lp(i)):S.items.filter(i=>!priced(i));
   if(need.length){$("#needBanner").hidden=false;toast(liq?"Add the missing price first":"Add the missing amount first");$("#needFix").focus();return;}
-  const now=new Date();D().submitted=now;D().stage=1;logStage(D(),1);
+  const now=new Date();D().submitted=now;D().stage=1;D().review=D().marks=null;logStage(D(),1);
   setStamp(now);
   go("done",{noFocus:true});setTimeout(()=>$("#homeBtn")&&$("#homeBtn").focus(),60);}
 $("#needFix").addEventListener("click",()=>{
@@ -1020,8 +1021,8 @@ function setArea(a,o={}){if(a===AREA&&!o.force)return;AREA=a;
 
 /* ================= one budget request per event: S is the open one, BRS keeps the others ================= */
 const BRS={};
-const snapS=()=>JSON.parse(JSON.stringify({ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null}));
-function loadS(snap){Object.assign(S,{open:null,mode:"filled",log:[],preparedBy:null,updated:null,...snap,submitted:snap.submitted?new Date(snap.submitted):null});
+const snapS=()=>JSON.parse(JSON.stringify({ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null,marks:S.marks||null,review:S.review||null}));
+function loadS(snap){Object.assign(S,{open:null,mode:"filled",log:[],preparedBy:null,updated:null,marks:null,review:null,...snap,submitted:snap.submitted?new Date(snap.submitted):null});
   S.shown=total();syncDetails();renderLedger();if(S.submitted)setStamp(S.submitted);}
 function openBR(ev,pre){if(S.ev===ev)return;
   if(S.ev)BRS[S.ev]=snapS();
@@ -1075,7 +1076,7 @@ function persist(){if(!BOOTED)return;
   syncApproved(); /* every change keeps each liquidation report in step with its budget request */
   const lrs={...LRS};if(L.req)lrs[L.req.id]=snapL();
   const data={v:1,at:Date.now(),area:AREA,
-    S:{ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null},
+    S:{ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null,marks:S.marks||null,review:S.review||null},
     BRS:{...BRS},PROV:REQS.filter(r=>r.provisional),L:{step:L.step,req:L.req&&L.req.id},LRS:lrs};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){}}
 function loadSaved(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");return d&&d.v===1?d:null;}catch(e){return null;}}
@@ -1142,5 +1143,8 @@ BOOTED=true;persist();
 if(qs.get("type")){(AREA==="liq"?$("#lqa"):$("#qa")).value=qs.get("type");(AREA==="liq"?renderReadsL:renderReads)();}
 
 /* the hub shell (src/hub.js) drives the flows through this */
-export const TR={semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
+/* for the review screen (src/review.js): the open request as it prints, and a redraw after its values change */
+const brPaper=()=>{const keep=AREA;AREA="req";const h=paperHTML();AREA=keep;return h;};
+const refreshBR=()=>{S.shown=total();syncDetails();renderLedger();saved();};
+export const TR={brPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
   area:()=>AREA,doc:()=>D(),stampFmt};

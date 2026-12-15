@@ -74,10 +74,13 @@ function readPerson(p) {
     for (const id of touched) {
       const m = main.tasks.get(id); if (!m) continue; linked++;
       if (m.status.key === "verified") continue; // only Sean verifies, on main
+      const bt = b.tasks.get(id);
+      if (m.status.key === "dropped" || (bt && bt.status.key === "dropped")) continue; // dropped tasks stay dropped
       if (m.status.key === "returned" && m.status.date && m.status.date >= info.day) continue; // returned after this push: wait for the next push
       if (m.status.key === "submitted" && m.source !== "main" && m.status.date && m.status.date >= info.day) continue; // a later push already counted
-      const bt = b.tasks.get(id);
-      main.tasks.set(id, { ...m, status: { key: "submitted", rank: 3, date: info.day, label: "Submitted" }, pr: (bt && bt.pr) || m.pr, source: info.branch });
+      // a Status line on the branch that already says "submitted <date>" keeps that date (never later than the push)
+      const day = bt && bt.status.key === "submitted" && bt.status.date && bt.status.date <= info.day ? bt.status.date : info.day;
+      main.tasks.set(id, { ...m, status: { key: "submitted", rank: 3, date: day, label: "Submitted" }, pr: (bt && bt.pr) || m.pr, source: info.branch });
     }
     if (!linked) unlinked.push(info);
   }
@@ -89,12 +92,13 @@ const isLate = (t) => t.due && t.status.rank < 3 && t.due < today;
 function leftCell(t) {
   const d = t.due;
   if (t.status.key === "verified") return "Done";
+  if (t.status.key === "dropped") return "Not needed";
   if (t.status.key === "submitted") return t.status.date && d && t.status.date > d ? `Submitted ${days(d, t.status.date)} day(s) late` : "Waiting for Sean";
   if (!d) return "Waiting for approval";
   const n = days(today, d);
   return n < 0 ? `**Late by ${-n} day${n === -1 ? "" : "s"}**` : n === 0 ? "**Due today**" : `${n} day${n === 1 ? "" : "s"}`;
 }
-const statusCell = (s) => (s.key === "returned" ? `Returned${s.reason ? `: ${s.reason}` : ""}` : s.label);
+const statusCell = (s) => (s.key === "returned" || s.key === "dropped" ? `${s.label}${s.reason ? `: ${s.reason}` : ""}` : s.label);
 const cell = (v) => String(v ?? "").replace(/\|/g, "/");
 
 const people = PEOPLE.map(readPerson);
@@ -103,7 +107,7 @@ md += `Deadline: everything is finished before January 2027 (last due date Tue, 
 md += `A task is **finished only when Sean has verified it** against the [rubric](SecTreas%20-%20Harness/00_CORE/rubric.md). "Submitted" means the work was pushed and is waiting for Sean: every push marks the tasks it touches as submitted on that day.\n\n`;
 md += `## Summary\n\n| Who | Deadlines approved | Verified | Submitted (waiting for Sean) | Tasks left | Late | Next due |\n|---|---|---|---|---|---|---|\n`;
 for (const p of people) {
-  const all = [...p.tasks.values()];
+  const all = [...p.tasks.values()].filter((t) => t.status.key !== "dropped"); // dropped tasks don't count
   const verified = all.filter((t) => t.status.key === "verified").length;
   const submitted = all.filter((t) => t.status.key === "submitted").length;
   const open = all.filter((t) => t.status.rank < 3).sort((a, b) => (effDue(a) || "9").localeCompare(effDue(b) || "9"));

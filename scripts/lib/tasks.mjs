@@ -5,6 +5,8 @@ export function parseStatus(raw) {
   const date = (s.match(/(\d{4}-\d{2}-\d{2})/) || [])[1] || null;
   if (s.startsWith("verified")) return { key: "verified", rank: 4, date, label: "Verified" };
   if (/^(submitted|done|finished|complete)/.test(s)) return { key: "submitted", rank: 3, date, label: "Submitted" };
+  // "dropped 2026-12-10: reason". Sean's call: the task no longer counts, and pushes don't reopen it
+  if (s.startsWith("dropped")) return { key: "dropped", rank: 5, date, label: "Dropped", reason: (raw.split(":").slice(1).join(":") || "").trim() };
   if (s.startsWith("returned")) return { key: "returned", rank: 1, date, label: "Returned", reason: (raw.split(":").slice(1).join(":") || "").trim() };
   if (s.startsWith("in progress")) return { key: "progress", rank: 1, date: null, label: "In progress" };
   return { key: "none", rank: 0, date: null, label: "Not started" };
