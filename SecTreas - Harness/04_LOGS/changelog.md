@@ -87,6 +87,8 @@ How to check any entry yourself: `git show <commit> --stat`.
 
 - Certificates, after Sean's testing: the left panel's name count updates as you type, and repeated names show one summary with a "Remove repeats" button and block printing until each name is listed once ([findings.md](../03_TRACKING/findings.md), F15 and F16).
 
+- Nico's progress recorded: T0 and T3 submitted Dec 8 through pull request #2 (PDF and Word download, plus Copy as image). T1, T2, T4, T5 and T6 are dropped ([decisions.md](../03_TRACKING/decisions.md)). PROGRESS.md knows a new status, `dropped YYYY-MM-DD: <reason>`: dropped tasks stop counting and pushes don't reopen them. A pushed Status line that already says "submitted <date>" keeps that date.
+
 ---
 
 ## Format for new entries
