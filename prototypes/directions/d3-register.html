@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Direction 3 · The register · SecTreas Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&family=IBM+Plex+Serif:wght@400;600&family=IBM+Plex+Mono:wght@500&display=swap" rel="stylesheet">
+<style id="page"></style>
+<style>
+/* ============ Direction 3: the register. A bound register and a routing slip; the seal is the high point ============ */
+.d3{--desk:#E6EDF4;--page:#FBFAF6;--ink:#13233A;--ink-2:#45566B;--pencil:#56687D;--seal:#1D4FA8;--rule:#DAE2EA;--margin:#B9CCE0;--sun:#8A4500;--leaf:#1C6B45;
+  position:absolute;inset:0;font:500 14px/21px "Montserrat",sans-serif;color:var(--ink);background:var(--desk);overflow:hidden}
+.d3 *{box-sizing:border-box}
+.d3 .tab,.d3 .no{font-variant-numeric:tabular-nums}
+.d3 button{font:inherit;color:inherit;cursor:pointer}
+.d3 .no{font:500 12.5px/1 "IBM Plex Mono",monospace;color:var(--ink-2)}
+.d3 .mk{flex:none;vertical-align:-3px}
+.d3 .mk-todo{color:var(--pencil)} .d3 .mk-prog{color:var(--ink-2)} .d3 .mk-wait{color:var(--seal)} .d3 .mk-done{color:var(--leaf)} .d3 .mk-ret{color:var(--sun)}
+.d3 .st{display:inline-flex;gap:6px;align-items:center;font-size:12.5px;font-weight:600;white-space:nowrap}
+.d3 .st.todo{color:var(--pencil);font-weight:500} .d3 .st.done{color:var(--leaf)} .d3 .st.ret{color:var(--sun)} .d3 .st.wait{color:var(--seal)}
+/* the sky is only a window band now */
+.d3 .band{height:52px;background:url(/assets/sky-wide.jpg) center 30%/cover;display:flex;align-items:center;padding:0 40px;justify-content:space-between}
+.d3 .wm{font:700 17px/1 "Montserrat";letter-spacing:-.01em}
+.d3 .who{font-size:13px} .d3 .who b{font-weight:700}
+/* the register page with its thumb index */
+.d3 .book{position:absolute;top:76px;left:40px;right:150px;bottom:0;background:var(--page);border-radius:4px 4px 0 0;box-shadow:6px 10px 26px -14px rgba(19,35,58,.4);padding:34px 44px 0 112px;overflow:hidden}
+.d3 .book::before,.d3 .book::after{content:"";position:absolute;top:0;bottom:0;width:1px;background:var(--margin)}
+.d3 .book::before{left:84px} .d3 .book::after{left:88px}
+.d3 .index{position:absolute;top:110px;right:62px;display:flex;flex-direction:column;gap:6px}
+.d3 .index button{width:96px;min-height:48px;border:1px solid var(--rule);border-left:0;border-radius:0 4px 4px 0;background:#F1F4F7;color:var(--ink-2);font-weight:600;font-size:13px;text-align:left;padding:0 12px;position:relative;left:-8px}
+.d3 .index button[aria-current]{background:var(--page);color:var(--ink);left:-9px;box-shadow:5px 6px 14px -10px rgba(19,35,58,.4)}
+.d3 .index .n{display:block;font-size:11.5px;color:var(--sun);font-weight:700;line-height:1.1}
+.d3 h1{font:600 34px/1.15 "IBM Plex Serif",serif;letter-spacing:-.01em;margin:0}
+.d3 .sub{color:var(--ink-2);font-size:13px;margin:4px 0 20px}
+.d3 .hrow{display:flex;justify-content:space-between;align-items:flex-end;gap:16px}
+.d3 .key{min-height:44px;padding:0 18px;border-radius:10px;background:var(--ink);color:#fff;font-weight:700;border:0;box-shadow:inset 0 -2px 0 #000,3px 5px 10px -5px rgba(19,35,58,.6)}
+.d3 .ghost{min-height:44px;padding:0 16px;border-radius:10px;background:var(--page);border:1px solid var(--margin);font-weight:600}
+/* register table */
+.d3 .reg{width:100%;border-collapse:collapse}
+.d3 .reg th{font-size:12.5px;font-weight:600;color:var(--ink-2);text-align:left;padding:8px 10px 8px 0;border-bottom:3px double var(--ink)}
+.d3 .reg td{padding:12px 10px 12px 0;border-bottom:1px solid var(--rule);vertical-align:top;position:relative}
+.d3 .reg .act{font:600 16px/1.3 "IBM Plex Serif",serif} .d3 .reg .act span{display:block;font:500 12.5px/1.5 "Montserrat";color:var(--ink-2)}
+.d3 .reg .dt{font-size:13px;white-space:nowrap}
+.d3 .marg{position:absolute;left:-106px;top:13px;width:72px;font:italic 500 11.5px/1.3 "Montserrat";color:var(--sun);text-align:right}
+.d3 .empty-line{padding:22px 0;color:var(--ink-2);max-width:560px} .d3 .empty-line b{display:block;font:600 19px/1.3 "IBM Plex Serif",serif;color:var(--ink);margin-bottom:4px}
+/* docket */
+.d3 .dk h2{font:600 17px/1 "IBM Plex Serif",serif;margin:22px 0 0;padding-bottom:8px;border-bottom:3px double var(--ink);display:flex;gap:10px;align-items:baseline} .d3 .dk h2 span{font:500 13px "Montserrat";color:var(--ink-2)}
+.d3 .dkr{display:grid;grid-template-columns:64px minmax(0,1fr) 140px 110px 70px;gap:12px;align-items:center;padding:10px 0;border-bottom:1px solid var(--rule);min-height:60px}
+.d3 .dkr .act{font:600 15px/1.3 "IBM Plex Serif",serif} .d3 .dkr .act span{display:block;font:500 12.5px/1.5 "Montserrat";color:var(--ink-2)}
+.d3 .dkr .amt{text-align:right;font-weight:600}
+.d3 .open{min-height:44px;border:0;background:none;color:var(--seal);font-weight:700;padding:0;text-align:right}
+/* document + routing slip */
+.d3 .dwrap{display:grid;grid-template-columns:minmax(0,640px) 250px;gap:32px}
+.d3 .paper{background:#fff;border:1px solid var(--rule);border-radius:4px;padding:38px 48px 140px;font:400 13.5px/20px "IBM Plex Serif",serif;position:relative;box-shadow:4px 8px 18px -12px rgba(19,35,58,.35)}
+.d3 .paper .lh{font:600 12.5px/1.3 "Montserrat";color:var(--ink-2);border-bottom:1px solid var(--ink);padding-bottom:10px;margin-bottom:16px;display:flex;justify-content:space-between}
+.d3 .paper p{margin:0 0 11px}
+.d3 .paper table{width:100%;border-collapse:collapse;margin:12px 0 6px;font-size:13px} .d3 .paper td{padding:5px 0;border-bottom:1px solid var(--rule)} .d3 .paper td.a{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.d3 .paper tr.pencil td{color:var(--pencil);font-style:italic} .d3 .paper tr.tot td{border-top:1px solid var(--ink);border-bottom:0;font-weight:600}
+.d3 .paper .write{border-bottom:1px dashed var(--pencil);color:var(--pencil);padding:8px 0;font-style:italic}
+.d3 .sig{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:26px;font-size:12px} .d3 .sig div{border-top:1px solid var(--ink);padding-top:6px} .d3 .sig span{display:block;color:var(--ink-2)}
+/* the dry seal: embossed, no ink */
+.d3 .seal{position:absolute;left:44px;bottom:22px;width:104px;height:104px;border-radius:50%;background:radial-gradient(circle at 38% 34%,#fff 0 40%,#ECEFF3 70%);box-shadow:inset 2px 2px 3px rgba(255,255,255,.95),inset -2px -2px 4px rgba(19,35,58,.22),1px 1px 0 rgba(255,255,255,.8);display:grid;place-items:center}
+.d3 .seal svg{width:96px;height:96px} .d3 .seal text{font:700 8.4px "Montserrat";letter-spacing:.14em;fill:#A9B6C4}
+.d3 .seal b{position:absolute;font:700 11px/1.15 "Montserrat";color:#9AA8B8;text-align:center;letter-spacing:.08em;text-shadow:1px 1px 0 #fff,-1px -1px 0 rgba(19,35,58,.18)}
+.d3 .slip{background:#F4F7FA;border:1px solid var(--rule);border-radius:4px;padding:16px 16px 10px;height:fit-content}
+.d3 .slip h2{font:600 16px/1 "IBM Plex Serif",serif;margin:0 0 4px} .d3 .slip .no{display:block;margin-bottom:12px}
+.d3 .slip table{width:100%;border-collapse:collapse;font-size:12.5px} .d3 .slip th{font-weight:600;color:var(--ink-2);text-align:left;padding:4px 0;border-bottom:1px solid var(--ink)}
+.d3 .slip td{padding:9px 0;border-bottom:1px solid var(--rule);vertical-align:top}
+.d3 .slip td.box{width:74px;font:500 12.5px "IBM Plex Mono",monospace;color:var(--ink)} .d3 .slip td.box i{display:block;height:18px;border-bottom:1px dashed var(--pencil);width:60px}
+.d3 .filed{margin-top:12px;font-size:12.5px;color:var(--ink-2)}
+.d3 .dock{position:absolute;left:112px;right:44px;bottom:0;height:72px;background:var(--page);border-top:3px double var(--ink);display:flex;align-items:center;justify-content:space-between}
+.d3 .dock .tot{font:700 21px/1 "Montserrat";font-variant-numeric:tabular-nums} .d3 .dock .tot span{display:block;font:500 12.5px/1.4 "Montserrat";color:var(--ink-2);margin-top:4px}
+.d3 .dock .acts{display:flex;gap:8px}
+.d3 .pre .seal,.d3 .pre .slip tr.last td.box b{opacity:0}
+.d3 .ptabs{display:none}
+.d3 .reg td.c .lbl{display:none}
+.d3 .slip .slim{display:none;gap:10px;flex-wrap:wrap;font-size:12px}
+@container (max-width:600px){
+  .d3 .band{height:44px;padding:0 16px} .d3 .who{display:none}
+  .d3 .book{top:52px;left:0;right:0;padding:20px 16px 0 30px}
+  .d3 .book::before{left:14px} .d3 .book::after{left:18px}
+  .d3 .index{display:none}
+  .d3 h1{font-size:26px} .d3 .hrow{flex-direction:column;align-items:flex-start;gap:8px}
+  .d3 .reg thead{display:none} .d3 .reg tr{display:grid;grid-template-columns:58px 1fr;border-bottom:1px solid var(--rule);padding:10px 0;gap:2px 8px}
+  .d3 .reg td{border:0;padding:0} .d3 .reg td.c{grid-column:2} .d3 .reg td.c:empty{display:none} .d3 .reg td.dt{grid-column:2;order:-1;font-size:12px;color:var(--ink-2)} .d3 .reg td.n{grid-row:1/3}
+  .d3 .reg td.c .lbl{display:inline}
+  .d3 .marg{position:static;display:block;text-align:left;width:auto;font-size:11px;margin-top:4px}
+  .d3 .dkr{grid-template-columns:44px minmax(0,1fr) auto;gap:4px 10px} .d3 .dkr .st{grid-column:2} .d3 .dkr .amt{display:none} .d3 .dkr .open{grid-column:3;grid-row:1/3}
+  .d3 .dwrap{grid-template-columns:1fr;gap:12px} .d3 .slip{order:-1;padding:10px 12px} .d3 .slip table,.d3 .slip .filed{display:none}
+  .d3 .slip .slim{display:flex}
+  .d3 .paper{padding:20px 16px 110px;font-size:12px;line-height:17px} .d3 .sig{grid-template-columns:1fr 1fr}
+  .d3 .seal{left:16px;bottom:14px;width:84px;height:84px} .d3 .seal svg{width:78px;height:78px}
+  .d3 .dock{left:0;right:0;padding:0 10px 0 16px} .d3 .dock .ghost{display:none} .d3 .dock .tot{font-size:18px} .d3 .dock .key{white-space:nowrap;padding:0 14px}
+  .d3 .ptabs{display:flex;position:absolute;left:0;right:0;bottom:0;height:64px;background:var(--page);border-top:3px double var(--ink)}
+  .d3 .ptabs button{flex:1;border:0;background:none;font-size:12px;font-weight:600;color:var(--ink-2)} .d3 .ptabs button[aria-current]{color:var(--ink);font-weight:700}
+}
+</style>
+</head>
+<body class="mock">
+<div class="top">
+  <a href="./index.html">All three directions</a>
+  <h1>Direction 3 · The register</h1>
+  <p>The officer keeps the chapter's register. Events are numbered entries in a bound book, the Inbox is a docket, every document travels with a routing slip, and approval is a dry seal pressed into the paper. The sky becomes a window band. Tap any frame to see it at full size.</p>
+</div>
+<div id="ctl"></div>
+<main id="frames"></main>
+<section class="spec" id="spec"></section>
+<script type="module">
+import { BUSY, EMPTY, DOCS, WORD, esc, mk, SPRITE, controls, frames, anim, play, T, EASE, PAGE_CSS } from "./shared.js";
+document.getElementById("page").textContent = PAGE_CSS;
+document.body.insertAdjacentHTML("afterbegin", SPRITE);
+const st = (s) => `<span class="st ${s}">${mk(s)}${WORD[s]}</span>`;
+const band = () => `<header class="band"><span class="wm">sectreas hub</span><span class="who"><b>Test Officer</b> · Treasurer</span></header>`;
+const index = (cur, n) => `<nav class="index" aria-label="Hub">${[["events", "Register"], ["inbox", "Docket"], ["tracker", "Budgets"], ["profile", "Officers"]].map(([k, l]) => `<button type="button"${k === cur ? ' aria-current="page"' : ""}>${l}${k === "inbox" && n ? `<span class="n">${n} for you</span>` : ""}</button>`).join("")}</nav>`;
+const ptabs = (cur) => `<nav class="ptabs" aria-label="Hub">${[["events", "Register"], ["inbox", "Docket"], ["tracker", "Budgets"], ["more", "More"]].map(([k, l]) => `<button type="button"${k === cur ? ' aria-current="page"' : ""}>${l}</button>`).join("")}</nav>`;
+const pad = (n) => String(n).padStart(3, "0");
+
+function events(D) {
+  const waiting = D.waiting.map((w) => w.ev);
+  const rows = [...D.events].sort((a, b) => a.no - b.no).map((e) => `<tr><td class="n">${waiting.includes(e.name) ? `<span class="marg">Returned to you</span>` : ""}<span class="no">${pad(e.no)}</span></td><td class="dt tab">${e.date ? `${e.wd}, ${e.date}, ${e.year}` : "No date yet"}</td>
+    <td class="act">${esc(e.name)}<span>${esc(e.venue || "No venue yet")}${e.rel ? " · " + e.rel : ""}</span></td>
+    ${DOCS.map((d) => `<td class="c">${e.docs[d] ? `<span class="st ${e.docs[d]}">${mk(e.docs[d])}<span class="lbl">${d}&nbsp;</span>${WORD[e.docs[d]]}</span>` : ""}</td>`).join("")}</tr>`).join("");
+  const body = D.events.length ? `<table class="reg"><thead><tr><th>No.</th><th>Date</th><th>Activity</th>${DOCS.map((d) => `<th>${d}</th>`).join("")}</tr></thead><tbody>${rows}</tbody></table>`
+    : `<div class="empty-line"><b>The register is empty.</b>Enter the chapter's first activity. It becomes No. 001, and its budget request, liquidation report, minutes and certificates are kept under it.</div>`;
+  return `${band()}<section class="book"><div class="hrow"><div><h1>Register of activities</h1><div class="sub">AUF-ACM Student Chapter · School year 2026–2027 · in order of entry</div></div><button class="key" type="button">Enter an event</button></div>${body}</section>${index("events", D.waiting.length)}${ptabs("events")}`;
+}
+function inbox(D) {
+  const r = (x, i, act) => `<div class="dkr"><span class="no">D-${pad(41 - i)}</span><div class="act">${esc(x.ev)}<span>${esc(x.kind)} · ${esc(x.note)}</span></div>${st(x.st)}<span class="amt tab">${x.amt || ""}</span>${act ? `<button class="open" type="button">${act}</button>` : "<span></span>"}</div>`;
+  const sec = (t, list, act, o) => list.length ? `<h2>${t}<span>${list.length}</span></h2>${list.map((x, i) => r(x, i + o, act)).join("")}` : "";
+  const any = D.waiting.length + D.sent.length + D.filed.length;
+  const body = any ? `<div class="dk">${D.waiting.length ? "" : `<div class="empty-line"><b>Nothing is waiting for your action.</b>What you sent is below, with the office that has it.</div>`}${sec("For your action", D.waiting, "Open", 0)}${sec("Out for signature", D.sent, "Open", 1)}${sec("Filed this month", D.filed, "Open", 3)}</div>`
+    : `<div class="empty-line"><b>The docket is clear.</b>When you send a budget request or liquidation report, it is entered here with the office that has it.</div>`;
+  return `${band()}<section class="book"><h1>Docket</h1><div class="sub">Documents in motion, newest first</div>${body}</section>${index("inbox", D.waiting.length)}${ptabs("inbox")}`;
+}
+function letter(D, pencil, sealed) {
+  const lines = D.lines.length ? D.lines.map(([c, d, a]) => `<tr><td>${d}</td><td class="a">${a}</td></tr>`).join("") + (pencil ? `<tr class="pencil"><td>Ice, 4 bags · needs a price</td><td class="a">—</td></tr>` : "") + `<tr class="tot"><td>Total</td><td class="a">${D.total}</td></tr>` : "";
+  return `<article class="paper"><div class="lh"><span>AUF-ACM Student Chapter</span><span>College of Computer Studies</span></div><p>December 14, 2026</p><p>To the Dean, College of Computer Studies<br>Through the Adviser, AUF-ACM Student Chapter</p>
+    <p>The chapter requests ${D.lines.length ? D.total : "the amount below"} for the General Assembly on January 16, 2027 at the CCS Lecture Hall, to be taken from org funds.</p><table>${lines}</table>${D.lines.length ? "" : `<div class="write">Write a line, e.g. “60 packed lunch at 85”</div>`}
+    <div class="sig"><div>Prepared by<span>Treasurer</span></div><div>Noted by<span>AUF-ACM Chair</span></div><div>Recommending approval<span>Adviser</span></div></div>
+    ${sealed ? `<div class="seal" aria-hidden="true"><svg viewBox="0 0 100 100"><defs><path id="ring" d="M50 50m-38 0a38 38 0 1 1 76 0a38 38 0 1 1-76 0"/></defs><text><textPath href="#ring">AUF-ACM STUDENT CHAPTER · APPROVED ·</textPath></text></svg><b>DEC 20<br>2026</b></div>` : ""}</article>`;
+}
+function document_(D, done) {
+  const R = done ? [["Treasurer", "Dec 15", "Dec 15"], ["AUF-ACM Chair", "Dec 15", "Dec 16"], ["Adviser", "Dec 16", "Dec 18"], ["CSC", "Dec 18", "Dec 20"]] : [["Treasurer", "", ""], ["AUF-ACM Chair", "", ""], ["Adviser", "", ""], ["CSC", "", ""]];
+  const slip = `<aside class="slip"><h2>Routing slip</h2><span class="no">${done ? "Entry 018 · Filed as BR-2026-031" : "Entry 018 · Budget request"}</span>
+    <div class="slim">${done ? st("done") : st("prog")}<span>${done ? "Sealed Dec 20" : "Drafting; the AUF-ACM Chair signs first"}</span></div>
+    <table><tr><th>Office</th><th>Received</th><th>Signed</th></tr>${R.map(([o, a, b], i) => `<tr class="${i === 3 ? "last" : ""}"><td>${o}</td><td class="box">${a ? `<b>${a}</b>` : "<i></i>"}</td><td class="box">${b ? `<b>${b}</b>` : "<i></i>"}</td></tr>`).join("")}</table>
+    ${done ? `<p class="filed">Next entry under 018: the liquidation report, due Jan 17.</p>` : ""}</aside>`;
+  const dock = done ? `<div class="tot tab">${D.total}<span>Sealed and filed. 5 lines, totals checked, signed by 3 offices.</span></div><div class="acts"><button class="ghost" type="button">Copy as image</button><button class="key" type="button">Download PDF</button></div>`
+    : `<div class="tot tab">${D.total}<span>${D.lines.length ? "₱1,550.00 left of ₱10,000.00 · 1 line needs a price" : "₱10,000.00 allotted"}</span></div><div class="acts"><button class="ghost" type="button">Preview</button><button class="key" type="button">Send to the AUF-ACM Chair</button></div>`;
+  return `${band()}<section class="book${done ? " pre" : ""}"><div class="sub" style="margin:0 0 2px"><span class="no">018</span> · Budget request</div><h1 style="margin-bottom:18px">General Assembly</h1><div class="dwrap">${letter(D, !done, done)}${slip}</div><div class="dock">${dock}</div></section>${index("events", 1)}`;
+}
+const draw = (screen, { empty }) => {
+  const D = empty ? EMPTY : BUSY;
+  const html = screen === "events" ? events(D) : screen === "inbox" ? inbox(D) : screen === "document" ? document_(D, false) : document_(BUSY, true);
+  return `<div class="d3">${html}</div>`;
+};
+// The finished moment: the CSC's date is written into the slip, the seal is pressed into the paper, the entry is filed.
+async function finish(scr, withSound) {
+  const b = scr.querySelector(".book"); if (!b) return;
+  b.classList.add("pre");
+  const cell = b.querySelector(".slip tr.last td.box:last-child b"), seal = b.querySelector(".seal"), paper = b.querySelector(".paper");
+  if (cell) await anim(cell, [{ opacity: 0, transform: "translateX(-4px)" }, { opacity: 1, transform: "none" }], { dur: T.fast });
+  b.classList.remove("pre");
+  const press = anim(seal, [{ opacity: 0, transform: "scale(1.12)" }, { opacity: 1, transform: "scale(.985)", offset: .7 }, { opacity: 1, transform: "scale(1)" }], { dur: T.stamp });
+  setTimeout(() => { if (withSound) play("approve"); anim(paper, [{ transform: "translateY(0)" }, { transform: "translateY(1.5px)" }, { transform: "translateY(0)" }], { dur: 160, ease: EASE.press }); }, T.stamp * 0.7);
+  await press;
+  anim(b.querySelector(".slip .no"), [{ opacity: 0 }, { opacity: 1 }], { dur: T.fast });
+  anim(b.querySelector(".dock .tot span"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { dur: T.fast });
+  anim(b.querySelector(".dock .key"), [{ opacity: 0, transform: "translateY(6px)" }, { opacity: 1, transform: "none" }], { dur: T.fast, delay: 60 });
+}
+const state = controls(document.getElementById("ctl"), { onChange: () => { paint(); runOnce(); } });
+const paint = frames(document.getElementById("frames"), [["events", "Events (the register)"], ["inbox", "Inbox (the docket)"], ["document", "A document with its routing slip (draft)"], ["finished", "The finished-document moment"]], draw, state);
+const row = document.getElementById("row-finished");
+row.querySelector(".row-h").insertAdjacentHTML("afterend", `<button class="replay" type="button" id="replay">Play the moment</button>`);
+document.getElementById("replay").addEventListener("click", () => row.querySelectorAll(".scr").forEach((s, i) => finish(s, i === 0)));
+const runOnce = () => row.querySelectorAll(".scr").forEach((s) => finish(s, false));
+new IntersectionObserver((es, o) => { if (es[0].isIntersecting) { runOnce(); o.disconnect(); } }, { threshold: .4 }).observe(row);
+
+document.getElementById("spec").innerHTML = `
+<h2>Concept</h2><p>The officer keeps the chapter's register. Events are numbered entries in a bound book, the Inbox is a docket, every document carries a routing slip like the paper ones offices use, and approval is a dry seal pressed into the page.</p>
+<h2>Type</h2><p>IBM Plex Serif 600 for titles and entries (the register's hand), Montserrat 500/600/700 for controls and metadata, IBM Plex Mono 500 for entry and docket numbers. Plex Mono is a new font: it needs your approval.</p>
+<h2>Palette (measured)</h2><table><tr><th>Token</th><th>Value</th><th>Contrast</th></tr>
+<tr><td><span class="sw" style="background:#FBFAF6"></span>page</td><td>#FBFAF6</td><td>ink 15.13:1 · ink-2 7.19:1 · pencil #56687D 5.48:1 (the old pencil #66788C failed here at 4.34:1)</td></tr>
+<tr><td><span class="sw" style="background:#13233A"></span>ink</td><td>#13233A</td><td>white on the key 15.80:1</td></tr>
+<tr><td><span class="sw" style="background:#1D4FA8"></span>seal blue</td><td>#1D4FA8</td><td>7.35:1 on the page</td></tr>
+<tr><td><span class="sw" style="background:#E6EDF4"></span>desk</td><td>#E6EDF4</td><td>ink 13.38:1</td></tr>
+<tr><td><span class="sw" style="background:#1C6B45"></span>leaf · <span class="sw" style="background:#8A4500"></span>sun</td><td>#1C6B45 · #8A4500</td><td>6.21:1 · 6.86:1, with words only</td></tr></table>
+<h2>Geometry</h2><p>Radius 4 for paper and index tabs, 10 for controls; nothing rounder. Double rules (3px double) mark headings and totals, as in a ledger. One shadow direction. No glass anywhere.</p>
+<h2>Marks</h2><p>The same five shapes (16-unit grid, 1.5 stroke): ${mk("todo")} ${mk("prog")} ${mk("wait")} ${mk("done")} ${mk("ret")}, plus the slip's dated boxes (empty pencil line → ink date) and the seal, which appears only on approved paper.</p>
+<h2>Motion tokens</h2><p>Same tokens as the other two. The seal is a press: 1.12 → 0.985 → 1 at 380 ms, with the paper giving 1.5 px. No particles, no ink bleed: a dry seal has none.</p>
+<h2>Sound</h2><p>The same family, with the press heavier and the paper settling after it.</p>
+<h2>What it refuses</h2><p>Cards, photos, glass, the full sky, colour bands, group headings that sort events by urgency (a register is kept in order of entry; what is yours is a note in the margin), and any decoration that isn't a real office object.</p>
+<h2>Principle → element → why it helps</h2><table><tr><th>Principle</th><th>Exact element</th><th>Why it helps the officer</th></tr>
+<tr><td>Role embodiment / craftsmanship cues (proven: Buell &amp; Norton)</td><td>The routing slip with each office's received and signed dates</td><td>It is the real paper trail, so they can answer "where is it?" exactly, the way an office would.</td></tr>
+<tr><td>Peak-end (proven)</td><td>The seal pressed into their own letter, then "Filed as BR-2026-031"</td><td>Being filed is the official end; the number is something they can cite.</td></tr>
+<tr><td>IKEA effect (proven)</td><td>The register fills with numbered entries over the year</td><td>Their year of work is a record they built, not a feed.</td></tr>
+<tr><td>Goal gradient (proven)</td><td>The slip's empty boxes fill with dates</td><td>Progress is literal: one more box to go.</td></tr>
+<tr><td>Hick's law (proven)</td><td>One dark key per screen; docket rows have one action</td><td>Few choices; the next step is obvious.</td></tr></table>
+<h2>Weakest part</h2><p>It invents numbering (entry 018, docket D-041, BR-2026-031) that the chapter doesn't use yet, so it needs a numbering rule from you or the college. The sky shrinks to a band, which goes against the sky you chose, and serif-led screens can feel old-fashioned to students. It also needs a new font.</p>`;
+</script>
+</body>
+</html>

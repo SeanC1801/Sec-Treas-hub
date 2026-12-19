@@ -7,6 +7,7 @@ import { ROLES, getSession, setSession, me, TEST_OFFICER } from "./session.js";
 import { minutesList, openMinutes, showMinutes, newMinutes, minutesReview, saveMinutes } from "./minutes.js";
 import { certList, openCerts, showCerts, newBatch, certsReview, saveCerts, TYPES as CERT_TYPES } from "./certs.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
+import { feel, setSound, setVolume, setMotion, sfx } from "./feel.js";
 import { eventList, eventById, addEvent, updateEvent, removeEvent, restoreEvent, sameEvent, mentions, lrDue, brDue } from "./events.js";
 
 const $ = (s) => document.querySelector(s);
@@ -195,7 +196,6 @@ $("#phoneTabs").addEventListener("click", (e) => {
 });
 $("#sideScrim").addEventListener("click", () => closeSide());
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && $("#side").classList.contains("open")) closeSide(); });
-document.addEventListener("keydown", (e) => { if (e.key === "Escape" && ui.viewMenu) { ui.viewMenu = false; renderHub(); $("#viewBtn")?.focus(); } });
 $("#side").addEventListener("click", (e) => {
   const c = (s) => e.target.closest(s);
   const t = c("[data-tab]"); if (t) { ui.tab = t.dataset.tab; ui.evPage = null; keep(); closeSide(false); renderHub(); $("#hub").scrollTop = 0; $("#hubMain h1")?.focus?.(); return; }
@@ -286,21 +286,8 @@ const lensRole = () => (signerRole() || me().role === "secretary" ? me().role : 
 
 /* ---- dates and due dates (Home was retired 2026-11-07; Events is the landing page) ---- */
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const addDays = (iso, n) => { const d = new Date(iso + "T00:00"); d.setDate(d.getDate() + n); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
-const evOf = (d) => eventById(d.ev || d.id);
-// the due date of a document, per D2: liquidation = day after the event, budget = set by the Treasurer
-function dueOf(d) {
-  if (d.kind === "br") return brDue(evOf(d));
-  if (d.kind === "lr") return lrDue(evOf(d));
-  return "";
-}
-const GROUPS = [["over", "Overdue"], ["today", "Today"], ["week", "This week"], ["later", "Later"], ["none", "No due date"]];
-function groupOf(due) {
-  if (!due) return "none";
-  const t = todayISO();
-  return due < t ? "over" : due === t ? "today" : due <= addDays(t, 7) ? "week" : "later";
-}
-const dueText = (due) => { if (!due) return ""; const g = groupOf(due); return g === "over" ? `was due ${dShort(due)}` : g === "today" ? "due today" : `due ${dShort(due)}`; };
+// a document's due date, stated plainly (Dec 20, 2026: no late warnings; the date is enough)
+const dueText = (due) => (!due ? "" : due === todayISO() ? "due today" : `due ${dShort(due)}`);
 
 const markSetup = (k) => { const n = me().name; ui.setup = { ...(ui.setup || {}), [n]: { ...((ui.setup || {})[n] || {}), [k]: true } }; keep(); };
 
@@ -355,12 +342,9 @@ const monthOf = (t) => new Intl.DateTimeFormat("en-US", { month: "long", year: "
 function filterBar() {
   const tag = (k, l, grp, cur) => `<button type="button" class="tagbtn" role="radio" aria-checked="${cur === k}" data-${grp}="${k}">${l}</button>`;
   const on = ui.filter !== "all" || ui.type !== "all", sum = [ui.filter !== "all" && FILTERS.find((f) => f[0] === ui.filter)[1], ui.type !== "all" && TYPES_F.find((f) => f[0] === ui.type)[1]].filter(Boolean).join(" · ");
-  const view = ui.evView === "list" ? "list" : "grid", VIEWS = [["list", "List", "i-list"], ["grid", "Grid", "i-grid"]];
-  const menu = ui.viewMenu ? `<div class="view-menu" id="viewMenu" role="menu" aria-label="View">${VIEWS.map(([k, l, i]) => `<button type="button" role="menuitemradio" aria-checked="${view === k}" data-evview="${k}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg>${l}</button>`).join("")}</div>` : "";
   const bar = `<div class="ev-tools">
       <div class="search ev-q"><svg class="i" aria-hidden="true"><use href="#i-search"/></svg><input id="libQ" type="search" autocomplete="off" placeholder="Search" aria-label="Search events and documents" value="${esc(ui.q)}"></div>
       <button class="tool-btn${on ? " on" : ""}" type="button" id="libF" aria-expanded="${!!ui.showF}" aria-controls="libCtl" aria-label="Filters${on ? ", on" : ""}" title="Filters"><svg class="i" aria-hidden="true"><use href="#i-sliders"/></svg>${on ? '<span class="dot" aria-hidden="true"></span>' : ""}</button>
-      <div class="view-pick"><button class="tool-btn" type="button" id="viewBtn" aria-haspopup="menu" aria-expanded="${!!ui.viewMenu}" aria-label="View: ${view === "grid" ? "Grid" : "List"}" title="View"><svg class="i" aria-hidden="true"><use href="#i-${view}"/></svg><svg class="i caret" aria-hidden="true"><use href="#i-chev"/></svg></button>${menu}</div>
       ${ui.evAdding ? "" : `<button class="key sm ev-addbtn" type="button" id="evAdd"><svg class="i"><use href="#i-plus"/></svg><span>New event</span></button>`}</div>`;
   const ctl = ui.showF || on ? `<div class="lib-ctl" id="libCtl">${ui.showF ? `
       <div class="tags" role="radiogroup" aria-label="Status">${FILTERS.map(([k, l]) => tag(k, l, "flt", ui.filter)).join("")}</div>
@@ -370,9 +354,7 @@ function filterBar() {
 }
 document.addEventListener("input", (e) => { if (e.target.id === "libQ") { ui.q = e.target.value; keep(); $("#evList").innerHTML = eventsBody(); } });
 document.addEventListener("click", (e) => {
-  if (e.target.closest("#libF")) { ui.showF = !ui.showF; ui.viewMenu = false; keep(); renderHub(); $("#libF")?.focus(); return; }
-  if (e.target.closest("#viewBtn")) { ui.viewMenu = !ui.viewMenu; renderHub(); (ui.viewMenu ? $("#viewMenu [aria-checked=true]") : $("#viewBtn"))?.focus(); return; }
-  if (ui.viewMenu && !e.target.closest("#viewMenu")) { ui.viewMenu = false; renderHub(); }
+  if (e.target.closest("#libF")) { ui.showF = !ui.showF; keep(); renderHub(); $("#libF")?.focus(); return; }
   if (e.target.closest("#libClear")) { ui.filter = "all"; ui.type = "all"; keep(); renderHub(); return; }
   const f = e.target.closest("[data-flt],[data-typ]");
   if (!f || !f.closest("#hub")) return;
@@ -467,17 +449,12 @@ function relDay(iso) {
 }
 // a meeting's date against the event's: "3 days before the event"
 const relTo = (d, ev) => { const n = daysFrom(ev, d); return n === 0 ? "On the event day" : `${Math.abs(n)} ${Math.abs(n) === 1 ? "day" : "days"} ${n < 0 ? "before" : "after"} the event`; };
-// the one thing this event needs from the person looking, if anything: a document waiting on them, or the owner's next due date
+// what this event has waiting on the person looking, if anything (it puts the event under "Waiting on you")
 function evNext(e, x) {
   const mine = eventKeys(e, x).map(doc).filter((d) => d && needsMe(d));
-  if (mine.length) { const d = mine[0], st = d.st(); return { urgent: true, text: `${d.type}: ${toConfirm(st) ? "confirm the changes" : statusLabel(d) === "Returned" ? "returned to you" : "waiting for you"}` }; }
-  if (signerRole() || lensRole() !== "treasurer") return null;
-  const t = todayISO(), soon = (due) => due <= addDays(t, 3);
-  const brDone = x.bp || (x.b && x.b.stage >= 1), brOk = x.bp || (x.b && x.b.stage === 4);
-  if (!brDone && brDue(e)) return { urgent: soon(brDue(e)), text: `Budget request ${dueText(brDue(e))}` };
-  if (!brDone && e.date && e.date < t) return { urgent: true, text: `Budget request never sent · the event was ${relDay(e.date)}` };
-  if (brOk && !(x.lr && x.lr.e.stage >= 1) && lrDue(e) && lrDue(e) <= addDays(t, 3)) return { urgent: true, text: `Liquidation report ${dueText(lrDue(e))}` };
-  return null;
+  if (!mine.length) return null;
+  const d = mine[0], st = d.st();
+  return { text: `${d.type}: ${toConfirm(st) ? "confirm the changes" : statusLabel(d) === "Returned" ? "returned to you" : "waiting for you"}` };
 }
 // the event's documents as labeled steps ("Budget ✓ · Liquidation ◐"), the owner's side first
 const STEP_K = { done: ["✓", "done"], wait: ["…", "waiting on a signature"], prog: ["◐", "in progress"], ret: ["!", "returned"], todo: ["○", "not started"] };
@@ -493,7 +470,25 @@ function evSteps(x) {
 function eventKeys(e, x) {
   return [x.b && "br:" + e.id, x.bp && "bp:" + x.bp.id, x.lr && "lr:" + x.lr.r.id, ...x.certs.map((c) => "ct:" + c.id), ...x.mins.map((m) => "mn:" + m.id)].filter(Boolean);
 }
-const band = (title, count) => `<div class="sheet-h month band"><h2>${esc(title)}</h2><span>${esc(count)}</span></div>`;
+// the ledger's document columns: the owner's own documents first
+const LCOLS = () => (lensRole() === "secretary" ? ["Certificates", "Minutes", "Budget", "Liquidation"] : ["Budget", "Liquidation", "Minutes", "Certificates"]);
+const MK_WORD = { todo: "Not started", prog: "In progress", wait: "Sent", done: "Approved", ret: "Returned" };
+const mkWord = (k, label = "") => `<span class="lst k-${k}"><span class="mk ${k}" aria-hidden="true"></span>${label ? `<span class="lbl">${esc(label)} </span>` : ""}${MK_WORD[k]}</span>`;
+function evCells(x) {
+  const k = eventKinds(x), worst = (list) => ["ret", "prog", "wait", "todo", "done"].find((w) => list.includes(w)) || "todo";
+  const certs = k.slice(2, 2 + x.certs.length), mins = k.slice(2 + x.certs.length), sec = lensRole() === "secretary";
+  const v = { Budget: k[0], Liquidation: k[1], Certificates: x.certs.length ? worst(certs) : sec ? "todo" : null, Minutes: x.mins.length ? worst(mins) : sec ? "todo" : null };
+  return LCOLS().map((c) => `<span class="lc">${v[c] ? mkWord(v[c], c) : ""}</span>`).join("");
+}
+const wdOf = (d) => new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(new Date(d + "T00:00"));
+const mdOf = (d) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(d + "T00:00"));
+function evRow(e, x, next) {
+  const dt = e.date ? `<span class="ldt tab"><span>${wdOf(e.date)}</span><b>${mdOf(e.date)}</b><span>${e.date.slice(0, 4)}</span></span>` : `<span class="ldt nd">No date</span>`;
+  return `<li class="lrow"><button class="lgo" type="button" data-evpage="${e.id}">${dt}
+    <span class="lnm"><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.venue || "No venue yet", e.date ? relDay(e.date) : ""].filter(Boolean).join(" · "))}</span>${next && !/returned to you$/.test(next.text) ? `<span class="lnext">${esc(next.text)}</span>` : ""}</span>
+    ${evCells(x)}</button>${evXBtn(e, "on-row")}</li>`;
+}
+const lgrp = (title, n) => `<h2 class="lgrp">${esc(title)}<span>${n}</span></h2>`;
 function eventsBody() {
   const all = docs(), byKey = new Map(all.map((d) => [d.key, d])), used = new Set(), on = filtersOn(), q = ui.q.trim().toLowerCase();
   const shown = [];
@@ -504,28 +499,21 @@ function eventsBody() {
     const ok = !on || ds.some(libMatch) || (nameHit && ui.filter === "all" && ui.type === "all");
     if (ok) shown.push({ e, x });
   }
-  // grouped by what needs you, not by month: Needs you, Coming up (soonest first), Past (newest first), Not scheduled yet
+  // grouped plainly: Waiting on you (only when something is), Coming up (soonest first), Past (newest first), Not scheduled yet
   const t = todayISO();
-  shown.forEach((it) => { it.next = evNext(it.e, it.x); it.g = it.next && it.next.urgent ? "now" : !it.e.date ? "none" : it.e.date >= t ? "soon" : "past"; });
-  const G = [["now", "Needs you"], ["soon", "Coming up"], ["past", "Past"], ["none", "Not scheduled yet"]];
+  shown.forEach((it) => { it.next = evNext(it.e, it.x); it.g = it.next ? "now" : !it.e.date ? "none" : it.e.date >= t ? "soon" : "past"; });
+  const G = [["now", "Waiting on you"], ["soon", "Coming up"], ["past", "Past"], ["none", "Not scheduled yet"]];
   const order = { now: (a, b) => (a.e.date || "9").localeCompare(b.e.date || "9"), soon: (a, b) => a.e.date.localeCompare(b.e.date), past: (a, b) => b.e.date.localeCompare(a.e.date), none: (a, b) => a.e.name.localeCompare(b.e.name) };
   const groups = G.map(([g, title]) => ({ g, title, rows: shown.filter((it) => it.g === g).sort(order[g]) })).filter((x) => x.rows.length);
-  const grid = ui.evView !== "list";
-  const when = (e) => (e.date ? relDay(e.date) : "");
-  let html = groups.map(({ g, title, rows }) => grid
-    ? `<section class="ev-sec ${g}"><h2 class="ev-sec-h">${esc(title)}<span>${rows.length}</span></h2><ul class="ev-grid">${rows.map(({ e, x, next }) => evCard(e, x, next)).join("")}</ul></section>`
-    : `<section class="sheet ev-sec ${g}">${band(title, plural(rows.length, "event", "events"))}<ul class="rows">${rows.map(({ e, x, next }) => {
-    const open = ui.evOpen === e.id;
-    return `<li class="hrow single ev${open ? " open" : ""}"><button class="go ev-h" type="button" data-evtoggle="${e.id}" aria-expanded="${open}"><span><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.date ? dShort(e.date) : "", when(e), e.venue].filter(Boolean).join(" · ") || "No date or venue yet")}</span>${next ? `<span class="ev-next${next.urgent ? " urgent" : ""}">${esc(next.text)}</span>` : ""}<span class="ts">${evSteps(x)}</span></span><svg class="i chev" aria-hidden="true"><use href="#i-chev"/></svg></button>${evXBtn(e, "on-row")}${open ? eventDrop(e, x) : ""}</li>`;
-  }).join("")}</ul></section>`).join("");
-  // documents that belong to no event: newest first, under month labels
   const other = all.filter((d) => !used.has(d.key) && (!on || libMatch(d))).sort((a, b) => b.at - a.at);
-  if (other.length) {
-    let last = "", rows = "";
-    for (const d of other) { const m = monthOf(d.at); if (m !== last) { rows += `<li class="sub-month" aria-hidden="true">${esc(m)}</li>`; last = m; } rows += docRow(d); }
-    html += `<section class="sheet">${bandK("navy", "Other documents", plural(other.length, "document", "documents"))}<ul class="rows">${rows}</ul></section>`;
+  if (!groups.length && !other.length) {
+    return `<section class="sheet ledger"><p class="lnone">${on ? "<b>Nothing matches.</b>Try another status, or clear the search." : "<b>No events yet.</b>Add the chapter’s first activity. Its budget request, liquidation report, minutes and certificates are kept under it."}</p></section>`;
   }
-  return html || `<section class="sheet"><p class="empty">Nothing matches. Try another status or clear the search.</p></section>`;
+  let html = groups.length ? `<section class="sheet ledger"><div class="lhead" aria-hidden="true"><span>Date</span><span>Activity</span>${LCOLS().map((c) => `<span>${c}</span>`).join("")}<span></span></div>
+    ${groups.map(({ title, rows }) => `${lgrp(title, rows.length)}<ul class="lrows">${rows.map(({ e, x, next }) => evRow(e, x, next)).join("")}</ul>`).join("")}</section>` : "";
+  // documents that belong to no event: newest first
+  if (other.length) html += `<section class="sheet ledger other">${lgrp("Other documents", other.length)}<ul class="rows">${other.map(docRow).join("")}</ul></section>`;
+  return html;
 }
 /* ---- grid view: a card per event, with its photo (or chapter blue and its initials) ---- */
 // "ACM-AUF Hackathon 2026" → AH, "Code in the Dark" → CD (capitalised words first)
@@ -545,12 +533,6 @@ function evStub(e) {
   const d = new Date(e.date + "T00:00");
   return `<span class="ev-stub" aria-hidden="true"><span class="wd">${new Intl.DateTimeFormat("en-US", { weekday: "short" }).format(d)}</span><b>${d.getDate()}</b><span class="mo">${new Intl.DateTimeFormat("en-US", { month: "short" }).format(d)}</span></span>`;
 }
-function evCard(e, x, next = evNext(e, x)) {
-  const u = e.photo && PHOTOS.get(e.photo);
-  return `<li><button class="ev-card v2" type="button" data-evpage="${e.id}">${u ? `<span class="ev-strip" style="background-image:url('${u}')" aria-hidden="true"></span>` : ""}
-    <span class="ev-top">${evStub(e)}<span class="ev-ti"><span class="nm">${esc(e.name)}</span><span class="mt">${esc(e.venue || "No venue yet")}</span>${e.date ? `<span class="when">${esc(`${dShort(e.date)} · ${relDay(e.date)}`)}</span>` : ""}</span></span>
-    ${next ? `<span class="ev-next${next.urgent ? " urgent" : ""}">${esc(next.text)}</span>` : ""}${evSteps(x)}</button>${evXBtn(e, "on-card")}</li>`;
-}
 // the coloured rule under a card's photo: its documents' status bar, full width
 // an X that appears when an officer hovers an event (always faint on touch screens, which cannot hover)
 const evXBtn = (e, cls) => signerRole() ? "" : `<button class="ev-x ${cls}" type="button" data-evdel="${e.id}" aria-label="Delete ${esc(e.name)}" title="Delete event"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>`;
@@ -561,7 +543,7 @@ function renderEventPage(e) {
   const ctl = officer ? `<div class="ev-phctl"><button class="ghost sm" type="button" data-evphoto="${e.id}"><svg class="i"><use href="#i-camera"/></svg>${u ? "Change photo" : "Add photo"}</button>${u ? `<button class="ghost sm" type="button" data-evphotodel="${e.id}">Remove</button>` : ""}<input type="file" accept="image/*" id="evPhIn" data-ev="${e.id}" hidden></div>` : "";
   return `<div class="ev-back"><button class="textbtn" type="button" data-evback="1"><svg class="i back" aria-hidden="true"><use href="#i-chev"/></svg>All events</button></div>
     <section class="sheet ev-page">${u ? `<div class="ev-banner-wrap">${evPhoto(e, "ev-banner")}${ctl}</div>` : ""}
-      <div class="ev-pagehead v2">${evStub(e)}<div class="ev-ph-t"><h1 tabindex="-1">${esc(e.name)}</h1><p class="mt">${esc([e.date ? relDay(e.date) : "", e.venue || "No venue yet"].filter(Boolean).join(" · "))}</p>${(() => { const n = evNext(e, x); return n ? `<p class="ev-next${n.urgent ? " urgent" : ""}">${esc(n.text)}</p>` : ""; })()}${evSteps(x)}</div>${u ? "" : ctl}</div>
+      <div class="ev-pagehead v2">${evStub(e)}<div class="ev-ph-t"><h1 tabindex="-1">${esc(e.name)}</h1><p class="mt">${esc([e.date ? relDay(e.date) : "", e.venue || "No venue yet"].filter(Boolean).join(" · "))}</p>${(() => { const n = evNext(e, x); return n ? `<p class="ev-next">${esc(n.text)}</p>` : ""; })()}${evSteps(x)}</div>${u ? "" : ctl}</div>
       ${eventDrop(e, x)}</section>`;
 }
 function renderEvents() {
@@ -569,7 +551,7 @@ function renderEvents() {
   ui.evPage = null;
   const role = lensRole(), lens = (k, l) => `<button type="button" role="radio" data-lens="${k}" aria-checked="${role === k}"${role === k ? ' aria-current="page"' : ""}>${l}</button>`;
   const sw = signerRole() || me().role === "secretary" ? "" : `<div class="areas home-role" role="radiogroup" aria-label="Work as">${lens("treasurer", "Treasurer")}${lens("secretary", "Secretary")}</div>`;
-  const head = titleBlock("Events", "Every activity", `<div class="who-row"><p class="who">${signerRole() ? "Events that wait on you come first, under Needs you. Tap one to see its documents." : "Tap an event to open its documents, or start a draft for any of them."}</p>${sw}</div>`);
+  const head = titleBlock("Events", "Every activity", `<div class="who-row"><p class="who">${signerRole() ? "Events with a document waiting on you come first, under Waiting on you. Tap one to see its documents." : "Tap an event to open its documents, or start a draft for any of them."}</p>${sw}</div>`);
   const add = ui.evAdding
     ? `<section class="sheet sheet-pad ev-new"><h2>New event</h2><div class="fields"><div class="field"><label for="evNewN">Event</label><input class="line-in" id="evNewN" autocomplete="off" placeholder="e.g. Christmas Party"></div>
         <div class="two"><div class="field"><label for="evNewD">Date</label><input class="line-in" id="evNewD" type="date"></div><div class="field"><label for="evNewV">Venue <span class="opt">(optional)</span></label><input class="line-in" id="evNewV" autocomplete="off" placeholder="e.g. EYA-CLI Laboratory"></div></div></div>
@@ -581,7 +563,6 @@ function renderEvents() {
 document.addEventListener("click", (e) => {
   const c = (s) => e.target.closest(s); if (!e.target.closest("#hub")) return;
   const t = c("[data-evtoggle]"); if (t) { markSetup("events"); ui.evOpen = ui.evOpen === t.dataset.evtoggle ? null : t.dataset.evtoggle; ui.evEdit = null; keep(); renderHub(); document.querySelector(`[data-evtoggle="${t.dataset.evtoggle}"]`)?.focus(); return; }
-  const vb = c("[data-evview]"); if (vb) { ui.evView = vb.dataset.evview; ui.viewMenu = false; keep(); renderHub(); $("#viewBtn")?.focus(); return; }
   const pgb = c("[data-evpage]"); if (pgb) { markSetup("events"); ui.evPage = pgb.dataset.evpage; ui.evOpen = ui.evPage; ui.evEdit = null; keep(); renderHub(); $("#hub").scrollTop = 0; $("#hubMain h1")?.focus({ preventScroll: true }); return; }
   if (c("[data-evback]")) { const id = ui.evPage; ui.evPage = null; ui.evEdit = null; keep(); renderHub(); const card = document.querySelector(`[data-evpage="${id}"]`); card?.scrollIntoView({ block: "center" }); card?.focus({ preventScroll: true }); return; }
   const ph = c("[data-evphoto]"); if (ph) { $("#evPhIn")?.click(); return; }
@@ -594,7 +575,7 @@ document.addEventListener("click", (e) => {
   if (c("#evNewGo")) {
     const n = $("#evNewN").value.trim(); if (!n) { $("#evNewN").focus(); TR.toast("Give the event a name"); return; }
     const ev = addEvent({ name: n, date: $("#evNewD").value, venue: $("#evNewV").value });
-    ui.evAdding = false; ui.evOpen = ev.id; if (ui.evView !== "list") ui.evPage = ev.id; keep(); renderHub(); $("#hub").scrollTop = 0; TR.toast("Event added"); return;
+    ui.evAdding = false; ui.evOpen = ev.id; ui.evPage = ev.id; keep(); renderHub(); $("#hub").scrollTop = 0; TR.toast("Event added"); return;
   }
   const ed = c("[data-evedit]"); if (ed) { ui.evEdit = ed.dataset.evedit; renderHub(); $("#evN").focus(); return; }
   const dn = c("[data-evdone]"); if (dn) { ui.evEdit = null; renderHub(); return; }
@@ -732,10 +713,18 @@ function renderProfile() {
     <div id="offRows">${ORG.officers.map(offRow).join("")}</div>
     <div class="pf-foot"><button class="textbtn" type="button" id="offAdd">+ Add an officer</button><button class="textbtn danger" type="button" id="orgReset">Restore the chapter’s defaults</button></div>
     </section>`;
+  // sound and motion: off and "system" until the person chooses (src/feel.js)
+  const seg = (k, l) => `<button type="button" role="radio" data-motion="${k}" aria-checked="${feel.motion === k}">${l}</button>`;
+  const feelS = `<section class="sheet">${bandK("navy", "Sound and motion")}<div class="feel">
+    <div class="feel-row"><div><b id="fsL">Sound</b><p>Soft paper and stamp sounds at four moments only: a line inked, a document sent, a document approved, and an error. Each is under half a second and has something you can see with it, so nothing is missed with sound off. Nothing plays until you turn it on.</p></div>
+      <button class="ghost feel-sw" type="button" role="switch" id="fSound" aria-checked="${feel.sound}" aria-labelledby="fsL">${feel.sound ? "On" : "Off"}</button></div>
+    ${feel.sound ? `<div class="feel-row vol"><label for="fVol"><b>Volume</b></label><input type="range" id="fVol" min="0" max="1" step="0.05" value="${feel.volume}"><button class="ghost" type="button" id="fTest">Play a sample</button></div>` : ""}
+    <div class="feel-row"><div><b id="fmL">Motion</b><p>Reduced turns every movement into a short fade. System follows your device’s setting.</p></div>
+      <div class="areas" role="radiogroup" aria-labelledby="fmL">${seg("system", "System")}${seg("full", "Full")}${seg("reduced", "Reduced")}</div></div></div></section>`;
   markSetup("profile");
   const gk = signerRole() ? u.role : u.role === "secretary" ? "secretary" : "treasurer";
   const how = `<section class="sheet">${bandK("navy", "How the hub works")}<ol class="guide">${GUIDE[gk].map((g) => `<li>${esc(g)}</li>`).join("")}</ol><div style="height:var(--s4)"></div></section>`;
-  return head + you + sig + offs;
+  return head + you + feelS + sig + offs;
 }
 const offRow = (o, i) => `<div class="off-row" data-off="${i}">
   <div class="field"><label class="sr" for="of-n${i}">Name</label><input class="line-in" id="of-n${i}" data-of="0" autocomplete="off" value="${esc(o[0])}" placeholder="Full name"></div>
@@ -743,12 +732,16 @@ const offRow = (o, i) => `<div class="off-row" data-off="${i}">
   <div class="field sec"><label class="sr" for="of-s${i}">Section</label><input class="line-in" id="of-s${i}" data-of="2" autocomplete="off" value="${esc(o[2])}" placeholder="e.g. BSCS 3A"></div>
   <button class="icon-btn" type="button" data-offdel="${i}" aria-label="Remove ${esc(o[0] || "this officer")}"><svg class="i"><use href="#i-trash"/></svg></button></div>`;
 document.addEventListener("input", (e) => {
+  if (e.target.id === "fVol") { setVolume(e.target.value); return; }
   const s = e.target.closest("[data-sign]");
   if (s) { SIGN.find((x) => x[0] === s.dataset.sign)[3](s.value); saveOrg(); TR.saved(); const av = s.closest(".rcard")?.querySelector(".av"); if (av) av.textContent = initialsOf(s.value); return; }
   const o = e.target.closest("[data-of]");
   if (o) { const i = Number(o.closest("[data-off]").dataset.off); ORG.officers[i][Number(o.dataset.of)] = o.value; saveOrg(); }
 });
 document.addEventListener("click", (e) => {
+  if (e.target.closest("#fSound")) { setSound(!feel.sound); renderHub(); $("#fSound")?.focus(); return; }
+  if (e.target.closest("#fTest")) { sfx("approve"); return; }
+  const mo = e.target.closest("[data-motion]"); if (mo) { setMotion(mo.dataset.motion); renderHub(); $(`[data-motion="${mo.dataset.motion}"]`)?.focus(); return; }
   if (e.target.closest("#signOut")) { setSession(null); TR.toast("Signed out"); setView("signin"); return; }
   if (e.target.closest("#offAdd")) { ORG.officers.push(["", "", ""]); saveOrg(); renderHub(); $(`#of-n${ORG.officers.length - 1}`)?.focus(); return; }
   const d = e.target.closest("[data-offdel]");
@@ -869,6 +862,8 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#apFwd")) {
     const to = isSec(d) ? 4 : d.st().stage + 1; moveDoc(d, to);
     TR.toast(isSec(d) ? "Approved" : to === 4 ? "Recorded. It’s approved" : to === 3 ? "Noted. It goes to the CSC Treasurer" : "Signed. It goes to the Adviser");
+    // the Treasurer records the last approval: open the paper, where the APPROVED stamp lands (the finished moment)
+    if (to === 4 && !isSec(d)) { closePath(); if (device.dataset.view !== "flow") { d.open(); if (d.kind === "br") TR.go("done", { force: true, instant: true, noFocus: true }); } return; }
     renderPath(); if (device.dataset.view === "hub") renderHub(); return;
   }
   if (e.target.closest("#apRet")) { apReturning = true; renderPath(); $("#apNote").focus(); return; }

@@ -1,0 +1,70 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Three directions · Stage 1 · SecTreas Hub</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font:500 15px/1.55 "Montserrat",system-ui,sans-serif;color:#0B2A4A;background:#EEF3F8}
+main{max-width:1040px;margin:0 auto;padding:40px 40px 80px}
+h1{font-size:34px;line-height:1.15;letter-spacing:-.02em;margin:0 0 8px}
+h2{font-size:21px;margin:40px 0 10px}
+p{margin:0 0 12px;max-width:820px} .muted{color:#36506A}
+a{color:#0F5BB5;font-weight:600}
+table{border-collapse:collapse;width:100%;font-size:14px;background:#fff;border-radius:4px}
+th,td{text-align:left;vertical-align:top;padding:10px 12px;border-bottom:1px solid #D6E6F5}
+th{font-weight:700;border-bottom:3px double #B9D3EC}
+ol,ul{padding-left:20px;max-width:860px} li{margin:4px 0}
+.dirs{display:grid;gap:0;background:#fff;border-radius:4px;box-shadow:1px 2px 2px rgba(16,62,120,.06),8px 16px 32px -14px rgba(16,62,120,.3)}
+.dir{display:grid;grid-template-columns:200px 1fr;gap:20px;padding:20px 24px;border-bottom:1px solid #D6E6F5}
+.dir:last-child{border-bottom:0}
+.dir h3{margin:0;font-size:17px} .dir p{margin:4px 0 0}
+.rec{background:#fff;border-radius:4px;padding:20px 24px;border:1.5px solid #0B2A4A}
+</style>
+</head>
+<body>
+<main>
+<p class="muted">Stage 1 · Phase 2 · December 20, 2026</p>
+<h1>Three directions for Events, Inbox, a document and the finished moment</h1>
+<p>Each page shows the four screens at desktop and phone, busy and empty, with the finished-document moment running as a real animation. Sound sits behind a button and is off until you turn it on. Tap a frame to see it at full size.</p>
+
+<div class="dirs">
+  <div class="dir"><h3><a href="./d1-brief-kept.html">1 · The brief, kept</a></h3><p>The locked brief, followed to the letter: paper on the sky, glass only on the dock and tab bar, Events as one ledger with a column per document, the Inbox as one sheet, and the stamp landing on the approved letter.</p></div>
+  <div class="dir"><h3><a href="./d2-paper-trail.html">2 · The paper trail</a></h3><p>One drawn line ties the term together. Events hang on it: ink behind today, pencil ahead. The same line runs through the people who sign a document. Four flat colours, with apricot meaning "your move". No photograph, no glass.</p></div>
+  <div class="dir"><h3><a href="./d3-register.html">3 · The register</a></h3><p>The officer keeps the chapter's register: numbered entries, a docket for the Inbox, a routing slip on every document, and a dry seal pressed into the approved paper. The sky shrinks to a window band.</p></div>
+</div>
+
+<h2>My recommendation: Direction 1, The brief, kept</h2>
+<div class="rec">
+<p>Direction 1 fixes every drift the research found, and it is the one direction that breaks none of your recorded choices: it keeps the sky you picked, the confirmed pencil-ink-stamp concept, and no new colours or fonts. Its finished moment (your own letter, stamped, then "Download PDF") is the strongest proof of pride with the least risk to speed. Its risk is that it's the least surprising, so its quality depends on execution.</p>
+<p>If you want more character, take one piece from Direction 2: the route above the document (ink up to where it is, pencil ahead). It works inside Direction 1 without adding a colour. Direction 3's routing slip is the best role-embodiment idea of the three, but it depends on a numbering rule the chapter doesn't have yet.</p>
+</div>
+
+<h2>What the research found (Phase 1)</h2>
+<table>
+<tr><th>Track</th><th>Finding</th></tr>
+<tr><td>A · Screens</td><td>A re-runnable check (Brave in headless mode, no new dependency) found 80 defects on the current app across 375, 1280 and 1440 px. The worst: white text on the light-blue Inbox headers at <b>1.74:1</b>; "Nothing here right now." at 4.38:1; two chips under the dock on the phone Budget Request; the event Delete X and the New event, Treasurer and Secretary buttons under 44 px; event dates cut off at 1440. No console errors.</td></tr>
+<tr><td>B · Slop audit</td><td>All of your notes are confirmed with code evidence. Strong: contrast on the Inbox headers (review.css:22-23); a glass-like translucent tint on Inbox content (review.css:13,19); three identical empty states (review.js:69); event cards as a card pile (hub.js:548). Medium: pills, the dark "In progress" band, four marks with no system, dead space, uneven card heights, shadows falling straight down, the dock meter repeating "left of allotted", radius 20. Not found: indigo, gradient buttons, a centred column, Memphis illustration.</td></tr>
+<tr><td>C · Alert trace</td><td>All the alert text is built in one function, <code>evNext</code> (hub.js:471-481). Nothing is stored for it; it is computed from the event date and the budget due date. But <code>evNext</code> also fills the "Needs you" group and the signers' "waiting for you" line, and <code>dueText</code> also writes "due Dec 3" on each document row. Without the alerts, a Treasurer's "Needs you" holds only documents waiting on them (returned, or changes to confirm), and is usually empty. Dead code found: <code>GROUPS</code>, <code>dueOf</code>, <code>.grp.over</code>, <code>.due.over</code>.</td></tr>
+<tr><td>D · References</td><td>Linear: 100–160 ms transitions, status as plain words. Mercury: 4 px radius dominates. Things 3: opening an item "turns into a piece of paper". iA Writer: a 590 px measure. Ramp: bills drawn as paper. mindmarket: cream, ink and one green accent, a ribbon path through every section, 300–400 ms motion, but a <b>56 px panel radius</b>, which your 18 px cap overrules. ponpon-mania: scene-based WebGL; the ambient particles were <b>not observed</b>. terminal-industries: a photo turns into a wireframe on scroll. Dropbox icons: exactly three sizes, one stroke. unleashingbest: all audio paused, volume starts at 0, but its sound toggle has <b>no accessible name</b> (we label ours).</td></tr>
+<tr><td>E · Awwwards</td><td>Five 2026 winners closest to a work tool (Butter, Cerebrium, Elva, Grail, Kivo) converge on ease-out <code>cubic-bezier(.22,1,.36,1)</code>, 150–200 ms for hovers and 300–550 ms for reveals. Refused from them: smooth-scroll libraries, full-screen canvases, loaders, loops.</td></tr>
+<tr><td>F · Psychology</td><td>Proven: goal gradient, IKEA effect, peak-end, aesthetic-usability, Hick's law, operational transparency (Buell &amp; Norton). Plausible: endowed progress, the Fogg model, Ovsiankina (people resume interrupted tasks). Folk wisdom, not used: Zeigarnik's memory effect (a 2025 meta-analysis found no general effect).</td></tr>
+<tr><td>G · Moments</td><td>Today the officer is absent when a document is approved and later sees only a word change; there is no finished moment. The key moments are: a line inked, a document sent, a document approved (the finished moment, mandatory), a signer approving, and an error.</td></tr>
+<tr><td>H · Marks</td><td>Status is drawn in 7 sizes (6 to 56 px). "Approved" is drawn four ways, and the paper's stamp says SUBMITTED while the list's stamp means approved. All three directions share one system: a 16-unit grid, a 1.5 stroke, sizes 12/16/24, and five shapes each with one meaning, always beside a word.</td></tr>
+</table>
+
+<h2>Shared across all three</h2>
+<ul>
+<li><b>Alerts removed:</b> no "never sent" or "was due" lines anywhere in the mockups.</li>
+<li><b>Motion:</b> instant 100 ms, fast 180 ms, slow 320 ms, stamp 380 ms; ease-out only. Only transform and opacity animate. A Motion setting (system, full, reduced) is on each page; reduced turns movement into a 150 ms fade.</li>
+<li><b>Sound:</b> off by default. Turning it on the first time shows one plain disclosure. It has a volume control (default 0.3), and the setting persists. The sounds are generated in the browser with Web Audio (original, nothing taken from other apps): a nib tick, a sheet into a tray, a stamp, a stamp with the paper settling, and two soft knocks for an error, each under half a second. Nothing plays while the tab is hidden or before you tap. Every sound has a visual twin.</li>
+<li><b>Copy:</b> plain English, specific and calm. No Taglish, no puns.</li>
+</ul>
+
+<h2>Optional skills (agentic-awesome-skills)</h2>
+<p>I did not install any. Skills are instructions that run with my permissions, and that repository is a third-party collection I could not vet. The checks they offer (a slop audit, motion and contrast checks) are covered by the audit above and by the check script.</p>
+</main>
+</body>
+</html>

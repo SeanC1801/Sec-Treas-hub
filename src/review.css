@@ -1,33 +1,6 @@
 /* the Adviser reads the one document they opened: no switching to the Treasurer's other lists */
 .device[data-role="adviser"] [data-area]{display:none}
-/* Inbox: what waits on you on the left, the rest on the right; one under the other on phones */
-.inbox-cols,.inbox-cols>div{display:grid;gap:var(--s3);align-content:start;min-width:0}
-@container app (min-width: 960px){ .inbox-cols{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;align-content:stretch} }
-.inbox .sheet-h.band span{white-space:nowrap}
-
-/* on a wide screen the two columns reach the bottom of the screen */
-@container app (min-width: 960px){
-  .hub-layout:has(.inbox-cols){display:flex;flex-direction:column;box-sizing:border-box;min-height:100%;padding-bottom:var(--s4)}
-  .hub-main:has(.inbox-cols){flex:1;grid-template-rows:auto 1fr}
-}
-.inbox-cols>div{display:flex;flex-direction:column;padding:var(--s3);border-radius:var(--r-glass);background:rgba(11,42,74,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
-/* both columns have the same gray background; only the documents themselves are white */
-.sheet.inbox{flex:1 0 auto;display:flex;flex-direction:column;background:transparent;box-shadow:none}
-.inbox .sheet-h.band{border-radius:20px} /* same corners as the document containers below */
-/* each document sits in its own gray container, with its white bubble inside */
-.inbox .rows{display:grid;gap:var(--s3);margin-top:var(--s3);border:0;background:transparent}
-.inbox .rows > .hrow{border:0;padding:var(--s2);border-radius:20px;background:linear-gradient(var(--sheet),var(--sheet)) content-box,rgba(11,42,74,.22);box-shadow:inset 0 0 0 1px rgba(255,255,255,.6)}
-.inbox .rows .go{border-radius:12px}
-.inbox .sheet-h.band{align-items:center;padding:var(--s4)}
-.inbox .sheet-h.band.todo{background:#87CEEB} /* sky blue */
-.inbox .sheet-h.band.todo h2{color:#fff}
-.inbox-end{flex:1;display:flex;align-items:center;justify-content:center;margin:var(--s3) var(--s2) 0;padding-top:var(--s2);border-top:1px solid var(--ink);text-align:center;font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
-.inbox .sheet-h.todo ~ .rows .go:not(:focus-visible){box-shadow:inset 4px 0 0 #87CEEB}.inbox .sheet-h.band span{padding:2px var(--s3);border-radius:999px;background:rgba(255,255,255,.65);color:var(--ink);font-weight:700}
-.inbox .hrow .go{padding-top:var(--s4);padding-bottom:var(--s4)}
-.inbox .hrow .nm{font-size:16px;line-height:22px}.inbox .stbtn{margin-right:var(--s3);padding:var(--s1) var(--s3);border:1px solid rgba(11,42,74,.16);border-radius:999px;background:#fff;text-align:center;text-decoration:none}
-.inbox-none{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--s2);min-height:120px;padding:var(--s4);text-align:center}
-.inbox-none svg.i{width:56px;height:56px;padding:14px;border-radius:50%;background:var(--entry);color:var(--action);box-sizing:border-box}
-.inbox-none .empty{padding:0}
+/* Inbox: one paper sheet (src/stage1.css) */
 .side-nav .nav-count{margin-left:auto;font-size:12px;line-height:16px;font-weight:700;color:var(--action);white-space:nowrap}
 
 /* the review screen */

@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "check:stage1": "node scripts/stage1-check.mjs"
   },
   "devDependencies": {
     "vite": "^6.4.5"

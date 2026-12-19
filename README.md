@@ -48,7 +48,14 @@ Still waiting:
 - **Search inside transcripts across meetings.** Comes with the backend's full-text search.
 - **Hosting note for Meeting mode.** Its speech engine ships as one 27 MB file (6.7 MB compressed). Vercel serves it as it is. Cloudflare Pages caps a file at 25 MiB, so it would need the engine loaded from a public CDN instead.
 
-**Look and feel**
+**Look and feel: Stage 2 of the redesign** (Stage 1, Dec 20, 2026: Events, the Inbox, the Budget Request and its finished moment, in Direction 1 "The brief, kept"; see `prototypes/directions/`)
+- **The remaining screens in Direction 1:** the event page, Budget Tracker, Profile, Templates and guides, the Liquidation Report, Minutes, Certificates and the review screen. Stage 2 starts only when Sean says so.
+- **The finished moment for the Secretary's documents.** Minutes and certificates approved by the Chair don't get the stamp landing yet.
+- **A "what was checked" line on approved paper** ("5 lines, totals checked, signed by 3 offices"). Shown in the mockup, not built.
+- **The approval path inking step by step** when a document moves. Today the path updates in place.
+- **The route above the document** from Direction 2 (ink up to where it is, pencil ahead). Works inside Direction 1 without a new colour.
+- **The routing slip** from Direction 3 (each office's received and signed dates). It needs a numbering rule from the chapter or the college.
+- **Repeats left by the audit:** the allotted budget shows in the rail and in its field; the sidebar's "1 waiting" repeats the Inbox group's count.
 - **One top bar for every document flow.** The Treasurer's flows (area tabs, a status badge) and the Secretary's (a close button, "Saved") still differ. Approved layouts, so it waits for a deliberate redesign.
 
 **Treasurer** (left out on Dec 10, 2026)

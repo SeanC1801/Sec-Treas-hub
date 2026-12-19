@@ -39,7 +39,10 @@ export function inbox(docs, role, isReturned) {
   const todo = (TODO[role] || []).map((g) => ({ ...g, items: all.filter(g.has) }));
   const mine = new Set(todo.flatMap((g) => g.items.map((x) => x.d.key)));
   const progress = all.filter((x) => !mine.has(x.d.key) && (WHERE[x.stage] || x.returned));
-  return { todo, progress, count: mine.size };
+  // approved this calendar month: the end of the trail stays in view for a while
+  const now = new Date(), month = (t) => { const d = new Date(t); return d.getFullYear() === now.getFullYear() && d.getMonth() === now.getMonth(); };
+  const done = all.filter((x) => x.stage === 4 && (x.st.log || []).some((l) => l.to === 4 && month(l.at)));
+  return { todo, progress, done, count: mine.size };
 }
 
 // the latest line of the history that matters for this row: why it came back, or when it was sent
@@ -54,23 +57,32 @@ function detail(x) {
   return sent ? `Sent ${when(sent.at)}` : "";
 }
 
+// one line per document: what it is, its latest news, and its status (a mark and a word; tap it for who signs)
+const MKK = (x) => (x.confirm || x.returned ? "ret" : x.stage === 4 ? "done" : x.stage >= 1 ? "wait" : "prog");
 function row(x, verb, open) {
   const { d } = x, more = detail(x);
-  const status = x.confirm ? "To be confirmed" : x.returned ? "Returned" : WHERE[x.stage];
+  const status = x.confirm ? "Changes to confirm" : x.returned ? "Returned" : x.stage === 4 ? "Approved" : WHERE[x.stage];
   if (verb && verb !== "Record" && ON_PAPER.includes(d.kind)) open = "open"; // a document that waits on you opens on the review screen
-  return `<li class="hrow"><button class="go" type="button" data-${open}="${d.key}"><span><span class="nm">${verb ? `${verb}: ` : ""}${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span></button>
-    <button class="stbtn ${x.returned ? "ret" : "s" + x.stage}" type="button" data-path="${d.key}" aria-label="${esc(status)}. See who signs">${esc(status)}</button></li>`;
+  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}"><span class="ibt"><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span>${verb ? `<span class="vb">${esc(verb)}</span>` : ""}</button>
+    <button class="ibst k-${MKK(x)}" type="button" data-path="${d.key}" aria-label="${esc(status)}. See who signs"><span class="mk ${MKK(x)}" aria-hidden="true"></span>${esc(status)}</button></li>`;
 }
-
-const section = (kind, title, rows, none) => `<section class="sheet inbox"><div class="sheet-h band ${kind}"><h2>${esc(title)}</h2><span>${rows.length === 1 ? "1 document" : `${rows.length} documents`}</span></div>
-  ${rows.length ? `<ul class="rows">${rows.join("")}</ul><p class="inbox-end">Nothing follows</p>` :`<div class="inbox-none"><svg class="i" aria-hidden="true"><use href="#${kind === "todo" ? "i-inbox" : "i-doc"}"/></svg><p class="empty">${esc(none)}</p></div>`}</section>`;
-
-export function inboxHTML({ todo, progress }, role) {
-  const mine = todo.map((g) => section("todo", g.title, g.items.map((x) => row(x, g.verb, g.open)), "Nothing here right now.")).join("");
-  // a signer looks at where a document is; only its owner (Treasurer or Secretary) opens it from this list
-  const open = role === "treasurer" || role === "secretary" ? "open" : "path";
-  const rest = section("navy", "In progress", progress.map((x) => row(x, "", open)), "No other documents have been sent.");
-  return `<div class="inbox-cols"><div>${mine}</div><div>${rest}</div></div>`;
+const grp = (title, items, f) => `<h2 class="lgrp">${esc(title)}<span>${items.length}</span></h2><ul class="ibrows">${items.map(f).join("")}</ul>`;
+const NONE = {
+  treasurer: "When you send a budget request or liquidation report, it is listed here with who has it now.",
+  secretary: "When you send minutes or certificates, they are listed here with who has them now.",
+  president: "Documents appear here when the Treasurer or the Secretary sends them to you.",
+  adviser: "Budget requests and liquidation reports appear here once the AUF-ACM Chair has signed them.",
+};
+// one paper sheet: what waits on you (only if anything does), then what is out, then what was approved this month
+export function inboxHTML({ todo, progress, done }, role) {
+  const signer = role === "president" || role === "adviser";
+  const open = signer ? "path" : "open"; // a signer looks at where a document is; only its owner opens it from this list
+  const mine = todo.filter((g) => g.items.length);
+  let html = mine.map((g) => grp(g.title, g.items, (x) => row(x, g.verb, g.open))).join("");
+  if (!mine.length) html = `<p class="lnone"><b>Nothing waits on you${progress.length || done.length ? "." : ", and nothing is out."}</b>${progress.length || done.length ? "Everything below is with someone else, or finished." : NONE[role]}</p>`;
+  if (progress.length) html += grp(signer ? "With others" : "Sent, with others", progress, (x) => row(x, "", open));
+  if (done.length) html += grp("Approved this month", done, (x) => row(x, "", open));
+  return `<section class="sheet inbox-sheet">${html}</section>`;
 }
 
 /* ---------------- the review screen: mark the paper, then approve or send back ----------------

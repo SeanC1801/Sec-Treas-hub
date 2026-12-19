@@ -128,3 +128,15 @@ How to check any entry yourself: `git show <commit> --stat`.
   - The AI summary was tried (Qwen2.5-0.5B-Instruct) and left out: it looped or wandered off topic.
 - A waveform icon for audio was added to the icon set.
 
+
+## December 20, 2026: Stage 1 redesign (research, three directions, Direction 1 built)
+
+- Research for Events, Inbox, one document and the finished-document moment: a screen check at 375, 1280 and 1440 px (80 defects on the current app, worst the Inbox headers at 1.74:1 contrast), a slop audit against the brief, a trace of the "never sent" and "was due" alerts (all built in `evNext`, nothing stored), references, Awwwards motion timings, psychology sources, key moments and a marks inventory.
+- Three static mockups in `prototypes/directions/` (start at `index.html`): 1 The brief, kept; 2 The paper trail; 3 The register. Each shows the four screens at phone and desktop, busy and empty, with the finished moment animated and an optional sound behind a gate (off by default, generated in the browser).
+- Sean chose Direction 1. Built for Stage 1 on the same day:
+  - **Events:** one ledger sheet (Date, Activity, then Budget, Liquidation, Minutes and Certificates as columns, each a mark and a word), grouped Waiting on you (only when something is), Coming up, Past and Not scheduled yet. Search and filters head the sheet. The alert lines and the photo cards are gone.
+  - **Inbox:** one sheet. What waits on you, then "Sent, with others", then "Approved this month"; empty groups are not drawn, and an empty Inbox is one sentence.
+  - **Budget Request:** the dock's meter is gone (its words stay); the total no longer counts up; the approval track and the rail's finished steps use the marks instead of green dots; the phone step tabs fit at 375 px; every target is 44 px; the step numbers pass 4.5:1.
+  - **The finished moment:** the APPROVED stamp lands once on the owner's own letter the first time they see it approved (right after recording the CSC's approval, or on the next open). The dock then says what to do next.
+  - **Profile → Sound and motion:** sound off by default with a volume, and motion System / Full / Reduced.
+  - **Checks:** `npm run check:stage1` (scripts/stage1-check.mjs) screenshots every Stage 1 screen at 375, 1280 and 1440 px and checks targets, contrast, overflow, covered buttons, the removed alerts, motion and sound. All pass.

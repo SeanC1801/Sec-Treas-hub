@@ -314,10 +314,7 @@ body.solid .topbar.glass{background:var(--solid)}
 .desk-only{display:none}
 @container app (min-width: 960px){ .ghost.desk-only{display:inline-flex} span.desk-only{display:inline} }
 
-@media (prefers-reduced-motion:reduce){
-  *,*::before,*::after{animation-duration:.001ms !important;transition-duration:.001ms !important}
-  .paper.stamped .stamp{opacity:.88}
-}
+/* reduced motion: see html.rm in stage1.css (movement becomes a short fade; set in Profile or by the device) */
 
 /* =============================================================
    v3 · Treasurer area switch + Liquidation report
