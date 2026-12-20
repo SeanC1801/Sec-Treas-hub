@@ -1,5 +1,6 @@
 import { me } from "./session.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
+import { sfx, anim, T, reduced as feelReduced } from "./feel.js";
 
 /* ================= data ================= */
 /* v6: a budget request is a list of category lines (category · notes · amount), as the CSC template prints it */
@@ -64,7 +65,7 @@ const amt=i=>Number(i.amt)||0;
 const priced=i=>Number(i.amt)>0;
 const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const total=()=>S.items.reduce((a,b)=>a+amt(b),0);
-const reduced=()=>matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced=()=>feelReduced();
 const wide=()=>$("#device").clientWidth>=960;
 const touch=()=>matchMedia("(pointer: coarse)").matches;
 const dLong=d=>d?new Intl.DateTimeFormat("en-PH",{weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
@@ -195,7 +196,7 @@ function renderDock(){
       d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">Actual expense</div><div class="v" id="totV">${peso(L.shown)}</div><div class="s ${r.c}">${r.t}</div></div><button class="key" type="button" data-to="proof">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
       countTo(lActual());}
     else{const r=remainLine();
-      d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">${S.d.cohost.on?ORG.short+" share":"Total"}</div><div class="v" id="totV">${peso(S.shown)}</div><div class="s ${r.c}">${r.t}</div>${(()=>{const A=Number(S.d.allot);if(!A)return"";const p=total()/A;return `<div class="meter${p>1?" over":p>=.9?" near":""}" role="img" aria-label="${Math.round(p*100)}% of the allotted budget"><span style="width:${Math.min(100,p*100).toFixed(1)}%"></span></div>`;})()}</div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;
+      d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">${S.d.cohost.on?ORG.short+" share":"Total"}</div><div class="v" id="totV">${peso(S.shown)}</div><div class="s ${r.c}">${r.t}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;
       countTo(total());}}
   else if(st==="proof"){const P=proofState();
     d.innerHTML=`<div class="tot"><div class="l">${P.need?"Proof":"Next"}</div><div class="s ${P.need?"over":""}" style="font-size:13px">${P.need?`${P.need} ${P.need===1?"ID photo":"ID photos"} missing`:"Preview & print"}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;}
@@ -208,16 +209,16 @@ function renderDock(){
   else if(stg<4){
     d.innerHTML=`<div class="msg"><b>${STAGE[stg].t}</b><span class="desk-only">${STAGE[stg].s}</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
   else{
-    d.innerHTML=`<div class="msg"><b>Approved by the CSC</b><span class="desk-only">${AREA==="liq"?"The liquidation is accepted.":"You can start buying."}</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
+    d.innerHTML=`<div class="msg"><b>${AREA==="liq"?"Liquidation accepted":"You can start buying"}</b><span class="desk-only">Print it or download it for your records.</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
   sizeLens();
 }
 function remainL(){const A=lAllot(),T=lActual(),n=lPending();
   if(!L.req)return{t:"No request picked",c:""};
   if(n)return{t:`${n} ${n===1?"receipt needs":"receipts need"} a price`,c:"over"};
   const df=A-T,w=df>=0?"excess":"deficit",v=peso(Math.abs(df));
-  return wide()?{t:`${v} ${w} · of ${peso(A)} allotted`,c:df>=0?"left":"over"}:{t:`${v} ${w}`,c:df>=0?"left":"over"};}
-let raf;function countTo(v){const el=$("#totV");if(!el)return;cancelAnimationFrame(raf);const from=D().shown;if(reduced()||from===v){D().shown=v;el.textContent=peso(v);return;}
-  const t0=performance.now();const f=t=>{const k=Math.min(1,(t-t0)/240),e=1-Math.pow(1-k,3);el.textContent=peso(from+(v-from)*e);if(k<1)raf=requestAnimationFrame(f);else{D().shown=v;el.textContent=peso(v);}};raf=requestAnimationFrame(f);}
+  return {t:`${v} ${w}`,c:df>=0?"left":"over"};} /* the rail shows the allotted amount; the dock doesn't repeat it */
+/* the total is set at once: counting it up changed the text inside a live region, so screen readers heard numbers mid-count (Dec 20) */
+function countTo(v){const el=$("#totV");if(!el)return;D().shown=v;el.textContent=peso(v);}
 
 /* ================= the documents: CSC template (letter + tables, Long 8.5 × 13 in) ================= */
 const ORD=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
@@ -343,7 +344,10 @@ function go(step,o={}){queueMicrotask(persist);
     const need=liq?L.items.filter(i=>!lp(i)):S.items.filter(i=>!priced(i));
     $("#needBanner").hidden=!need.length||step==="done";
     $("#needText").textContent=liq?(need.length===1?"1 receipt needs a price":`${need.length} receipts need a price`):(need.length===1?"1 budget line needs an amount":`${need.length} budget lines need an amount`);
-    $("#paperBox").classList.toggle("stamped",step==="done");
+    const ok=step==="done"&&Dd.stage===4,apAt=ok&&((Dd.log||[]).filter(l=>l.to===4).pop()||{}).at;
+    if(ok)setStamp(new Date(apAt||Date.now()));
+    $("#paperBox").classList.toggle("stamped",ok);
+    if(ok)dispatchEvent(new CustomEvent("doc:approved-shown",{detail:{key:(liq?"lr:"+(L.req&&L.req.id):"br:"+S.ev),at:apAt||0}}));
     $("#paperBtn").setAttribute("aria-label",liq?"Open the report full size":"Open the document full size");
     $("#hintZoom").classList.toggle("phone-only",!liq);$("#hintT").textContent=(touch()?"Tap":"Click")+" the paper to read it full size";}
   if(secs.includes("details")){renderFunds();fit($("#fPurpose"));}
@@ -357,7 +361,7 @@ function go(step,o={}){queueMicrotask(persist);
 }
 
 /* ================= budget lines: add / edit / remove ================= */
-function addItem(p){const it={id:++S.uid,cat:p.cat,note:p.note,amt:p.amt};S.items.push(it);saved();renderLedger(it.id);renderDock();renderMeta();
+function addItem(p){const it={id:++S.uid,cat:p.cat,note:p.note,amt:p.amt};S.items.push(it);saved();renderLedger(it.id);sfx("ink");renderDock();renderMeta();
   const el=$(`.item[data-id="${it.id}"]`);el&&el.scrollIntoView({block:"nearest",behavior:reduced()?"auto":"smooth"});return it;}
 $("#entry").addEventListener("submit",e=>{e.preventDefault();const p=parseLine($("#qa").value);if(!p){$("#qa").focus();return;}
   const sel=$("#qaCat");if(sel)p.cat=sel.value;addItem(p);$("#qa").value="";renderReads();$("#qa").focus();
@@ -470,10 +474,12 @@ function submit(){const liq=AREA==="liq";if(liq&&!L.req){go("review");return;}
   if(liq&&!L.items.length){toast("Add at least one receipt first");go("items");return;}
   if(liq&&L.req.provisional){toast("You can send this once its budget request is approved. Your draft is saved");return;}
   const need=liq?L.items.filter(i=>!lp(i)):S.items.filter(i=>!priced(i));
-  if(need.length){$("#needBanner").hidden=false;toast(liq?"Add the missing price first":"Add the missing amount first");$("#needFix").focus();return;}
+  if(need.length){$("#needBanner").hidden=false;anim($("#needBanner"),[{opacity:0,transform:"translateY(-6px)"},{opacity:1,transform:"none"}],{dur:T.fast});sfx("error");toast(liq?"Add the missing price first":"Add the missing amount first");$("#needFix").focus();return;}
   const now=new Date();D().submitted=now;D().stage=1;D().review=D().marks=null;logStage(D(),1);
-  setStamp(now);
-  go("done",{noFocus:true});setTimeout(()=>$("#homeBtn")&&$("#homeBtn").focus(),60);}
+  go("done",{noFocus:true});sfx("send");
+  anim($("#paperBox"),[{transform:"translateY(0)"},{transform:"translateY(-6px)",offset:.45},{transform:"translateY(0)"}],{dur:T.slow});
+  anim($("#statusBar"),[{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{dur:T.fast,delay:120});
+  setTimeout(()=>$("#homeBtn")&&$("#homeBtn").focus(),60);}
 $("#needFix").addEventListener("click",()=>{
   if(AREA==="liq"){go("edit");const it=L.items.find(i=>!lp(i));if(it)setTimeout(()=>toggleL(it.id),240);return;}
   go("edit");const it=S.items.find(i=>!priced(i));if(it)setTimeout(()=>toggle(it.id),240);});

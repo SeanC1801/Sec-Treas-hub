@@ -1,0 +1,155 @@
+/* =============================================================
+   Stage 1, Direction 1 "The brief, kept" (Dec 20, 2026)
+   Events as one ledger, the Inbox as one sheet, one marks system,
+   motion tokens, the finished moment, and Profile's sound and motion.
+   Every value traces to DESIGN_BRIEF.md v3; loaded after polish.css.
+   ============================================================= */
+:root{
+  /* motion tokens: instant (press, toggles), fast (rows, words), slow (a document moving), stamp (the one press) */
+  --t-instant:100ms; --t-fast:180ms; --t-slow:320ms; --t-stamp:380ms;
+  --ease-out:cubic-bezier(.22,1,.36,1); /* ease-out only; the curve the 2026 Awwwards work-tool winners share */
+  --out:var(--ease-out);
+}
+
+/* ---------- motion: only transform and opacity animate ---------- */
+.key{transition:transform var(--t-instant) var(--ease-out)}
+.ghost,.tagbtn{transition:transform var(--t-instant) var(--ease-out)}
+.areas button,.line-in,.rowbtn{transition:none}
+.tabs,.editor{transition:none} /* these grew by animating their height; now they open at once */
+.editor > *{animation:none}
+.open .editor > *{animation:rise var(--t-fast) var(--ease-out)}
+.hub-layout{transition:none}
+.ev-x{transition:opacity var(--t-fast) var(--ease-out)}
+.step.enter{animation:rise var(--t-fast) var(--ease-out)}
+@keyframes rise{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+/* a new line goes from pencil to ink: it settles in, it doesn't change colour over time */
+.item.inked .nm,.item.inked .c-amt,.item.inked .c-qty,.item.inked .c-unit,.item.inked .c-cost{animation:inkIn var(--t-slow) var(--ease-out)}
+@keyframes inkIn{from{opacity:.4;transform:translateY(3px)}to{opacity:1;transform:none}}
+/* the stamp is static; its landing is played once, by src/moments.js */
+.paper.stamped .stamp{opacity:.88;animation:none}
+.toast{transition:opacity var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out),visibility 0s var(--t-fast)}
+.toast.show{transition:opacity var(--t-fast) var(--ease-out),transform var(--t-fast) var(--ease-out)}
+
+/* reduced motion (Profile, or the device): movement becomes a short fade; state changes stay visible */
+html.rm *,html.rm *::before,html.rm *::after{transition-property:opacity,visibility!important;transition-duration:150ms!important;scroll-behavior:auto!important}
+html.rm .step.enter,html.rm .open .editor > *,html.rm .item.inked .nm,html.rm .item.inked .c-amt,html.rm .item.inked .c-qty,html.rm .item.inked .c-unit,html.rm .item.inked .c-cost{animation:fadeOnly 150ms var(--ease-out)}
+html.rm .side,html.rm .side.open,html.rm .dock-wrap,html.rm .apsheet,html.rm .pop,html.rm .toast,html.rm .toast.show{transform:none!important}
+html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!important}
+@keyframes fadeOnly{from{opacity:0}to{opacity:1}}
+
+/* ---------- one marks system: 16-unit grid, 1.5 stroke, sizes 12 / 16 / 24, always beside a word ---------- */
+:root{--mk-ret:url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 16 16%22 fill=%22none%22 stroke=%22%23000%22 stroke-width=%221.5%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22%3E%3Ccircle cx=%228%22 cy=%228%22 r=%225.6%22/%3E%3Cpath d=%22M10.6 6.4H7.2a1.9 1.9 0 0 0 0 3.8h3M8.6 8.6l1.7 1.6-1.7 1.6%22/%3E%3C/svg%3E")}
+.mk{width:16px;height:16px;vertical-align:-3px}
+.mk.sm{width:12px;height:12px;vertical-align:-1px}
+.stbtn:is(.s0,.s1,.s2,.s3,.s4,.ret):not(.start)::before{width:16px;height:16px}
+/* the document's status badge: the mark, not a coloured square */
+.badge::before{width:14px;height:14px;border-radius:0;-webkit-mask:var(--mk) center/contain no-repeat;mask:var(--mk) center/contain no-repeat;--mk:var(--mk-prog)}
+.badge:is([data-stage="1"],[data-stage="2"],[data-stage="3"])::before{--mk:var(--mk-wait)}
+.badge[data-stage="4"]::before{--mk:var(--mk-done);transform:rotate(-8deg)}
+.lst{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;white-space:nowrap}
+.lst.k-todo{color:var(--pencil);font-weight:500}.lst.k-prog{color:var(--ink)}.lst.k-wait{color:var(--stamp)}.lst.k-done{color:var(--leaf)}.lst.k-ret{color:var(--sun)}
+
+/* ---------- Events: one ledger sheet ---------- */
+.evl{padding:0 var(--s5) var(--s3)}
+.evl + .evl{margin-top:var(--s4)}
+.evl-h,.lgo{display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center}
+.evl-h{grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px)) 44px;padding:var(--s4) 0 var(--s2);border-bottom:3px double var(--rule-2);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
+.lgrp{display:flex;gap:var(--s2);align-items:baseline;margin:0;padding:var(--s5) 0 var(--s2);border-bottom:1px solid var(--ink);font-size:13px;line-height:18px;font-weight:700;color:var(--ink)}
+.lgrp span{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.evl.other .lgrp{padding-top:var(--s4)}
+.lrows{list-style:none;margin:0;padding:0}
+.evl-r{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--rule)}
+.lgo{all:unset;box-sizing:border-box;display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center;width:100%;min-height:68px;padding:var(--s3) 0;cursor:pointer;border-radius:2px}
+.lgo:focus-visible{box-shadow:inset 0 0 0 2px var(--action)}
+@media (hover:hover) and (pointer:fine){ .lgo:hover{background:var(--open)} }
+.ldt{display:grid;font-size:13px;line-height:17px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ldt b{font-size:15px;line-height:20px;color:var(--ink)}
+.ldt.nd{color:var(--pencil)}
+.lnm{display:grid;gap:1px;min-width:0}
+.lnm .nm{font-weight:700;line-height:20px;overflow-wrap:anywhere}
+.lnm .mt{font-size:13px;line-height:18px;color:var(--ink-2)}
+.lnext{font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
+.lc .lbl{display:none}
+.evl-r .ev-x{position:static;width:44px;height:44px}
+.lnone{margin:0;padding:var(--s5) 0 var(--s4);color:var(--ink-2);max-width:620px}
+.lnone b{display:block;margin-bottom:var(--s1);font-size:17px;line-height:24px;color:var(--ink)}
+.evl .rows{border-top:0}
+/* the event page's waiting line is information, not an alarm */
+.ev-next{color:var(--ink)} .ev-next::before{display:none}
+@container app (max-width: 900px){
+  .evl{padding:0 var(--s4) var(--s2)}
+  .evl-h{display:none}
+  .lgo{display:block;position:relative;padding:var(--s3) 0 var(--s3) 68px}
+  .ldt{position:absolute;left:0;top:var(--s3);width:60px}
+  .ldt b{font-size:14px;white-space:nowrap}
+  .lnm{margin-bottom:var(--s1)}
+  .lc{display:inline-block;margin:2px var(--s4) 0 0}
+  .lc:empty{display:none}
+  .lc .lbl{display:inline}
+}
+
+/* ---------- Inbox: one sheet; empty groups are left out, not drawn ---------- */
+.inbox-sheet{padding:0 var(--s5) var(--s3);max-width:1000px}
+.ibrows{list-style:none;margin:0;padding:0}
+.ibrow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);align-items:center;border-bottom:1px solid var(--rule)}
+.ibrow .go{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);align-items:center;min-height:68px;padding:var(--s3) 0;cursor:pointer;border-radius:2px}
+.ibrow .go:focus-visible{box-shadow:inset 0 0 0 2px var(--action)}
+@media (hover:hover) and (pointer:fine){ .ibrow .go:hover{background:var(--open)} }
+.ibt{display:grid;gap:1px;min-width:0}
+.ibt .nm{font-weight:700;font-size:16px;line-height:22px;overflow-wrap:anywhere}
+.ibt .mt{font-size:13px;line-height:18px;color:var(--ink-2)}
+.ibrow .ib-vb{font-size:14px;font-weight:700;color:var(--key);padding-right:var(--s2)}
+.ibst{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 0 0 var(--s3);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--stamp)}
+.ibst:focus-visible{box-shadow:var(--ring);border-radius:var(--r-ctl)}
+.ibst.k-ret{color:var(--sun)}.ibst.k-done{color:var(--leaf)}.ibst.k-prog{color:var(--ink)}
+@media (hover:hover) and (pointer:fine){ .ibst:hover{text-decoration:underline;text-underline-offset:3px} }
+@container app (max-width: 700px){
+  .inbox-sheet{padding:0 var(--s4) var(--s2)}
+  .ibrow{grid-template-columns:1fr;gap:0}
+  .ibrow .go{padding-bottom:var(--s1)}
+  .ibst{padding:0 0 var(--s2);justify-self:start}
+}
+
+/* ---------- targets: 44 px everywhere on Stage 1 screens ---------- */
+.areas button,.apphead .areas button,.hubhead .areas button{min-height:44px;height:44px}
+.key.sm,.ghost.sm,.tagbtn,#sideMin,.side-min-btn{min-height:44px}
+#sideMin,.side-min-btn{min-width:44px}
+#apphead .hd-mark{min-height:44px}
+#hdBadge{min-height:44px;cursor:pointer}
+.rail .textbtn,#homeBtn{min-height:44px}
+.stepbtn{min-height:44px;color:var(--ink-2)}
+/* contrast: step numbers and "Not done" read at 4.5:1 or better */
+.br .rstep .n,.rstep .n{color:var(--ink-2);border-color:var(--ink-2)}
+.br .rstep .todo{color:var(--ink-2)}
+
+/* ---------- Profile: sound and motion ---------- */
+.feel{padding:var(--s2) var(--s4) var(--s3)}
+.feel-row{display:flex;gap:var(--s4);align-items:center;justify-content:space-between;padding:var(--s3) 0;border-bottom:1px solid var(--rule)}
+.feel-row:last-child{border-bottom:0}
+.feel-row p{margin:var(--s1) 0 0;max-width:600px;font-size:13px;line-height:18px;color:var(--ink-2)}
+.feel-row.vol{justify-content:flex-start}
+.feel-row.vol input{flex:1;max-width:280px;min-height:44px;accent-color:var(--key)}
+.feel-sw{min-width:72px}
+.feel-sw[aria-checked="true"]{background:var(--ink);color:#fff;border-color:var(--ink)}
+.feel .areas{padding:3px;border-radius:13px;background:rgba(11,42,74,.07)}
+.feel .areas button[aria-checked="true"]{background:#fff;color:var(--ink);box-shadow:inset 1px 1px 0 #fff,1px 2px 3px -1px rgba(16,62,120,.3)}
+@container app (max-width: 600px){ .feel-row{flex-direction:column;align-items:flex-start} }
+
+/* ---------- the approval track and the rail's steps: the marks, not a green-dot stepper (AUDIT_v1 #12) ---------- */
+.track .tk{width:20px;height:20px;border:0;border-radius:0;box-shadow:none;background:currentColor;color:var(--pencil);-webkit-mask:var(--mk-todo) center/contain no-repeat;mask:var(--mk-todo) center/contain no-repeat}
+.track li.cur .tk{color:var(--ink);-webkit-mask-image:var(--mk-prog);mask-image:var(--mk-prog);box-shadow:none}
+.track li.done .tk{color:var(--leaf);background:var(--leaf);border:0;-webkit-mask-image:var(--mk-done);mask-image:var(--mk-done);transform:rotate(-8deg)}
+.track li::before{background:var(--rule-2)}
+.track li.done::before,.track li.cur::before{background:var(--ink-2)}
+.br .rstep[data-st="done"] .n{position:relative;background:none;border:0;color:var(--leaf)}
+.br .rstep[data-st="done"] .n svg.i{display:none}
+.br .rstep[data-st="done"] .n::before{content:"";width:22px;height:22px;background:currentColor;-webkit-mask:var(--mk-done) center/contain no-repeat;mask:var(--mk-done) center/contain no-repeat;transform:rotate(-8deg)}
+/* counts are numbers in a box, never pills */
+#phoneTabs .tb-n{border-radius:4px}
+.side-nav .nav-count{border-radius:0}
+/* Events: the search and filters are the head of the ledger sheet, not a panel of their own */
+.lib-top:has(+ .lib-months > .evl:first-child){border-radius:var(--r-paper) var(--r-paper) 0 0;box-shadow:inset 1px 1px 0 #fff;border-bottom:1px solid var(--rule);z-index:1}
+.lib-top + .lib-months > .evl:first-child{margin-top:calc(-1 * var(--s3));border-radius:0 0 var(--r-paper) var(--r-paper)}
+.lib-top + .lib-months > .evl:first-child .evl-h{padding-top:var(--s3)}
+/* phone step tabs: all four fit at 375 px (Details, Program, Budget, Preview), so none is cut at the edge */
+@container app (max-width: 420px){ .br .tabs ol{gap:var(--s3);justify-content:space-between} .br .tabs .stepbtn{font-size:12.5px} .br .stepbtn[data-done="true"]::before{margin-right:4px} }

@@ -53,8 +53,10 @@ Radius: paper 4 · inputs/tags/buttons 10 · glass bars 18 · popovers 14. **No 
 - **Phone:** one compact glass top bar (close, title, save, step tabs) that shrinks after 24px of scroll; the sheet fills the width; the dock floats at the bottom and **slides away while the keyboard is up**.
 - Every number once: line amount, category subtotal (single rule above, accounting style), grand total in the dock (+ "left of allotted" if set).
 
-## 7. Motion budget [Council: Rafa]
-Under 300ms, transform/opacity (+ color for ink). Press = 1px down + edge collapse. New entry = pencil→ink color settle (400ms) in its group. Total counts up (240ms). Stamp = 1.12→1 scale + −4° settle (220ms), once. Dock hide/show 200ms. No looping or ambient motion. Reduced motion: opacity only.
+## 7. Motion budget [Council: Rafa] (tokens updated 2026-12-20, Stage 1)
+Only transform and opacity animate. Tokens: instant 100ms (press, toggles), fast 180ms (rows, words), slow 320ms (a document moving), stamp 380ms (the one press); nothing over 500ms. Ease-out `cubic-bezier(.22,1,.36,1)` only; never ease-in. Press = 1px down + edge collapse. New entry = settles in from pencil (opacity .4 → 1, 3px rise, 320ms). The total is set at once (no count-up: it sat in a live region). The stamp lands once, the first time the owner sees an approved document: 1.45 → .97 → 1 with −14° → −6°, 380ms, the paper gives 1.5px. No looping or ambient motion. Reduced motion (Profile or the device): every movement becomes a 150ms fade.
+
+**Sound** (2026-12-20): off by default; Profile → Sound and motion has the switch, a plain disclosure and a volume (default 0.3). Four generated sounds, one paper-and-stamp family, each under 0.5s with a visual twin: ink (a line added), send (a document sent), approve (the stamp lands), error (sending blocked). Never before a tap, never with sound off or the tab hidden. Source and license: `SOUNDS.md`.
 
 ## 8. Features [Council: Bea, Rafa]
 1. Quick add understands English and Taglish: "60 packs snacks at 65", "60 snacks tig-65", "3 kahon tubig 660", "2 x tape @45".
@@ -89,7 +91,7 @@ Under 300ms, transform/opacity (+ color for ink). Press = 1px down + edge collap
 14. Fake names (role labels until real names come from Profile).
 
 ## 11. Components
-*Populated at lock.* Added 2026-12-15: **status marks**, the concept applied to every status (dashed pencil ring = not started, hatched pencil ring = in progress, ink drop = sent, tilted stamp with tick = approved, proofreader's return = returned), always beside the word; **segmented switch** (one view at a time); Expected: sky, glass bar, dock (with lens), key button, ghost (secondary) button, ledger sheet, writing line + pencil row, ledger row + inline editor, category select (one per editor), tag, rail definition list, step list, approval list, paper, stamp, popover, toast.
+*Populated at lock.* Added 2026-12-20: **marks system**: one 16-unit grid, 1.5 stroke, sizes 12 / 16 / 24, five shapes with one meaning each, always beside a word; the same masks draw the Inbox status, the document badge, the approval track and the rail's finished steps (no green dots, no coloured squares). **Ledger rows** for Events (a column per document) and one-sheet lists for the Inbox. Added 2026-12-15: **status marks**, the concept applied to every status (dashed pencil ring = not started, hatched pencil ring = in progress, ink drop = sent, tilted stamp with tick = approved, proofreader's return = returned), always beside the word; **segmented switch** (one view at a time); Expected: sky, glass bar, dock (with lens), key button, ghost (secondary) button, ledger sheet, writing line + pencil row, ledger row + inline editor, category select (one per editor), tag, rail definition list, step list, approval list, paper, stamp, popover, toast.
 
 ## 12. Explored & rejected
 - v0 calm desk (overwhelming, boring). v1 glass-card column with gel pill (AI tells). Using the reference image itself (text baked in; likely licensed).

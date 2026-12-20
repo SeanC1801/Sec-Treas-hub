@@ -5,6 +5,7 @@
 import { TR } from "./prototype.js";
 import { openMeeting } from "./meeting.js";
 import { me } from "./session.js";
+import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -221,6 +222,8 @@ function render() {
     <div class="dock-wrap"><div class="dock glass">${dockView(m, list)}</div></div>`;
   if (DB.step === "review" && m) $("#mPages").innerHTML = pagesHTML(m);
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
+  // the first look after the Chair approved it: the stamp in the note lands (src/moments.js)
+  const ok = root.querySelector(".m-lock.ok"); if (ok && m) landStamp("mn:" + m.id, +ok.dataset.at, ok.querySelector(".lock-stamp"), ok);
 }
 // minutes with the Chair, or approved (final), are locked: nothing changes until they're unsent or go back to draft
 const note = (m) => secNote(m, "These minutes", { review: "data-mreview", unsend: 'id="mUnsend"', unlock: 'id="mUnlock"' });
@@ -232,7 +235,7 @@ function stepDone(m, k) {
   return isFinal(m);
 }
 function dockView(m, list) {
-  if (list) return `<div class="tot"><div class="l">Meetings</div><div class="v">${DB.list.length}</div></div><button class="key" type="button" id="mNew">New minutes<svg class="i"><use href="#i-arrow"/></svg></button>`;
+  if (list) return `<span style="flex:1"></span><button class="key" type="button" id="mNew">New minutes<svg class="i"><use href="#i-arrow"/></svg></button>`;
   const i = STEPS.findIndex((s) => s[0] === DB.step);
   if (DB.step === "review")
     return secDock(m, "m", "Letter");
@@ -242,7 +245,7 @@ function dockView(m, list) {
 
 function listView() {
   const rows = DB.list.slice().sort((a, b) => (b.date || "").localeCompare(a.date || "")).map((m) => `<li class="hrow"><button class="go" type="button" data-mopen="${m.id}"><span><span class="nm">Meeting, ${esc(dShort(m.date))}</span><span class="mt">${esc(m.location || "No location yet")} · ${m.present.length} present</span></span></button><span class="stbtn ${secCls(m)}" style="text-decoration:none;cursor:default">${secLabel(m)}</span></li>`).join("");
-  return `<div class="hub-title"><div class="kicker">Secretary</div><h1>Minutes</h1></div><section class="sheet"><div class="sheet-h"><h2>Meetings</h2><p class="lede">Newest first. Tap one to edit or print it.</p></div><ul class="rows">${rows || '<li><p class="empty">No minutes yet.</p></li>'}</ul></section>`;
+  return `<section class="sheet"><div class="sheet-h"><h2>Meetings</h2><p class="lede">Newest first. Tap one to edit or print it.</p></div><ul class="rows">${rows || '<li><p class="empty">No minutes yet.</p></li>'}</ul></section>`;
 }
 // Meeting mode: take the minutes live (src/meeting.js); only while the minutes are a draft
 const liveCard = (m) => m.stage >= 1 ? "" : `<section class="sheet m-live"><div><b>Meeting mode</b><span>${(m.transcript || []).length ? `${m.transcript.length} ${m.transcript.length === 1 ? "line" : "lines"} in the transcript. Continue, or build the draft from it.` : "Take the minutes live: listen or type, mark decisions and action items, then build the draft."}</span></div><button class="key" type="button" id="mLive"><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg>${(m.transcript || []).length ? "Open" : "Start"}</button></section>`;

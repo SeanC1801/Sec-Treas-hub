@@ -145,12 +145,12 @@ function draw() {
         <ol class="mt-lines" aria-label="Transcript">${L.map((l, i) => line(l, i)).join("") || `<li class="mt-empty">The transcript appears here. Mark a line as a decision or an action item with one tap.</li>`}</ol>
       </section>
       <aside class="mt-side" aria-label="What goes into the minutes">
-        <h2>Decisions <span>${decs.length}</span></h2>${decs.length ? `<ul>${decs.map((d) => `<li>${esc(d.text)}</li>`).join("")}</ul>` : `<p>Tap “Decision” on a line to list it here.</p>`}
-        <h2>Action items <span>${acts.length}</span></h2>${acts.length ? `<ul>${acts.map((a) => `<li><b>${esc(a.task)}</b><span>${a.who.length ? esc(a.who.join(", ")) : "No one named yet"} · ${a.due ? esc(a.due) : "no deadline heard"}</span></li>`).join("")}</ul>` : `<p>Tap “Action item” on a line. Names and dates in it become the officer and the deadline.</p>`}
+        <h2>Decisions${decs.length ? ` <span>${decs.length}</span>` : ""}</h2>${decs.length ? `<ul>${decs.map((d) => `<li>${esc(d.text)}</li>`).join("")}</ul>` : `<p>Tap “Decision” on a line to list it here.</p>`}
+        <h2>Action items${acts.length ? ` <span>${acts.length}</span>` : ""}</h2>${acts.length ? `<ul>${acts.map((a) => `<li><b>${esc(a.task)}</b><span>${a.who.length ? esc(a.who.join(", ")) : "No one named yet"} · ${a.due ? esc(a.due) : "no deadline heard"}</span></li>`).join("")}</ul>` : `<p>Tap “Action item” on a line. Names and dates in it become the officer and the deadline.</p>`}
         <p class="mt-note">The draft is yours to check. Nothing is official until the AUF-ACM Chair approves the minutes.</p>
       </aside>
     </div>
-    <div class="rv-foot"><span class="mt-count">${fresh.length ? `${fresh.length} new ${fresh.length === 1 ? "line" : "lines"}` : L.length ? "Everything is in the draft" : ""}</span><button class="key" type="button" id="mtBuild"${fresh.length ? "" : " disabled"}>Build the minutes draft</button></div>`;
+    <div class="rv-foot"><span class="mt-count">${fresh.length ? `${fresh.length} new ${fresh.length === 1 ? "line" : "lines"}` : L.length ? "Everything is in the draft" : ""}</span><button class="key" type="button" id="mtBuild">Build the minutes draft</button></div>`;
   aiStatus();
 }
 function line(l, i) {
@@ -189,6 +189,8 @@ function stopListening() { listening = false; interim = ""; try { rec && rec.sto
 /* ---------------- turning the transcript into the minutes ---------------- */
 function build() {
   const L = lines(), fresh = L.filter((l) => !l.used), roster = opts.roster();
+  // never a dead button: with no new lines, it says why
+  if (!fresh.length) { TR.toast(L.length ? "Everything is already in the draft. Add a line to build again" : "Add a line first: type it, listen, or transcribe a recording"); return; }
   const notes = fresh.filter((l) => l.kind === "note").map((l) => l.text.trim());
   const decs = fresh.filter((l) => l.kind === "decision").map((l) => l.text.trim());
   const acts = fresh.filter((l) => l.kind === "action").map((l) => toAction(l, roster));

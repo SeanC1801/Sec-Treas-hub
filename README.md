@@ -48,11 +48,16 @@ Still waiting:
 - **Search inside transcripts across meetings.** Comes with the backend's full-text search.
 - **Hosting note for Meeting mode.** Its speech engine ships as one 27 MB file (6.7 MB compressed). Vercel serves it as it is. Cloudflare Pages caps a file at 25 MiB, so it would need the engine loaded from a public CDN instead.
 
-**Look and feel**
+**Look and feel** (the redesign: Stage 1 and Stage 2 built on Dec 20, 2026 in Direction 1 "The brief, kept"; the other two directions are in `prototypes/directions/`)
+- **A "what was checked" line on approved paper** ("5 lines, totals checked, signed by 3 offices"). Shown in the mockup, not built.
+- **The approval path inking step by step** when a document moves. Today the path updates in place.
+- **The route above the document** from Direction 2 (ink up to where it is, pencil ahead). Works inside Direction 1 without a new colour.
+- **The routing slip** from Direction 3 (each office's received and signed dates). It needs a numbering rule from the chapter or the college.
+- **Repeats the audits left:** the allotted budget shows in the rail and in its field; the sidebar's "1 waiting" repeats the Inbox group's count; approved minutes say "Approved" in the kicker, the note and the dock.
+- **The printed pages keep the chapter's own template colours** (light-blue headings at 3.2:1 on the minutes). Changing them is the chapter's call, not a design one.
 - **One top bar for every document flow.** The Treasurer's flows (area tabs, a status badge) and the Secretary's (a close button, "Saved") still differ. Approved layouts, so it waits for a deliberate redesign.
 
 **Treasurer** (left out on Dec 10, 2026)
-- **Bigger Open and Start buttons in the Budget Tracker.** They are still 37 × 26 px, under the 44 px tap target (findings F3).
 - **"Copy link" for a document waiting on a signer.** Replaced by Copy as image; the Inbox now covers most of the need.
 - **Testing on a real Android phone.** The officers test the prototype instead.
 - **A Google Drive link on each budget request** (senior's suggestion).

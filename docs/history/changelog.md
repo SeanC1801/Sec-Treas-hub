@@ -128,3 +128,39 @@ How to check any entry yourself: `git show <commit> --stat`.
   - The AI summary was tried (Qwen2.5-0.5B-Instruct) and left out: it looped or wandered off topic.
 - A waveform icon for audio was added to the icon set.
 
+
+## December 20, 2026: Stage 1 redesign (research, three directions, Direction 1 built)
+
+- Research for Events, Inbox, one document and the finished-document moment: a screen check at 375, 1280 and 1440 px (80 defects on the current app, worst the Inbox headers at 1.74:1 contrast), a slop audit against the brief, a trace of the "never sent" and "was due" alerts (all built in `evNext`, nothing stored), references, Awwwards motion timings, psychology sources, key moments and a marks inventory.
+- Three static mockups in `prototypes/directions/` (start at `index.html`): 1 The brief, kept; 2 The paper trail; 3 The register. Each shows the four screens at phone and desktop, busy and empty, with the finished moment animated and an optional sound behind a gate (off by default, generated in the browser).
+- Sean chose Direction 1. Built for Stage 1 on the same day:
+  - **Events:** one ledger sheet (Date, Activity, then Budget, Liquidation, Minutes and Certificates as columns, each a mark and a word), grouped Waiting on you (only when something is), Coming up, Past and Not scheduled yet. Search and filters head the sheet. The alert lines and the photo cards are gone.
+  - **Inbox:** one sheet. What waits on you, then "Sent, with others", then "Approved this month"; empty groups are not drawn, and an empty Inbox is one sentence.
+  - **Budget Request:** the dock's meter is gone (its words stay); the total no longer counts up; the approval track and the rail's finished steps use the marks instead of green dots; the phone step tabs fit at 375 px; every target is 44 px; the step numbers pass 4.5:1.
+  - **The finished moment:** the APPROVED stamp lands once on the owner's own letter the first time they see it approved (right after recording the CSC's approval, or on the next open). The dock then says what to do next.
+  - **Profile → Sound and motion:** sound off by default with a volume, and motion System / Full / Reduced.
+  - **Checks:** `npm run check` (scripts/hub-check.mjs) screenshots every Stage 1 screen at 375, 1280 and 1440 px and checks targets, contrast, overflow, covered buttons, the removed alerts, motion and sound. All pass.
+- **Stage 2, the same day** (Sean: "Start Stage 2"):
+  - **A bug from Stage 1, fixed:** the Events ledger's class names (`.ledger`, `.lhead`, `.lrow`) were already used by the Budget Request and Liquidation Report sheets, so their column headings broke (Units floating, "Allotted" past the sheet's edge). Renamed to `.evl`, `.evl-h`, `.evl-r`; the Budget step is now in the checks.
+  - **Every screen:** coloured section bands are ruled headings; text buttons are 44 px (the Budget Tracker's Open and Start were 37 × 26, findings F3); long titles wrap in the phone top bars and the review bar.
+  - **Sign in:** the wordmark is ink (it was white on the light sky, 1.25:1).
+  - **Event page:** the header no longer repeats the statuses; "Now" is a plain ink point; "Start draft" is not a pill.
+  - **Budget Tracker:** no percentage column; a 4 px rule instead of an 8 px bar.
+  - **Profile:** signatories are rows, not cards.
+  - **Minutes and Certificates:** the lock note is a white note with a status mark; approved ones carry a small APPROVED stamp that lands once.
+  - **Review screen:** everything behind it is inert while it is open.
+  - **Checks:** `npm run check` covers 25 screens at 375, 1280 and 1440 px (`--stage 1` or `--stage 2` for one stage). It skips controls clipped inside closed editors and anything behind an open full-screen dialog, and counts tappable words on the paper as text (WCAG 2.5.8).
+  - **After a fresh audit found 4 strong tells:**
+    - The Minutes and Certificates lists start at the top, and the title isn't repeated on wide screens. The dock no longer repeats the count.
+    - "Send back" (review screen) and "Build the minutes draft" (Meeting mode) are never disabled; they say what to do first.
+    - The Budget Tracker's bars are gone: they repeated the words above them (DESIGN_BRIEF §10.7). Over-budget events stay amber, in words.
+    - The approved note holds the status and Back to draft; the dock shows the paper and Print. The note's Unsend and Back to draft were also in the dock, which put two buttons with one id on the page.
+  - **After a second fresh audit found 5 strong tells:**
+    - The Minutes and Certificates lists drop their repeated title; the top bar and rail already name them.
+    - Profile and Templates and guides each read as one sheet instead of stacked panels.
+    - Meeting mode and the review screen sit under the sky. Meeting mode shows no "0" beside an empty list.
+    - The Liquidation Report dock no longer repeats the amount allotted.
+    - The certificate pager sits above the dock, and Prev and Next are never disabled; they say when you're at the first or last name.
+    - The event page header shows the venue only; the step list there was a repeat.
+  - `npm run check` now says plainly when no app is running at the address.
+  - The check script no longer hangs: a browser step with no answer in 60 s fails the check, a run over 30 minutes stops, and the headless browser closes however the check ends.

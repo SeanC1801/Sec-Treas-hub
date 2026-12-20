@@ -45,33 +45,16 @@
 /* a venue is plain text, not a link */
 .pop .pop-empty{margin:0;padding:var(--s3);font-size:14px;color:var(--ink-2)}
 
-/* ---------- Events, December 15: grouped by what needs you, compact cards, steps in words ---------- */
-.ev-sec + .ev-sec{margin-top:var(--s5)}
-.ev-sec-h{display:flex;align-items:center;gap:var(--s2);margin:0 0 var(--s3);font-size:15px;line-height:20px;font-weight:700;color:var(--ink)}
-.ev-sec-h span{font-size:13px;line-height:20px;font-weight:600;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.ev-sec.now .ev-sec-h{color:var(--sun)}
-.ev-sec.now .ev-sec-h::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--sun)}
-.ev-sec.past .ev-card.v2,.ev-sec.none .ev-card.v2{background:rgba(255,255,255,.86)}
-.ev-grid:has(.ev-card.v2){grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:var(--s3)}
-.ev-card.v2{gap:var(--s3);padding:var(--s4);height:100%}
-.ev-strip{display:block;margin:calc(-1 * var(--s4)) calc(-1 * var(--s4)) 0;aspect-ratio:16/5;background:#F4F8FC center/cover no-repeat}
-.ev-top{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s3);align-items:start}
+/* ---------- Events, December 15: the date stub and steps in words (the cards and alert lines went on Dec 20) ---------- */
 /* a calendar stub: weekday, day, month. No date: a dashed stub */
 .ev-stub{display:grid;justify-items:center;align-content:center;width:52px;min-height:58px;padding:4px 0;border-radius:10px;background:var(--entry);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-align:center}
 .ev-stub .wd,.ev-stub .mo{font-size:12px;line-height:14px;font-weight:600;color:var(--action)}
 .ev-stub .wd{color:var(--pencil)}
 .ev-stub b{font-size:22px;line-height:24px;font-weight:800}
 .ev-stub.nd{background:transparent;box-shadow:none;border:1.5px dashed var(--rule-2);font-size:11px;line-height:14px;font-weight:700;color:var(--pencil)}
-.ev-ti{display:grid;gap:1px;min-width:0}
-.ev-card.v2 .nm{font-size:16px;line-height:22px;font-weight:700;color:var(--ink)}
-.ev-ti .mt,.ev-ti .when{font-size:13px;line-height:18px;color:var(--ink-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.ev-ti .when{color:var(--pencil)}
 /* the one thing an event needs from you */
 .ev-next{display:flex;align-items:flex-start;gap:6px;margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
 .ev-next::before{content:"";flex:none;width:6px;height:6px;margin-top:6px;border-radius:50%;background:var(--pencil)}
-.ev-next.urgent{color:var(--sun)}
-.ev-next.urgent::before{background:var(--sun)}
-.ev-h .ev-next{margin-top:4px}
 /* the documents as labeled steps: shape and word, never colour alone */
 .ev-steps{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
 .ev-steps .pip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:999px;font-size:12px;line-height:18px;font-weight:600;background:#EEF3F8;color:var(--ink-2)}
@@ -134,11 +117,6 @@
 .gl.none .gl-n{color:var(--ink-2)}
 .tk-glance + .tk-sheet{margin-top:var(--s3)}
 
-/* the Budget step: how much of the allotted budget the lines use (amber from 90%, warm red past 100%) */
-.dock .tot .meter{width:min(220px,40vw);height:6px;margin-top:6px;border-radius:3px;background:rgba(11,42,74,.10);overflow:hidden}
-.dock .tot .meter span{display:block;height:100%;border-radius:3px;background:var(--leaf);transition:width .3s var(--out)}
-.dock .tot .meter.near span{background:#D08A1E}
-.dock .tot .meter.over span{background:var(--sun)}
 
 /* ---------- Profile: the roster ---------- */
 .roster{padding:0 var(--s4) var(--s4)}
@@ -210,10 +188,6 @@
 .stbtn.s0{--mk:var(--mk-prog)}.stbtn:is(.s1,.s2,.s3){--mk:var(--mk-wait)}.stbtn.ret{--mk:var(--mk-ret)}
 .stbtn.s4{--mk:var(--mk-done)}.stbtn.s4::before{transform:rotate(-8deg)}
 
-/* the Inbox (from Nico's T10): statuses get their marks; no pills, no stripe (the section heading already says it waits on you) */
-.inbox .sheet-h.band span{border-radius:10px}
-.inbox .stbtn{border-radius:10px}
-.inbox .sheet-h.todo ~ .rows .go:not(:focus-visible){box-shadow:none}
 .tk-views{justify-self:start;margin:var(--s2) 0 var(--s1)}
 .tk-views + .sheet{margin-top:var(--s2)}
 /* Meeting mode: a recording, and the on-device models' progress (real numbers, no spinner) */
