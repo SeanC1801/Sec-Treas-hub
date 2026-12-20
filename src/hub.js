@@ -215,7 +215,7 @@ function titleBlock(kicker, h1, extra = "") {
 function renderHub() {
   renderChrome();
   const T = { events: renderEvents, inbox: renderInbox, tracker: renderTracker, profile: renderProfile, guides: renderGuides }[ui.tab] || renderEvents;
-  $("#hubMain").innerHTML = T();
+  $("#hubMain").innerHTML = T(); $("#hubMain").dataset.tab = ui.evPage && ui.tab === "events" ? "event" : ui.tab;
 }
 
 /* ---- Inbox (src/review.js) ---- */
@@ -399,7 +399,7 @@ const noteRow = (label, sub) => `<li><div class="ev-doc off"><span><span class="
 function eventDrop(e, x) {
   const parts = {
     br: x.b ? docBtn(`data-evbr="${e.id}"`, "Budget Request", [x.b.d.date ? dShort(x.b.d.date) : "No date yet", x.b.items.length ? peso(x.b.items.reduce((a, i) => a + (Number(i.amt) || 0), 0)) : "No lines yet", x.b.stage === 0 && brDue(e) ? dueText(brDue(e)) : ""].filter(Boolean).join(" · "), brLabel(x.b), isReturned(x.b) ? "ret" : "s" + x.b.stage)
-      : x.bp ? docBtn(`data-path="bp:${x.bp.id}"`, "Budget Request", `Approved${x.bp.approved ? " " + x.bp.approved : ""} · ${peso(TR.reqTot(x.bp))}`, "Approved", "s4")
+      : x.bp ? docBtn(`data-path="bp:${x.bp.id}"`, "Budget Request", [x.bp.approved, peso(TR.reqTot(x.bp))].filter(Boolean).join(" · "), "Approved", "s4")
       : canStart("br") ? startBtn(`data-evbrnew="${e.id}"`, "Budget Request", withDue("Not started", brDue(e))) : noteRow("Budget Request", notYet("br", "Not started")),
     lr: x.lr ? docBtn(`data-evlr="${e.id}"`, "Liquidation Report", x.lr.r.provisional ? `Draft · budget not approved yet` : x.lr.e.items.length ? `${peso(x.lr.e.items.reduce((a, b) => a + TR.lTot(b), 0))} of ${peso(TR.evAllot(x.lr.r))}` : `Not started · ${peso(TR.evAllot(x.lr.r))} allotted`, x.lr.e.items.length ? STAGE[x.lr.e.stage].b : x.lr.r.provisional ? "Draft" : "Start", "s" + x.lr.e.stage)
       : canStart("lr") ? startBtn(`data-evlrnew="${e.id}"`, "Liquidation Report", withDue("Not started", lrDue(e))) : noteRow("Liquidation Report", notYet("lr", "Not started")),
@@ -484,7 +484,7 @@ const wdOf = (d) => new Intl.DateTimeFormat("en-US", { weekday: "short" }).forma
 const mdOf = (d) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric" }).format(new Date(d + "T00:00"));
 function evRow(e, x, next) {
   const dt = e.date ? `<span class="ldt tab"><span>${wdOf(e.date)}</span><b>${mdOf(e.date)}</b><span>${e.date.slice(0, 4)}</span></span>` : `<span class="ldt nd">No date</span>`;
-  return `<li class="lrow"><button class="lgo" type="button" data-evpage="${e.id}">${dt}
+  return `<li class="evl-r"><button class="lgo" type="button" data-evpage="${e.id}">${dt}
     <span class="lnm"><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.venue || "No venue yet", e.date ? relDay(e.date) : ""].filter(Boolean).join(" · "))}</span>${next && !/returned to you$/.test(next.text) ? `<span class="lnext">${esc(next.text)}</span>` : ""}</span>
     ${evCells(x)}</button>${evXBtn(e, "on-row")}</li>`;
 }
@@ -507,12 +507,12 @@ function eventsBody() {
   const groups = G.map(([g, title]) => ({ g, title, rows: shown.filter((it) => it.g === g).sort(order[g]) })).filter((x) => x.rows.length);
   const other = all.filter((d) => !used.has(d.key) && (!on || libMatch(d))).sort((a, b) => b.at - a.at);
   if (!groups.length && !other.length) {
-    return `<section class="sheet ledger"><p class="lnone">${on ? "<b>Nothing matches.</b>Try another status, or clear the search." : "<b>No events yet.</b>Add the chapter’s first activity. Its budget request, liquidation report, minutes and certificates are kept under it."}</p></section>`;
+    return `<section class="sheet evl"><p class="lnone">${on ? "<b>Nothing matches.</b>Try another status, or clear the search." : "<b>No events yet.</b>Add the chapter’s first activity. Its budget request, liquidation report, minutes and certificates are kept under it."}</p></section>`;
   }
-  let html = groups.length ? `<section class="sheet ledger"><div class="lhead" aria-hidden="true"><span>Date</span><span>Activity</span>${LCOLS().map((c) => `<span>${c}</span>`).join("")}<span></span></div>
+  let html = groups.length ? `<section class="sheet evl"><div class="evl-h" aria-hidden="true"><span>Date</span><span>Activity</span>${LCOLS().map((c) => `<span>${c}</span>`).join("")}<span></span></div>
     ${groups.map(({ title, rows }) => `${lgrp(title, rows.length)}<ul class="lrows">${rows.map(({ e, x, next }) => evRow(e, x, next)).join("")}</ul>`).join("")}</section>` : "";
   // documents that belong to no event: newest first
-  if (other.length) html += `<section class="sheet ledger other">${lgrp("Other documents", other.length)}<ul class="rows">${other.map(docRow).join("")}</ul></section>`;
+  if (other.length) html += `<section class="sheet evl other">${lgrp("Other documents", other.length)}<ul class="rows">${other.map(docRow).join("")}</ul></section>`;
   return html;
 }
 /* ---- grid view: a card per event, with its photo (or chapter blue and its initials) ---- */
@@ -543,7 +543,7 @@ function renderEventPage(e) {
   const ctl = officer ? `<div class="ev-phctl"><button class="ghost sm" type="button" data-evphoto="${e.id}"><svg class="i"><use href="#i-camera"/></svg>${u ? "Change photo" : "Add photo"}</button>${u ? `<button class="ghost sm" type="button" data-evphotodel="${e.id}">Remove</button>` : ""}<input type="file" accept="image/*" id="evPhIn" data-ev="${e.id}" hidden></div>` : "";
   return `<div class="ev-back"><button class="textbtn" type="button" data-evback="1"><svg class="i back" aria-hidden="true"><use href="#i-chev"/></svg>All events</button></div>
     <section class="sheet ev-page">${u ? `<div class="ev-banner-wrap">${evPhoto(e, "ev-banner")}${ctl}</div>` : ""}
-      <div class="ev-pagehead v2">${evStub(e)}<div class="ev-ph-t"><h1 tabindex="-1">${esc(e.name)}</h1><p class="mt">${esc([e.date ? relDay(e.date) : "", e.venue || "No venue yet"].filter(Boolean).join(" · "))}</p>${(() => { const n = evNext(e, x); return n ? `<p class="ev-next">${esc(n.text)}</p>` : ""; })()}${evSteps(x)}</div>${u ? "" : ctl}</div>
+      <div class="ev-pagehead v2">${evStub(e)}<div class="ev-ph-t"><h1 tabindex="-1">${esc(e.name)}</h1><p class="mt">${esc(e.venue || "No venue yet")}</p>${(() => { const n = evNext(e, x); return n ? `<p class="ev-next">${esc(n.text)}</p>` : ""; })()}</div>${u ? "" : ctl}</div>
       ${eventDrop(e, x)}</section>`;
 }
 function renderEvents() {
@@ -691,7 +691,7 @@ function renderTracker() {
     const Tt = items.reduce((x, i) => x + TR.lTot(i), 0), d = Al - Tt, pct = Al ? Math.round((Tt / Al) * 100) : 0, over = d < 0;
     const said = !items.length ? `Nothing spent yet · ${peso(Al)} allotted` : over ? `${peso(-d)} over · ${peso(Tt)} of ${peso(Al)}` : `${peso(d)} left · ${peso(Tt)} of ${peso(Al)}`;
     return `<li class="gl${over ? " over" : ""}"><button type="button" data-evlr="${r.id}"><span class="gl-n">${esc(name)}</span><span class="gl-s">${esc(said)}</span>
-      <span class="gl-bar" role="img" aria-label="${pct}% of the budget spent"><span style="width:${Math.min(pct, 100)}%"></span></span><span class="gl-p">${pct}%</span></button></li>`;
+</button></li>`;
   }).join("");
   const nOver = REQS.filter((r) => { const Al = TR.evAllot(r); if (Al == null) return false; const { items } = TR.evData(r.id); return Al - items.reduce((x, i) => x + TR.lTot(i), 0) < 0; }).length;
   const glance = `<section class="sheet tk-glance">${bandK("navy", "Each event at a glance", nOver ? `${nOver} over budget` : "All within budget")}<ul class="gl-list">${rowsG}</ul></section>`;

@@ -1,0 +1,68 @@
+/* =============================================================
+   Stage 2, Direction 1 "The brief, kept" (Dec 20, 2026): the remaining
+   screens. Sign in, the event page, Budget Tracker, Profile, Templates
+   and guides, the Liquidation Report, the review screen, Minutes,
+   Meeting mode and Certificates. Loaded after stage1.css.
+   ============================================================= */
+
+/* ---------- headings: a ruled ledger heading on the paper, never a coloured band ---------- */
+.sheet-h.band,.sheet-h.band:is(.todo,.tre,.sec,.navy,.month){background:transparent;color:var(--ink);border-radius:0;margin:0 var(--s4);padding:var(--s5) 0 var(--s2);border-bottom:1px solid var(--ink)}
+.sheet-h.band h2,.sheet-h.band.todo h2{font-size:15px;line-height:20px;color:var(--ink)}
+.sheet-h.band span,.sheet-h.band.todo span{font-size:13px;color:var(--ink-2);font-weight:500}
+.band-btn.sheet-h.band{width:auto}
+.band-btn:focus-visible{box-shadow:var(--ring)}
+
+/* ---------- targets: every text button is 44 px tall ---------- */
+.textbtn{min-height:44px;display:inline-flex;align-items:center;gap:var(--s1)}
+.tk-tbl .docs .textbtn{min-height:44px;min-width:44px;padding:0 var(--s2)} /* findings F3: was 37 × 26 */
+.toast .textbtn{min-height:36px}
+
+/* ---------- sign in: the wordmark is ink, like everywhere else ---------- */
+.si-mark{color:var(--ink);text-shadow:none}
+
+/* ---------- the event page: the timeline's "Now" is a plain ink point, no glow ---------- */
+.ph.now::after{background:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.ph-h .ph-you{color:var(--ink)}
+.ev-doc .stbtn.start{border-radius:var(--r-ctl)} /* "Start draft" was a 999 px pill */
+
+/* ---------- Budget Tracker: a thin rule of how much is used; the words carry the numbers ---------- */
+.gl-bar{height:4px;border-radius:1px}
+.gl-bar span{border-radius:1px}
+.gl > button,.gl.none{grid-template-areas:"n n" "s s" "b b"}
+
+/* ---------- Profile: the people are rows on the sheet, not cards ---------- */
+.roster-grid{gap:0;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));column-gap:var(--s5)}
+.rcard{background:transparent;box-shadow:none;border-radius:0;border-bottom:1px solid var(--rule);padding:var(--s3) 0}
+.rcard .av{box-shadow:inset 0 0 0 1px var(--rule-2);color:var(--ink)}
+
+/* ---------- phone top bars: a long title wraps instead of being cut off ---------- */
+.tb-title{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
+.rv-bar b{white-space:normal;overflow:visible;text-overflow:clip}
+.rv-bar span{white-space:normal}
+
+/* ---------- Minutes and Certificates: the lock note sits on the page, with a mark or the stamp ---------- */
+:is(#sec,#cert) .m-lock{background:var(--paper);box-shadow:inset 0 0 0 1px var(--rule-2);grid-template-columns:auto minmax(0,1fr) auto}
+:is(#sec,#cert) .m-lock.ret{box-shadow:inset 0 0 0 1px var(--sun)}
+:is(#sec,#cert) .m-lock > .mk{width:20px;height:20px;color:var(--stamp)}
+:is(#sec,#cert) .m-lock.ret > .mk{color:var(--sun)}
+.lock-stamp{display:inline-grid;justify-items:center;gap:2px;padding:5px 9px 4px;border:2.5px solid var(--stamp);border-radius:5px;color:var(--stamp);font:700 14px/1 "Montserrat",sans-serif;letter-spacing:.12em;transform:rotate(-6deg);opacity:.9;mix-blend-mode:multiply}
+.lock-stamp small{font-size:9.5px;letter-spacing:.06em;font-weight:600}
+@media print{ .lock-stamp{display:none} }
+@container app (max-width: 520px){ :is(#sec,#cert) .m-lock{grid-template-columns:auto minmax(0,1fr)} }
+
+/* ---------- the review screen: the sheet under a plain bar; the dock is the one control ---------- */
+.rv{background:#E4EEF8}
+.rv-bar{border-radius:var(--r-glass)}
+/* Meeting mode: the "Label speakers" box is tapped through its whole label, 44 px tall */
+.mt-check{min-height:44px;padding-right:var(--s2);cursor:pointer}
+/* Minutes and Certificates lists: rows sit at the top; the rail already carries the title on wide screens */
+:is(#sec,#cert) .main{align-content:start}
+@container app (min-width: 960px){ :is(#sec,#cert) .main > .hub-title{display:none} }
+/* Profile and Templates and guides: one sheet with ruled sections, like Events and the Inbox */
+#hubMain:is([data-tab="profile"],[data-tab="guides"]) > .sheet + .sheet{margin-top:calc(-1 * var(--s3));border-top-left-radius:0;border-top-right-radius:0}
+#hubMain:is([data-tab="profile"],[data-tab="guides"]) > .sheet:has(+ .sheet){border-bottom-left-radius:0;border-bottom-right-radius:0;box-shadow:inset 1px 1px 0 #fff}
+/* Meeting mode and the review screen sit under the same sky as the rest of the hub */
+.rv,.meet{background:#CFE9FF url(/assets/sky-wide.jpg) center/cover}
+/* Certificates: the name pager clears the dock */
+#cert .c-flip{margin-bottom:var(--s3)}
+#cert .main{padding-bottom:120px}

@@ -63,7 +63,7 @@ function row(x, verb, open) {
   const { d } = x, more = detail(x);
   const status = x.confirm ? "Changes to confirm" : x.returned ? "Returned" : x.stage === 4 ? "Approved" : WHERE[x.stage];
   if (verb && verb !== "Record" && ON_PAPER.includes(d.kind)) open = "open"; // a document that waits on you opens on the review screen
-  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}"><span class="ibt"><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span>${verb ? `<span class="vb">${esc(verb)}</span>` : ""}</button>
+  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}"><span class="ibt"><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span>${verb ? `<span class="ib-vb">${esc(verb)}</span>` : ""}</button>
     <button class="ibst k-${MKK(x)}" type="button" data-path="${d.key}" aria-label="${esc(status)}. See who signs"><span class="mk ${MKK(x)}" aria-hidden="true"></span>${esc(status)}</button></li>`;
 }
 const grp = (title, items, f) => `<h2 class="lgrp">${esc(title)}<span>${items.length}</span></h2><ul class="ibrows">${items.map(f).join("")}</ul>`;
@@ -142,11 +142,12 @@ export function openReview(adapter) {
   el.innerHTML = `<div class="rv-bar glass"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span><button class="icon-btn" type="button" data-rvx aria-label="Close. Your marks are saved"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="rv-scroll"><p class="rv-hint"></p><div class="rv-doc"></div><div class="rv-list"></div></div>
     <div class="rv-edit" hidden></div><div class="rv-foot"></div>`;
-  el.hidden = false;
+  el.hidden = false; behind(true);
   draw();
   el.querySelector("#rvT").focus();
 }
-function close() { box().hidden = true; screen = null; const done = A.onClose; A = null; if (done) done(); else dispatchEvent(new CustomEvent("hub:home")); }
+const behind = (on) => document.querySelectorAll("#device > :not(#review)").forEach((el) => (on ? el.setAttribute("inert", "") : el.removeAttribute("inert")));
+function close() { box().hidden = true; behind(false); screen = null; const done = A.onClose; A = null; if (done) done(); else dispatchEvent(new CustomEvent("hub:home")); }
 
 function draw() {
   const el = box(), list = marks(), who = A.st.review?.by, st = A.st;
@@ -182,7 +183,7 @@ function drawFoot() {
   const btn = (id, label, cls = "ghost", off = false) => `<button class="${cls}" type="button" data-rvact="${id}"${off ? " disabled" : ""}>${label}</button>`;
   let h = "";
   if (screen.mode === "mark")
-    h = btn("back", "Send back", "ghost", !list.length) + (edits ? btn("applyApprove", "Apply my changes and approve", "key") : btn("approve", A.approveLabel(u.role), "key"));
+    h = btn("back", "Send back") + (edits ? btn("applyApprove", "Apply my changes and approve", "key") : btn("approve", A.approveLabel(u.role), "key"));
   else if (screen.mode === "respond")
     h = btn("edit", "Edit it myself") + (A.st.review.kind === "confirm" ? btn("confirm", "Confirm the changes", "key") : btn("resend", edits ? "Apply and send to the Chair" : "Send to the Chair again", "key"));
   box().querySelector(".rv-foot").innerHTML = h;
@@ -239,6 +240,8 @@ function onClick(e) {
   const changes = marks();
   if (act === "approve") { const to = A.approveTo(st.stage); st.stage = to; st.marks = null; st.review = null; TR.logStage(st, to); A.save(); A.refresh(); TR.toast("Approved"); }
   if (act === "back") {
+    // never a dead button: with nothing marked yet, it says what to do first
+    if (!changes.length) { TR.toast("Tap the part of the paper that needs changing first, then send it back"); return; }
     st.review = { kind: "returned", by: u.name, role: u.role, at: Date.now(), changes }; st.marks = null; st.stage = 0; st.submitted = null;
     TR.logStage(st, 0, `Returned: ${changes.length} ${changes.length === 1 ? "mark" : "marks"} on the document`); A.save(); A.refresh(); TR.toast(`Sent back to the ${A.owner}`);
   }
@@ -262,7 +265,7 @@ function onClick(e) {
   }
   if (act === "edit") {
     if (st.review.kind === "confirm") { st.review.kind = "returned"; st.stage = 0; st.submitted = null; TR.logStage(st, 0, `Returned: the ${A.owner} will edit it`); A.save(); }
-    const done = A.onEdit; box().hidden = true; screen = null; A = null; done(); return;
+    const done = A.onEdit; box().hidden = true; behind(false); screen = null; A = null; done(); return;
   }
   close();
 }
@@ -285,9 +288,10 @@ export const secCls = (st) => (secReturned(st) ? "ret" : "s" + st.stage);
 export function secDock(st, p, paper) {
   const print = (cls) => `<button class="${cls}" type="button" id="${p}Print"><svg class="i"><use href="#i-print"/></svg>Print</button>`;
   const tot = `<div class="tot"><div class="l">${secLabel(st)}</div><div class="s">${paper}</div></div>`;
+  // with the Chair, or approved: the note above the page says so and holds Unsend / Back to draft; the dock just prints
+  const paperOnly = `<div class="tot"><div class="l">Paper</div><div class="s">${paper}</div></div>`;
   if (st.review?.kind === "confirm") return tot + print("ghost") + `<button class="key" type="button" data-${p}review>See the changes</button>`;
-  if (st.stage === 1) return tot + `<button class="ghost" type="button" id="${p}Unsend">Unsend</button>` + print("key");
-  if (st.stage === 4) return tot + `<button class="ghost" type="button" id="${p}Unlock">Back to draft</button>` + print("key");
+  if (st.stage === 1 || st.stage === 4) return paperOnly + print("key");
   return tot + print("ghost") + `<button class="key" type="button" id="${p}Send">Send to the Chair<svg class="i"><use href="#i-arrow"/></svg></button>`;
 }
 // a record saved before approvals existed gets the fields the chain needs
@@ -299,19 +303,25 @@ export function secUpgrade(st, approved) {
   return st;
 }
 // the note at the top of a Secretary document: where it is, and the one thing to do about it
+const approvedAt = (st) => ((st.log || []).filter((l) => l.to === 4).pop() || {}).at || 0;
+const stampDay = (t) => (t ? new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(t)).toUpperCase().replace(",", "") : "");
 export function secNote(st, kindName, ids) {
   const last = st.log[st.log.length - 1];
   let text = "", btn = "";
   if (secConfirm(st)) { text = `<b>${esc(st.review.by)} approved it with changes.</b> Confirm the changes to finish, or edit it yourself.`; btn = `<button class="key sm" type="button" ${ids.review}>See the changes</button>`; }
   else if (st.stage === 1) { text = `<b>With the ${CHAIR}.</b> It can’t be edited while the Chair reviews it. Unsend it to make changes.`; btn = `<button class="ghost sm" type="button" ${ids.unsend}>Unsend</button>`; }
-  else if (st.stage === 4) { text = `<b>Approved by the Chair.</b> ${kindName} can’t be edited, so what was shared stays the same. To change ${kindName === "These minutes" ? "them" : "it"}, go back to draft; the Chair approves ${kindName === "These minutes" ? "them" : "it"} again.`; btn = `<button class="ghost sm" type="button" ${ids.unlock}>Back to draft</button>`; }
+  else if (st.stage === 4) { text = `<span class="sr">Approved by the Chair. </span>${kindName} can’t be edited, so what was shared stays the same. To change ${kindName === "These minutes" ? "them" : "it"}, go back to draft; the Chair approves ${kindName === "These minutes" ? "them" : "it"} again.`; btn = `<button class="ghost sm" type="button" ${ids.unlock}>Back to draft</button>`; }
   else if (secReturned(st)) {
     const n = st.review?.kind === "returned" ? st.review.changes.length : 0;
     text = `<b>Returned by ${esc(last.by)}.</b> ${n ? `${n} ${n === 1 ? "mark" : "marks"} on the document.` : esc(last.note.replace(/^Returned:?\s*/, "") || "No note.")} Fix it, then send it again.`;
     if (n) btn = `<button class="key sm" type="button" ${ids.review}>See the marks</button>`;
   }
   if (!text) return "";
-  return `<div class="m-lock${secReturned(st) ? " ret" : ""}" role="note"><svg class="i" aria-hidden="true"><use href="#${secReturned(st) ? "i-arrow" : "i-check"}"/></svg><p>${text}</p>${btn}</div>`;
+  // approved: a small rubber stamp (the same object as on the Treasurer's paper); otherwise the status mark
+  const ok = st.stage === 4 && !secConfirm(st), at = ok ? approvedAt(st) : 0;
+  const lead = ok ? `<span class="lock-stamp" aria-hidden="true" data-rot="-6deg">APPROVED<small>${esc(stampDay(at))}</small></span>`
+    : `<span class="mk ${secConfirm(st) || secReturned(st) ? "ret" : "wait"}" aria-hidden="true"></span>`;
+  return `<div class="m-lock${secReturned(st) ? " ret" : ""}${ok ? " ok" : ""}" role="note"${ok ? ` data-at="${at}"` : ""}>${lead}<p>${text}</p>${btn}</div>`;
 }
 
 /* ---------------- the Treasurer's Budget Request ---------------- */

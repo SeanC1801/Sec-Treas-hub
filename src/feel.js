@@ -57,7 +57,7 @@ async function render() {
   for (const [k, [len, draw]] of Object.entries(SOUNDS)) { const c = new OfflineAudioContext(1, Math.ceil(44100 * (len + 0.02)), 44100); draw(c); out[k] = await c.startRendering(); }
   return out;
 }
-export const played = []; // a record of what played, for the checks (scripts/stage1-check.mjs)
+export const played = []; // a record of what played, for the checks (scripts/hub-check.mjs)
 // Plays only if sound is on, the tab is visible, and the person has already touched the page.
 export async function sfx(name) {
   if (!feel.sound || document.hidden || !gestured || !SOUNDS[name]) return false;

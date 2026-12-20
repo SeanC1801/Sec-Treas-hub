@@ -5,6 +5,7 @@
 // When it’s ready, the Secretary sends the batch to the AUF-ACM Chair, who approves it (src/review.js).
 import { TR } from "./prototype.js";
 import { me } from "./session.js";
+import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate } from "./review.js";
 
 const $ = (s, r = document) => r.querySelector(s);
@@ -216,11 +217,13 @@ function render() {
       <main class="main" id="certMain">${list ? listView() : note(c) + (DB.step !== "review" && c.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, names: namesView }[DB.step](c)}</fieldset>` : { details: detailsView, names: namesView, review: reviewView }[DB.step](c))}</main></div>
     <div class="dock-wrap"><div class="dock glass">${dockView(c, list)}</div></div>`;
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
+  // the first look after the Chair approved it: the stamp in the note lands (src/moments.js)
+  const ok = root.querySelector(".m-lock.ok"); if (ok && c) landStamp("ct:" + c.id, +ok.dataset.at, ok.querySelector(".lock-stamp"), ok);
 }
 // a batch with the Chair, or approved, is locked: nothing changes until it's unsent or goes back to draft
 const note = (c) => secNote(c, "This batch", { review: "data-creview", unsend: 'id="cUnsend"', unlock: 'id="cUnlock"' });
 function dockView(c, list) {
-  if (list) return `<div class="tot"><div class="l">Batches</div><div class="v">${DB.list.length}</div></div><button class="key" type="button" id="cNew">New batch<svg class="i"><use href="#i-arrow"/></svg></button>`;
+  if (list) return `<span style="flex:1"></span><button class="key" type="button" id="cNew">New batch<svg class="i"><use href="#i-arrow"/></svg></button>`;
   const P = people(c);
   if (DB.step === "review")
     return secDock(c, "c", P.length ? `${Math.min(DB.at, P.length - 1) + 1} of ${P.length} · A4` : "No names")
@@ -230,7 +233,7 @@ function dockView(c, list) {
 }
 function listView() {
   const rows = DB.list.slice().sort((a, b) => b.updated - a.updated).map((c) => `<li class="hrow"><button class="go" type="button" data-copen="${c.id}"><span><span class="nm">${esc(c.event || "Untitled event")}</span><span class="mt">${TYPES[c.type].label} · ${esc(dShort(c.date))} · ${people(c).length} names</span></span></button><span class="stbtn ${secCls(c)}" style="text-decoration:none;cursor:default">${secLabel(c)}</span></li>`).join("");
-  return `<div class="hub-title"><div class="kicker">Secretary</div><h1>Certificates</h1></div><section class="sheet"><div class="sheet-h"><h2>Batches</h2><p class="lede">One batch is one event and one type. Tap one to print it again.</p></div><ul class="rows">${rows || '<li><p class="empty">No batches yet.</p></li>'}</ul></section>`;
+  return `<section class="sheet"><div class="sheet-h"><h2>Batches</h2><p class="lede">One batch is one event and one type. Tap one to print it again.</p></div><ul class="rows">${rows || '<li><p class="empty">No batches yet.</p></li>'}</ul></section>`;
 }
 function detailsView(c) {
   const types = Object.entries(TYPES).map(([k, t]) => `<button type="button" class="tagbtn" role="radio" aria-checked="${c.type === k}" data-ctype="${k}">${t.label}</button>`).join("");
@@ -265,7 +268,7 @@ function reviewView(c) {
   DB.at = Math.min(DB.at || 0, P.length - 1);
   const p = P[DB.at];
   return `<h2 class="sr" tabindex="-1">Preview and print</h2><div class="cpaper" aria-label="Certificate for ${esc(p.name)}">${certHTML(c, p)}</div>
-    <div class="c-flip"><button class="ghost sm" type="button" id="cPrev" aria-label="Previous name"${DB.at === 0 ? " disabled" : ""}>←</button><span><b>${esc(p.name)}</b>${p.dup ? ' <span class="c-warn">Repeated. Remove it in Names</span>' : ""}${tooLong(p.name) ? ' <span class="c-warn">Too long to fit. Shorten it in Names</span>' : ""}</span><button class="ghost sm" type="button" id="cNext" aria-label="Next name"${DB.at === P.length - 1 ? " disabled" : ""}>→</button></div>
+    <div class="c-flip"><button class="ghost sm" type="button" id="cPrev" aria-label="Previous name">←</button><span><b>${esc(p.name)}</b>${p.dup ? ' <span class="c-warn">Repeated. Remove it in Names</span>' : ""}${tooLong(p.name) ? ' <span class="c-warn">Too long to fit. Shorten it in Names</span>' : ""}</span><button class="ghost sm" type="button" id="cNext" aria-label="Next name">→</button></div>
     <p class="hint">A4 landscape. Print all saves one PDF with a page per name.</p>`;
 }
 
@@ -313,8 +316,8 @@ root.addEventListener("click", (e) => {
   if (q("#cUnsend")) { c.stage = 0; c.submitted = null; c.review = c.marks = null; TR.logStage(c, 0, "Unsent"); save(); render(); TR.toast("Unsent. It’s back to draft"); return; }
   if (q("#cUnlock")) { c.stage = 0; c.submitted = null; c.review = c.marks = null; TR.logStage(c, 0, "Back to draft"); save(); render(); TR.toast("Back to draft. Send it to the Chair again when it’s ready"); return; }
   if (q("[data-creview]")) { dispatchEvent(new CustomEvent("hub:review", { detail: "ct:" + c.id })); return; }
-  if (q("#cPrev")) { DB.at = Math.max(0, DB.at - 1); save(false); render(); $("#cPrev")?.focus(); return; }
-  if (q("#cNext")) { DB.at = DB.at + 1; save(false); render(); $("#cNext")?.focus(); return; }
+  if (q("#cPrev")) { if (!DB.at) { TR.toast("This is the first name"); return; } DB.at = Math.max(0, DB.at - 1); save(false); render(); $("#cPrev")?.focus(); return; }
+  if (q("#cNext")) { if (DB.at >= people(cur()).length - 1) { TR.toast("This is the last name"); return; } DB.at = DB.at + 1; save(false); render(); $("#cNext")?.focus(); return; }
   if (q("#cPrint")) {
     const P = people(c); if (!P.length) { TR.toast("Add names first"); return; }
     const B = blockers(P);

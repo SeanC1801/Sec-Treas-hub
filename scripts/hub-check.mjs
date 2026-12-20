@@ -1,5 +1,7 @@
-// Stage 1 checks: Events, Inbox, one document (Budget Request) and the finished-document moment.
-//   node scripts/stage1-check.mjs [baseUrl] [outDir]      (default http://localhost:5173 and ./.ui-check)
+// Checks for every screen of the hub (Stage 1: Events, Inbox, the Budget Request and its finished moment;
+// Stage 2: sign in, the event page, Budget Tracker, Profile, Templates and guides, the Liquidation Report,
+// the review screen, Minutes, Meeting mode and Certificates).
+//   node scripts/hub-check.mjs [baseUrl] [outDir] [--stage 1|2]   (default http://localhost:5173, ./.ui-check, every screen)
 // Runs Chrome, Brave or Chromium in headless mode over the DevTools protocol with a throwaway profile:
 // the app starts from its own sample data, nothing on your browser changes, and nothing is installed.
 // Exits 1 if any check fails. Screenshots and report.json go to outDir.
@@ -20,12 +22,15 @@ import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const BASE = process.argv[2] || "http://localhost:5173";
-const OUT = process.argv[3] || join(ROOT, ".ui-check");
+const ARGS = process.argv.slice(2), STAGE = ARGS.includes("--stage") ? +ARGS[ARGS.indexOf("--stage") + 1] : 0;
+const POS = ARGS.filter((a, i) => !a.startsWith("--") && ARGS[i - 1] !== "--stage");
+const BASE = POS[0] || "http://localhost:5173";
+const OUT = POS[1] || join(ROOT, ".ui-check");
 const BROWSERS = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", "/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", "/Applications/Chromium.app/Contents/MacOS/Chromium", "/usr/bin/google-chrome", "/usr/bin/chromium"];
 const BIN = process.env.CHROME || BROWSERS.find(existsSync);
 if (!BIN) { console.error("No Chromium browser found. Set CHROME=/path/to/chrome"); process.exit(2); }
 mkdirSync(OUT, { recursive: true });
+try { const r = await fetch(BASE + "/"); if (!r.ok) throw new Error(r.status); } catch { console.error(`Nothing answers at ${BASE}. Start the app first (npm run dev), or pass its address.`); process.exit(2); }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const fails = [], report = { screens: {}, alerts: {}, motion: {}, sound: {} };
 const fail = (area, msg) => { fails.push(`${area}: ${msg}`); };
@@ -34,6 +39,14 @@ const fail = (area, msg) => { fails.push(`${area}: ${msg}`); };
 const PORT = 9300 + Math.floor(Math.random() * 500);
 const prof = mkdtempSync(join(tmpdir(), "stage1-"));
 const br = spawn(BIN, ["--headless=new", `--remote-debugging-port=${PORT}`, `--user-data-dir=${prof}`, "--no-first-run", "--no-default-browser-check", "--hide-scrollbars", "--autoplay-policy=no-user-gesture-required", "about:blank"], { stdio: "ignore" });
+// close the headless browser however the check ends (a failure used to leave it running)
+const closeBrowser = () => { try { br.kill(); } catch {} try { rmSync(prof, { recursive: true, force: true }); } catch {} };
+process.on("exit", closeBrowser);
+process.on("uncaughtException", (e) => { console.error("The check stopped: " + e.message); process.exit(2); });
+process.on("unhandledRejection", (e) => { console.error("The check stopped: " + (e?.message || e)); process.exit(2); });
+process.on("SIGINT", () => process.exit(130)); process.on("SIGTERM", () => process.exit(143));
+// and the whole run gives up after 30 minutes
+setTimeout(() => { console.error("The check took over 30 minutes and was stopped."); process.exit(2); }, 30 * 60000).unref();
 async function wsUrl() { for (let i = 0; i < 60; i++) { try { const l = await (await fetch(`http://127.0.0.1:${PORT}/json/list`)).json(); const p = l.find((t) => t.type === "page"); if (p) return p.webSocketDebuggerUrl; } catch {} await sleep(200); } throw new Error("the browser did not start"); }
 const ws = new WebSocket(await wsUrl());
 await new Promise((r) => ws.addEventListener("open", r, { once: true }));
@@ -44,7 +57,8 @@ ws.addEventListener("message", (m) => {
   if (d.method === "Runtime.exceptionThrown") consoleErrors.push(d.params.exceptionDetails.exception?.description || d.params.exceptionDetails.text);
   if (d.method === "Runtime.consoleAPICalled" && d.params.type === "error") consoleErrors.push(d.params.args.map((a) => a.value ?? a.description).join(" "));
 });
-const send = (method, params = {}) => new Promise((ok, no) => { const i = ++id; pend.set(i, [ok, no]); ws.send(JSON.stringify({ id: i, method, params })); });
+// every browser call gives up after 60 s, so a stuck page fails the check instead of hanging it
+const send = (method, params = {}) => new Promise((ok, no) => { const i = ++id; const t = setTimeout(() => { pend.delete(i); no(new Error(`the browser did not answer ${method} within 60 s`)); }, 60000); pend.set(i, [(v) => { clearTimeout(t); ok(v); }, (e) => { clearTimeout(t); no(e); }]); ws.send(JSON.stringify({ id: i, method, params })); });
 const js = async (expr) => { const r = await send("Runtime.evaluate", { expression: expr, awaitPromise: true, returnByValue: true, userGesture: false }); if (r.exceptionDetails) throw new Error(r.exceptionDetails.exception?.description || r.exceptionDetails.text); return r.result.value; };
 await send("Page.enable"); await send("Runtime.enable");
 // count every sound that actually starts (and every AudioContext), before the app's own code runs
@@ -76,6 +90,7 @@ const SCREENS = [
   { name: "inbox", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "inbox", evPage: null }) },
   { name: "inbox-chair", setup: SESSION("president", "Test Chair") + UI({ view: "hub", tab: "inbox", evPage: null }) },
   { name: "document", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=br:hack"` },
+  { name: "document-budget", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=br:hack"`, act: `document.querySelector('[data-to="items"]')?.click()` },
   // busy: the Treasurer sends the sample budget request, then each inbox is looked at
   { name: "inbox-busy", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "inbox", evPage: null }) },
   { name: "inbox-chair-busy", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: SESSION("president", "Test Chair") + UI({ view: "hub", tab: "inbox", evPage: null }) },
@@ -83,7 +98,24 @@ const SCREENS = [
   { name: "events-returned", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT,
     then2: `(()=>{const k="sectreas:treasurer:v1",d=JSON.parse(localStorage.getItem(k));d.S.stage=0;d.S.submitted=null;d.S.step="review";(d.S.log||(d.S.log=[])).push({to:0,at:Date.now(),by:"Test Chair",role:"president",note:"Returned: Please add the quotation for the lunches."});localStorage.setItem(k,JSON.stringify(d));})()`,
     then3: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), expect: "Waiting on you" },
-];
+].map((s) => ({ ...s, stage: 1 })).concat([
+  { name: "signin", setup: `localStorage.removeItem("sectreas:session:v1");` },
+  { name: "event-page", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: "cid" }) },
+  { name: "tracker", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "tracker", tkView: "glance", evPage: null }) },
+  { name: "tracker-sheet", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "tracker", tkView: "sheet", evPage: null }) },
+  { name: "profile", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "profile", evPage: null }) },
+  { name: "guides", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "guides", evPage: null }) },
+  { name: "liquidation", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=lr:cid"` },
+  { name: "liquidation-receipts", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=lr:cid"`, act: `document.querySelector('[data-to="items"]')?.click()` },
+  { name: "review-chair", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: SESSION("president", "Test Chair") + UI({ view: "hub", tab: "inbox", evPage: null }), act: `document.querySelector('.ibrow [data-open]')?.click()` },
+  { name: "events-secretary", setup: SESSION("secretary", "Test Secretary") + UI({ view: "hub", tab: "events", evPage: null }) },
+  { name: "inbox-secretary", setup: SESSION("secretary", "Test Secretary") + UI({ view: "hub", tab: "inbox", evPage: null }) },
+  { name: "minutes-list", setup: SESSION("secretary", "Test Secretary") + UI({ view: "sec", tab: "events", evPage: null }) },
+  { name: "minutes", setup: SESSION("secretary", "Test Secretary") + UI({ view: "hub", tab: "events", evPage: null }), after: `location.hash = "#doc=mn:m091126"` },
+  { name: "meeting-mode", setup: SESSION("secretary", "Test Secretary") + UI({ view: "sec", tab: "events", evPage: null }), act: `(async () => { document.querySelector("#mNew")?.click(); ${wait(500)} document.querySelector('[data-to="notes"]')?.click(); ${wait(400)} document.querySelector("#mLive")?.click(); ${wait(300)} if (!document.querySelector(".meet:not([hidden])")) throw new Error("Meeting mode did not open"); })()` },
+  { name: "certs-list", setup: SESSION("secretary", "Test Secretary") + UI({ view: "cert", tab: "events", evPage: null }) },
+  { name: "certs", setup: SESSION("secretary", "Test Secretary") + UI({ view: "hub", tab: "events", evPage: null }), after: `location.hash = "#doc=ct:c-ga-fac"` },
+].map((s) => ({ ...s, stage: 2 })));
 const WIDTHS = [[375, 812, true], [1280, 800, false], [1440, 900, false]];
 
 /* ---------------- 1. screens ---------------- */
@@ -91,11 +123,23 @@ const SCAN = String.raw`(async () => {
   const out = { overflowX: false, offscreen: [], truncated: [], covered: [], small: [], contrast: [] };
   const W = innerWidth, H = innerHeight;
   out.overflowX = document.documentElement.scrollWidth > W + 1;
-  const vis = (el) => { const s = getComputedStyle(el); if (s.visibility === "hidden" || s.display === "none" || +s.opacity === 0) return false; const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; };
+  // visible: rendered, not transparent, and not clipped shut by an ancestor (a closed editor, a collapsed section)
+  const vis = (el) => {
+    const s = getComputedStyle(el); if (s.visibility === "hidden" || s.display === "none" || +s.opacity === 0) return false;
+    const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) return false;
+    for (let p = el.parentElement; p && p !== document.body; p = p.parentElement) {
+      const ps = getComputedStyle(p); if (+ps.opacity === 0) return false;
+      if (/(hidden|clip)/.test(ps.overflowX + ps.overflowY)) { const q = p.getBoundingClientRect(); if (Math.min(r.right, q.right) - Math.max(r.left, q.left) < 1 || Math.min(r.bottom, q.bottom) - Math.max(r.top, q.top) < 1) return false; }
+    }
+    return true;
+  };
+  // an open full-screen dialog (the review screen, Meeting mode) is the screen: what is behind it is not
+  const modal = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].find((d) => !d.hidden && getComputedStyle(d).display !== "none" && d.getBoundingClientRect().width > W * 0.8);
+  const scope = modal || document;
   const label = (el) => (el.id ? "#" + el.id : el.tagName.toLowerCase() + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "")) + " '" + (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().slice(0, 40).replace(/\s+/g, " ") + "'";
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
   const covered = (el) => { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > H || r.left < 0 || r.right > W) return null; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && t !== el && !el.contains(t) && !t.contains(el) ? t : null; };
-  const hits = [...document.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=radio],[role=switch],[tabindex]:not([tabindex='-1'])")].filter(vis);
+  const hits = [...scope.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=radio],[role=switch],[tabindex]:not([tabindex='-1'])")].filter(vis);
   for (const el of hits) {
     const r = el.getBoundingClientRect();
     if (r.right > W + 1 && !inScroller(el)) out.offscreen.push(label(el));
@@ -104,10 +148,13 @@ const SCAN = String.raw`(async () => {
       el.scrollIntoView({ block: "center", inline: "nearest" }); await new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r)));
       const t = covered(el); if (t) out.covered.push(label(el) + " under " + label(t));
     }
-    const inline = el.tagName === "A" && getComputedStyle(el).display === "inline";
+    const inline = (el.tagName === "A" && getComputedStyle(el).display === "inline") || !!el.closest(".rv-doc [data-rv]");
+    // a checkbox or radio inside its label is tapped through the whole label
+    const lab = /^(checkbox|radio)$/.test(el.type || "") && el.closest("label"), lr = lab && lab.getBoundingClientRect();
+    if (lab && lr.width >= 44 && lr.height >= 44) continue;
     if (!inline && (r.width < 44 || r.height < 44)) out.small.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
   }
-  document.querySelectorAll("*").forEach((el) => { const s = getComputedStyle(el); if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1 && vis(el)) out.truncated.push(label(el)); });
+  scope.querySelectorAll("*").forEach((el) => { const s = getComputedStyle(el); if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1 && vis(el)) out.truncated.push(label(el)); });
   scrollTo(0, 0); document.querySelectorAll("#hub,#app,.main").forEach((m) => (m.scrollTop = 0));
   // contrast: text colour on the composited background colours up the tree; images count as the light sky
   const rgba = (c) => { const m = c.match(/[\d.]+/g); return m ? [+m[0], +m[1], +m[2], m[3] == null ? 1 : +m[3]] : [0, 0, 0, 0]; };
@@ -118,7 +165,8 @@ const SCAN = String.raw`(async () => {
   const seen = new Set(), tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 2) });
   for (let n; (n = tw.nextNode());) {
     const el = n.parentElement; if (!el || seen.has(el) || !vis(el)) continue; seen.add(el);
-    if (el.closest("[aria-hidden=true],svg,.sr,.paper,#printArea")) continue; // the printed paper is a document, not interface
+    if (el.closest("[aria-hidden=true],svg,.sr,.paper,.pg,.mpg,.mpaper,#printArea")) continue; // printed pages keep the chapter's own format; they are documents, not interface
+    if (modal && !modal.contains(el)) continue;
     const r = el.getBoundingClientRect(); if (r.bottom < 0 || r.top > H) continue;
     const s = getComputedStyle(el), bg = bgOf(el), c = over(rgba(s.color), bg), L1 = lum(c), L2 = lum(bg), ratio = (Math.max(L1, L2) + 0.05) / (Math.min(L1, L2) + 0.05);
     if (ratio < 4.5) out.contrast.push(label(el) + " " + ratio.toFixed(2) + ":1");
@@ -129,10 +177,12 @@ const SCAN = String.raw`(async () => {
 for (const [w, h, mobile] of WIDTHS) {
   await send("Emulation.setDeviceMetricsOverride", { width: w, height: h, deviceScaleFactor: 1, mobile });
   await send("Emulation.setTouchEmulationEnabled", { enabled: mobile });
-  for (const sc of [...SCREENS, { name: "finished", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=br:hack"`, approve: true }]) {
+  const FIN = { name: "finished", stage: 1, setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=br:hack"`, approve: true };
+  for (const sc of [...SCREENS, FIN].filter((x) => !STAGE || x.stage === STAGE)) {
     if (sc.approve) { await open(sc.setup, sc.after); await js(APPROVE + UI({ view: "flow" }) + HOLD); await send("Page.reload"); await sleep(1700); }
     else await open(sc.setup, sc.after);
     if (sc.then) { await js(sc.then + HOLD.replace("treasurer|ui", "ui")); await send("Page.reload"); await sleep(1300); }
+    if (sc.act) { await js(sc.act); await sleep(900); }
     if (sc.then2) { await js(sc.then2 + ";" + HOLD); await sleep(300); await js(sc.then3); await send("Page.reload"); await sleep(1300); }
     if (sc.expect) { const t = await js("document.body.innerText"); const ok = t.includes(sc.expect) && !/never sent|was due/i.test(t); report.alerts[`${sc.name}@${w}`] = { expect: sc.expect, ok }; if (!ok) fail("alerts", `${sc.name}@${w}: "${sc.expect}" not shown`); console.log(`${ok ? "ok  " : "FAIL"} ${sc.name}@${w}: "${sc.expect}" shown`); }
     const shot = await send("Page.captureScreenshot", { format: "png" });
@@ -186,6 +236,7 @@ for (const [motion, media] of [["full", "no-preference"], ["reduced", "reduce"],
     ink: await moment("ink", BR, INK, 1100, "window.__inked"),
     send: await moment("send", BR, SEND, 1500, `document.querySelector("#hdBadge").dataset.stage === "1"`),
     stamp: await moment("stamp", { ...BR, approve: true }, null, 1300, `document.querySelector("#paperBox").classList.contains("stamped")`),
+    "stamp-minutes": await moment("stamp-minutes", { s: SESSION("secretary", "Test Secretary") + UI({ view: "hub", tab: "events", evPage: null }) }, `location.hash = "#doc=mn:m091126"`, 1300, `("mn:m091126" in JSON.parse(localStorage.getItem("sectreas:seen:v1") || "{}")) && !!document.querySelector("#sec .lock-stamp")`),
   };
 }
 for (const [motion, set] of Object.entries(runs)) for (const [k, m] of Object.entries(set)) {

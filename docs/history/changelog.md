@@ -139,4 +139,28 @@ How to check any entry yourself: `git show <commit> --stat`.
   - **Budget Request:** the dock's meter is gone (its words stay); the total no longer counts up; the approval track and the rail's finished steps use the marks instead of green dots; the phone step tabs fit at 375 px; every target is 44 px; the step numbers pass 4.5:1.
   - **The finished moment:** the APPROVED stamp lands once on the owner's own letter the first time they see it approved (right after recording the CSC's approval, or on the next open). The dock then says what to do next.
   - **Profile → Sound and motion:** sound off by default with a volume, and motion System / Full / Reduced.
-  - **Checks:** `npm run check:stage1` (scripts/stage1-check.mjs) screenshots every Stage 1 screen at 375, 1280 and 1440 px and checks targets, contrast, overflow, covered buttons, the removed alerts, motion and sound. All pass.
+  - **Checks:** `npm run check` (scripts/hub-check.mjs) screenshots every Stage 1 screen at 375, 1280 and 1440 px and checks targets, contrast, overflow, covered buttons, the removed alerts, motion and sound. All pass.
+- **Stage 2, the same day** (Sean: "Start Stage 2"):
+  - **A bug from Stage 1, fixed:** the Events ledger's class names (`.ledger`, `.lhead`, `.lrow`) were already used by the Budget Request and Liquidation Report sheets, so their column headings broke (Units floating, "Allotted" past the sheet's edge). Renamed to `.evl`, `.evl-h`, `.evl-r`; the Budget step is now in the checks.
+  - **Every screen:** coloured section bands are ruled headings; text buttons are 44 px (the Budget Tracker's Open and Start were 37 × 26, findings F3); long titles wrap in the phone top bars and the review bar.
+  - **Sign in:** the wordmark is ink (it was white on the light sky, 1.25:1).
+  - **Event page:** the header no longer repeats the statuses; "Now" is a plain ink point; "Start draft" is not a pill.
+  - **Budget Tracker:** no percentage column; a 4 px rule instead of an 8 px bar.
+  - **Profile:** signatories are rows, not cards.
+  - **Minutes and Certificates:** the lock note is a white note with a status mark; approved ones carry a small APPROVED stamp that lands once.
+  - **Review screen:** everything behind it is inert while it is open.
+  - **Checks:** `npm run check` covers 25 screens at 375, 1280 and 1440 px (`--stage 1` or `--stage 2` for one stage). It skips controls clipped inside closed editors and anything behind an open full-screen dialog, and counts tappable words on the paper as text (WCAG 2.5.8).
+  - **After a fresh audit found 4 strong tells:**
+    - The Minutes and Certificates lists start at the top, and the title isn't repeated on wide screens. The dock no longer repeats the count.
+    - "Send back" (review screen) and "Build the minutes draft" (Meeting mode) are never disabled; they say what to do first.
+    - The Budget Tracker's bars are gone: they repeated the words above them (DESIGN_BRIEF §10.7). Over-budget events stay amber, in words.
+    - The approved note holds the status and Back to draft; the dock shows the paper and Print. The note's Unsend and Back to draft were also in the dock, which put two buttons with one id on the page.
+  - **After a second fresh audit found 5 strong tells:**
+    - The Minutes and Certificates lists drop their repeated title; the top bar and rail already name them.
+    - Profile and Templates and guides each read as one sheet instead of stacked panels.
+    - Meeting mode and the review screen sit under the sky. Meeting mode shows no "0" beside an empty list.
+    - The Liquidation Report dock no longer repeats the amount allotted.
+    - The certificate pager sits above the dock, and Prev and Next are never disabled; they say when you're at the first or last name.
+    - The event page header shows the venue only; the step list there was a repeat.
+  - `npm run check` now says plainly when no app is running at the address.
+  - The check script no longer hangs: a browser step with no answer in 60 s fails the check, a run over 30 minutes stops, and the headless browser closes however the check ends.

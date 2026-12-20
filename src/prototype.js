@@ -216,7 +216,7 @@ function remainL(){const A=lAllot(),T=lActual(),n=lPending();
   if(!L.req)return{t:"No request picked",c:""};
   if(n)return{t:`${n} ${n===1?"receipt needs":"receipts need"} a price`,c:"over"};
   const df=A-T,w=df>=0?"excess":"deficit",v=peso(Math.abs(df));
-  return wide()?{t:`${v} ${w} · of ${peso(A)} allotted`,c:df>=0?"left":"over"}:{t:`${v} ${w}`,c:df>=0?"left":"over"};}
+  return {t:`${v} ${w}`,c:df>=0?"left":"over"};} /* the rail shows the allotted amount; the dock doesn't repeat it */
 /* the total is set at once: counting it up changed the text inside a live region, so screen readers heard numbers mid-count (Dec 20) */
 function countTo(v){const el=$("#totV");if(!el)return;D().shown=v;el.textContent=peso(v);}
 

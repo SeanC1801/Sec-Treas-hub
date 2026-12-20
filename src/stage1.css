@@ -50,15 +50,15 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .lst.k-todo{color:var(--pencil);font-weight:500}.lst.k-prog{color:var(--ink)}.lst.k-wait{color:var(--stamp)}.lst.k-done{color:var(--leaf)}.lst.k-ret{color:var(--sun)}
 
 /* ---------- Events: one ledger sheet ---------- */
-.ledger{padding:0 var(--s5) var(--s3)}
-.ledger + .ledger{margin-top:var(--s4)}
-.lhead,.lgo{display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center}
-.lhead{grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px)) 44px;padding:var(--s4) 0 var(--s2);border-bottom:3px double var(--rule-2);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
+.evl{padding:0 var(--s5) var(--s3)}
+.evl + .evl{margin-top:var(--s4)}
+.evl-h,.lgo{display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center}
+.evl-h{grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px)) 44px;padding:var(--s4) 0 var(--s2);border-bottom:3px double var(--rule-2);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
 .lgrp{display:flex;gap:var(--s2);align-items:baseline;margin:0;padding:var(--s5) 0 var(--s2);border-bottom:1px solid var(--ink);font-size:13px;line-height:18px;font-weight:700;color:var(--ink)}
 .lgrp span{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.ledger.other .lgrp{padding-top:var(--s4)}
+.evl.other .lgrp{padding-top:var(--s4)}
 .lrows{list-style:none;margin:0;padding:0}
-.lrow{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--rule)}
+.evl-r{display:grid;grid-template-columns:minmax(0,1fr) 44px;align-items:center;border-bottom:1px solid var(--rule)}
 .lgo{all:unset;box-sizing:border-box;display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center;width:100%;min-height:68px;padding:var(--s3) 0;cursor:pointer;border-radius:2px}
 .lgo:focus-visible{box-shadow:inset 0 0 0 2px var(--action)}
 @media (hover:hover) and (pointer:fine){ .lgo:hover{background:var(--open)} }
@@ -70,15 +70,15 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .lnm .mt{font-size:13px;line-height:18px;color:var(--ink-2)}
 .lnext{font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
 .lc .lbl{display:none}
-.lrow .ev-x{position:static;width:44px;height:44px}
+.evl-r .ev-x{position:static;width:44px;height:44px}
 .lnone{margin:0;padding:var(--s5) 0 var(--s4);color:var(--ink-2);max-width:620px}
 .lnone b{display:block;margin-bottom:var(--s1);font-size:17px;line-height:24px;color:var(--ink)}
-.ledger .rows{border-top:0}
+.evl .rows{border-top:0}
 /* the event page's waiting line is information, not an alarm */
 .ev-next{color:var(--ink)} .ev-next::before{display:none}
 @container app (max-width: 900px){
-  .ledger{padding:0 var(--s4) var(--s2)}
-  .lhead{display:none}
+  .evl{padding:0 var(--s4) var(--s2)}
+  .evl-h{display:none}
   .lgo{display:block;position:relative;padding:var(--s3) 0 var(--s3) 68px}
   .ldt{position:absolute;left:0;top:var(--s3);width:60px}
   .ldt b{font-size:14px;white-space:nowrap}
@@ -98,7 +98,7 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .ibt{display:grid;gap:1px;min-width:0}
 .ibt .nm{font-weight:700;font-size:16px;line-height:22px;overflow-wrap:anywhere}
 .ibt .mt{font-size:13px;line-height:18px;color:var(--ink-2)}
-.ibrow .vb{font-size:14px;font-weight:700;color:var(--key);padding-right:var(--s2)}
+.ibrow .ib-vb{font-size:14px;font-weight:700;color:var(--key);padding-right:var(--s2)}
 .ibst{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 0 0 var(--s3);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--stamp)}
 .ibst:focus-visible{box-shadow:var(--ring);border-radius:var(--r-ctl)}
 .ibst.k-ret{color:var(--sun)}.ibst.k-done{color:var(--leaf)}.ibst.k-prog{color:var(--ink)}
@@ -148,8 +148,8 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 #phoneTabs .tb-n{border-radius:4px}
 .side-nav .nav-count{border-radius:0}
 /* Events: the search and filters are the head of the ledger sheet, not a panel of their own */
-.lib-top:has(+ .lib-months > .ledger:first-child){border-radius:var(--r-paper) var(--r-paper) 0 0;box-shadow:inset 1px 1px 0 #fff;border-bottom:1px solid var(--rule);z-index:1}
-.lib-top + .lib-months > .ledger:first-child{margin-top:calc(-1 * var(--s3));border-radius:0 0 var(--r-paper) var(--r-paper)}
-.lib-top + .lib-months > .ledger:first-child .lhead{padding-top:var(--s3)}
+.lib-top:has(+ .lib-months > .evl:first-child){border-radius:var(--r-paper) var(--r-paper) 0 0;box-shadow:inset 1px 1px 0 #fff;border-bottom:1px solid var(--rule);z-index:1}
+.lib-top + .lib-months > .evl:first-child{margin-top:calc(-1 * var(--s3));border-radius:0 0 var(--r-paper) var(--r-paper)}
+.lib-top + .lib-months > .evl:first-child .evl-h{padding-top:var(--s3)}
 /* phone step tabs: all four fit at 375 px (Details, Program, Budget, Preview), so none is cut at the edge */
 @container app (max-width: 420px){ .br .tabs ol{gap:var(--s3);justify-content:space-between} .br .tabs .stepbtn{font-size:12.5px} .br .stepbtn[data-done="true"]::before{margin-right:4px} }
