@@ -1,0 +1,88 @@
+/* Glass, round 4 (section G, approved from prototypes/directions-v2/glass.html).
+   Controls only, in exactly three places:
+     (a) the document dock (#dock) of the Budget Request and the Liquidation Report
+     (b) the Events List / Grid switch and the Treasurer / Secretary switch (.seg)
+     (c) on phones, the routing slip that folds into a bar with a grabber (.slip)
+   Never on paper, lists, tables, cards, Inbox rows, folders, the sidebar or the stamp. No glass on glass.
+   At most three glass surfaces on screen. `npm run check` fails if .glass appears anywhere else.
+   The ladder: 0 opaque (the floor; also reduced transparency, more contrast and forced colours)
+               1 blur + saturate where the browser can blur
+               2 Chromium only: edge refraction from an SVG map (never needed for legibility)
+   tune() in src/glass.js raises --g-a until every label passes 4.5:1 over what is really behind,
+   and keeps the glass pale blue. Over navy (the evening) even 0.87 reads as a solid bar, so the solid pale-blue bar is used there. */
+:root{
+  --g-tint:236,246,255; --g-a:.66; --g-blur:14px; --g-sat:1.8; --g-solid:#EEF6FE;
+  --p-tint:18,55,102; --p-a:.9;
+  --g-rim:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(10,35,66,.10);  /* light from the top-left */
+  --g-drop:6px 10px 24px -12px rgba(6,26,51,.5);                                             /* shadow falls down-right */
+}
+.glass{position:relative;background:var(--g-solid);color:var(--b-navy,#0A2342);box-shadow:var(--g-rim),var(--g-drop);-webkit-backdrop-filter:none;backdrop-filter:none}
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  html:not(.g-solid) body:not(.solid) .glass{background:rgba(var(--g-tint),var(--g-a));
+    -webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat))}
+}
+@supports (backdrop-filter:url(#x)){
+  html.g-refract:not(.g-solid) body:not(.solid) .glass[data-refract]{backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat)) var(--refract,)}
+}
+.glass.g-op{background:var(--g-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+@media (prefers-reduced-transparency:reduce),(prefers-contrast:more){.glass{background:var(--g-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@media (forced-colors:active){.glass{background:Canvas!important;border:1px solid CanvasText;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;box-shadow:none}.g-lens{background:Highlight!important}.g-goo{display:none}}
+
+/* ---------- (a) the dock: a floating glass bar. Outer radius 30 = inner 24 + padding 6 (concentric) ---------- */
+#dock.glass{border-radius:30px;padding:6px 6px 6px 18px;gap:8px;color:var(--b-navy);min-height:60px}
+#dock.glass .tot .l,#dock.glass .tot .s,#dock.glass .msg span,#dock.glass .msg small{color:#2E4F74}
+#dock.glass .tot .v,#dock.glass .msg,#dock.glass .msg b{color:var(--b-navy)}
+#dock.glass .tot .s.over{color:#1D4FA8} #dock.glass .tot .s.left{color:var(--b-navy)}
+#dock.glass .key{height:48px;border-radius:24px;background:rgba(var(--p-tint),var(--p-a));color:#fff;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.28),2px 4px 10px -6px rgba(6,26,51,.6)}
+body.solid #dock.glass .key,#dock.glass.g-op .key,html.g-solid #dock.glass .key{background:var(--b-navy)}
+#dock.glass .ghost{height:48px;border-radius:24px;background:transparent;color:var(--b-navy);border-color:transparent;box-shadow:none}
+@media (hover:hover) and (pointer:fine){ #dock.glass .ghost:hover{background:rgba(10,35,66,.07)} }
+#dock.glass .icon-btn{color:var(--b-navy)}
+/* Send → Cancel / Send (clip 1): one pill stretches, bulges and splits; the goo is a fixed SVG filter, only transform and opacity move */
+.g-slot{position:relative;height:48px;flex:none}
+.g-slot>.g-one,.g-slot>.g-pair{position:absolute;inset:0;display:flex;gap:6px;justify-content:flex-end}
+.g-slot>.g-one .key{width:100%}
+.g-slot [inert]{opacity:0}
+.g-goo{position:absolute;inset:-14px;filter:url(#goo-v1);pointer-events:none;opacity:0}
+.g-goo i{position:absolute;top:14px;height:48px;border-radius:24px;background:rgb(var(--p-tint));transform-origin:50% 50%}
+#dock.confirming .g-side{opacity:.45;transition:opacity .18s cubic-bezier(.22,1,.36,1)}
+
+/* ---------- (b) the switches: the track is the one glass surface; the lens is its thicker glass, not a second layer.
+   Track radius 22 = lens radius 18 + padding 4 ---------- */
+.seg.glass{display:inline-flex;position:relative;padding:0;border-radius:22px;height:44px;gap:0}
+.seg.glass button{position:relative;z-index:1;height:44px;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:transparent!important;color:#3D5A78;font-weight:500;box-shadow:none!important}
+.seg.glass button[aria-checked="true"]{color:var(--b-navy)}
+.g-lens{position:absolute;top:4px;left:0;height:36px;width:0;border-radius:18px;background:rgba(255,255,255,.86);pointer-events:none;transform-origin:0 50%;
+  box-shadow:inset 1.5px 1.5px 0 #fff,inset -1px -1px 0 rgba(10,35,66,.12),2px 3px 8px -4px rgba(6,26,51,.45)}
+.seg.glass:not(.g-ready) .g-lens{opacity:0}
+.seg.glass button:focus-visible{outline:2px solid var(--b-navy);outline-offset:-4px}
+
+/* ---------- (c) phones: the routing slip folds into a bar with a grabber (clip 2). The clip box is not glass; only .slip is ---------- */
+.g-slipwrap{display:none}
+.g-slipwrap.on{display:block;position:absolute;left:var(--s2,8px);right:var(--s2,8px);z-index:6;pointer-events:none}
+.g-slipbox{position:absolute;left:0;right:0;bottom:0;height:var(--slip-h,300px);overflow:hidden;border-radius:0 0 26px 26px;pointer-events:none}
+.g-shade{position:absolute;left:0;right:0;bottom:0;height:var(--slip-h,300px);border-radius:26px;box-shadow:var(--g-drop);transform-origin:50% 100%;pointer-events:none}
+.slip.glass{position:absolute;left:0;right:0;bottom:0;height:var(--slip-h,300px);border-radius:26px;padding:0 16px 14px;pointer-events:auto;touch-action:none;box-shadow:var(--g-rim)}
+.slip .g-grab{display:block;width:100%;height:52px;border:0;background:transparent;padding:0;text-align:left;position:relative;color:var(--b-navy);font:500 var(--fs-body)/1.3 var(--sans);touch-action:none;cursor:pointer}
+.slip .g-grab::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(10,35,66,.35)}
+.slip .g-grab span{display:block;padding-top:14px}
+.slip .g-grab em{font-style:normal;color:#3D5A78}
+.slip .g-body ol{list-style:none;margin:0;padding:0}
+.slip .g-body li{display:grid;grid-template-columns:16px 1fr auto;gap:10px;align-items:center;min-height:40px;padding:0 10px;border-radius:10px;font-size:var(--fs-sm)} /* 10 = 26 − 16 */
+.slip .g-body li b{font-weight:500;color:var(--b-navy)}
+.slip .g-body li span{color:#3D5A78;font-size:var(--fs-xs)}
+.slip .g-body li.now{background:rgba(255,255,255,.7)}
+.slip .g-body li.now b{font-weight:700}
+.slip .g-body li i{width:12px;height:12px;border-radius:50%;box-shadow:inset 0 0 0 2px #577A9E}
+.slip .g-body li.past i{background:#577A9E;box-shadow:none}
+.slip .g-body li.now i{background:var(--b-navy);box-shadow:none}
+.slip .g-body h2{display:none}
+.slip .g-st{margin:0 0 8px;padding:0 10px;font-size:var(--fs-sm);line-height:18px;color:#2E4F74}
+.slip .g-st b{display:block;color:var(--b-navy);font-weight:700}
+/* phones: the status card's place is the slip */
+html.g-slip-on #device[data-view="flow"] #statusBar{display:none}
+/* the slip bar sits above the dock: the document scrolls far enough that nothing ends up under it */
+html.g-slip-on #device[data-view="flow"] .app{scroll-padding-bottom:210px}
+html.g-slip-on #device[data-view="flow"] .app::after{content:"";display:block;height:64px}
+/* over navy the dock is the solid bar (glass does not read there); a dimmer pale tint so it does not glare in the evening */
+.device.evening #dock.glass.g-op{background:#D9E6F2!important}

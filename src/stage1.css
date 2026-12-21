@@ -46,15 +46,15 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .badge::before{width:14px;height:14px;border-radius:0;-webkit-mask:var(--mk) center/contain no-repeat;mask:var(--mk) center/contain no-repeat;--mk:var(--mk-prog)}
 .badge:is([data-stage="1"],[data-stage="2"],[data-stage="3"])::before{--mk:var(--mk-wait)}
 .badge[data-stage="4"]::before{--mk:var(--mk-done);transform:rotate(-8deg)}
-.lst{display:inline-flex;align-items:center;gap:6px;font-size:13px;line-height:18px;font-weight:600;white-space:nowrap}
+.lst{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);line-height:18px;font-weight:500;white-space:nowrap}
 .lst.k-todo{color:var(--pencil);font-weight:500}.lst.k-prog{color:var(--ink)}.lst.k-wait{color:var(--stamp)}.lst.k-done{color:var(--leaf)}.lst.k-ret{color:var(--sun)}
 
 /* ---------- Events: one ledger sheet ---------- */
 .evl{padding:0 var(--s5) var(--s3)}
 .evl + .evl{margin-top:var(--s4)}
 .evl-h,.lgo{display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center}
-.evl-h{grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px)) 44px;padding:var(--s4) 0 var(--s2);border-bottom:3px double var(--rule-2);font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
-.lgrp{display:flex;gap:var(--s2);align-items:baseline;margin:0;padding:var(--s5) 0 var(--s2);border-bottom:1px solid var(--ink);font-size:13px;line-height:18px;font-weight:700;color:var(--ink)}
+.evl-h{grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px)) 44px;padding:var(--s4) 0 var(--s2);border-bottom:3px double var(--rule-2);font-size:var(--fs-sm);line-height:18px;font-weight:500;color:var(--ink-2)}
+.lgrp{display:flex;gap:var(--s2);align-items:baseline;margin:0;padding:var(--s5) 0 var(--s2);border-bottom:1px solid var(--ink);font-size:var(--fs-sm);line-height:18px;font-weight:700;color:var(--ink)}
 .lgrp span{font-weight:500;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .evl.other .lgrp{padding-top:var(--s4)}
 .lrows{list-style:none;margin:0;padding:0}
@@ -62,17 +62,17 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .lgo{all:unset;box-sizing:border-box;display:grid;grid-template-columns:96px minmax(0,1fr) repeat(4,minmax(92px,120px));gap:0 var(--s3);align-items:center;width:100%;min-height:68px;padding:var(--s3) 0;cursor:pointer;border-radius:2px}
 .lgo:focus-visible{box-shadow:inset 0 0 0 2px var(--action)}
 @media (hover:hover) and (pointer:fine){ .lgo:hover{background:var(--open)} }
-.ldt{display:grid;font-size:13px;line-height:17px;color:var(--ink-2);font-variant-numeric:tabular-nums}
-.ldt b{font-size:15px;line-height:20px;color:var(--ink)}
+.ldt{display:grid;font-size:var(--fs-sm);line-height:17px;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.ldt b{font-size:var(--fs-body);line-height:20px;color:var(--ink)}
 .ldt.nd{color:var(--pencil)}
 .lnm{display:grid;gap:1px;min-width:0}
 .lnm .nm{font-weight:700;line-height:20px;overflow-wrap:anywhere}
-.lnm .mt{font-size:13px;line-height:18px;color:var(--ink-2)}
-.lnext{font-size:13px;line-height:18px;font-weight:600;color:var(--ink)}
+.lnm .mt{font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
+.lnext{font-size:var(--fs-sm);line-height:18px;font-weight:500;color:var(--ink)}
 .lc .lbl{display:none}
 .evl-r .ev-x{position:static;width:44px;height:44px}
 .lnone{margin:0;padding:var(--s5) 0 var(--s4);color:var(--ink-2);max-width:620px}
-.lnone b{display:block;margin-bottom:var(--s1);font-size:17px;line-height:24px;color:var(--ink)}
+.lnone b{display:block;margin-bottom:var(--s1);font-size:var(--fs-md);line-height:24px;color:var(--ink)}
 .evl .rows{border-top:0}
 /* the event page's waiting line is information, not an alarm */
 .ev-next{color:var(--ink)} .ev-next::before{display:none}
@@ -81,7 +81,7 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
   .evl-h{display:none}
   .lgo{display:block;position:relative;padding:var(--s3) 0 var(--s3) 68px}
   .ldt{position:absolute;left:0;top:var(--s3);width:60px}
-  .ldt b{font-size:14px;white-space:nowrap}
+  .ldt b{font-size:var(--fs-sm);white-space:nowrap}
   .lnm{margin-bottom:var(--s1)}
   .lc{display:inline-block;margin:2px var(--s4) 0 0}
   .lc:empty{display:none}
@@ -96,10 +96,10 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .ibrow .go:focus-visible{box-shadow:inset 0 0 0 2px var(--action)}
 @media (hover:hover) and (pointer:fine){ .ibrow .go:hover{background:var(--open)} }
 .ibt{display:grid;gap:1px;min-width:0}
-.ibt .nm{font-weight:700;font-size:16px;line-height:22px;overflow-wrap:anywhere}
-.ibt .mt{font-size:13px;line-height:18px;color:var(--ink-2)}
-.ibrow .ib-vb{font-size:14px;font-weight:700;color:var(--key);padding-right:var(--s2)}
-.ibst{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 0 0 var(--s3);font-size:13px;line-height:18px;font-weight:600;white-space:nowrap;cursor:pointer;color:var(--stamp)}
+.ibt .nm{font-weight:700;font-size:var(--fs-body);line-height:22px;overflow-wrap:anywhere}
+.ibt .mt{font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
+.ibrow .ib-vb{font-size:var(--fs-sm);font-weight:700;color:var(--key);padding-right:var(--s2)}
+.ibst{all:unset;box-sizing:border-box;display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 0 0 var(--s3);font-size:var(--fs-sm);line-height:18px;font-weight:500;white-space:nowrap;cursor:pointer;color:var(--stamp)}
 .ibst:focus-visible{box-shadow:var(--ring);border-radius:var(--r-ctl)}
 .ibst.k-ret{color:var(--sun)}.ibst.k-done{color:var(--leaf)}.ibst.k-prog{color:var(--ink)}
 @media (hover:hover) and (pointer:fine){ .ibst:hover{text-decoration:underline;text-underline-offset:3px} }
@@ -126,7 +126,7 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .feel{padding:var(--s2) var(--s4) var(--s3)}
 .feel-row{display:flex;gap:var(--s4);align-items:center;justify-content:space-between;padding:var(--s3) 0;border-bottom:1px solid var(--rule)}
 .feel-row:last-child{border-bottom:0}
-.feel-row p{margin:var(--s1) 0 0;max-width:600px;font-size:13px;line-height:18px;color:var(--ink-2)}
+.feel-row p{margin:var(--s1) 0 0;max-width:600px;font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
 .feel-row.vol{justify-content:flex-start}
 .feel-row.vol input{flex:1;max-width:280px;min-height:44px;accent-color:var(--key)}
 .feel-sw{min-width:72px}
@@ -152,4 +152,4 @@ html.rm .band-btn .chev,html.rm .ev .chev,html.rm .grp-h .chev{transition:none!i
 .lib-top + .lib-months > .evl:first-child{margin-top:calc(-1 * var(--s3));border-radius:0 0 var(--r-paper) var(--r-paper)}
 .lib-top + .lib-months > .evl:first-child .evl-h{padding-top:var(--s3)}
 /* phone step tabs: all four fit at 375 px (Details, Program, Budget, Preview), so none is cut at the edge */
-@container app (max-width: 420px){ .br .tabs ol{gap:var(--s3);justify-content:space-between} .br .tabs .stepbtn{font-size:12.5px} .br .stepbtn[data-done="true"]::before{margin-right:4px} }
+@container app (max-width: 420px){ .br .tabs ol{gap:var(--s3);justify-content:space-between} .br .tabs .stepbtn{font-size:var(--fs-xs)} .br .stepbtn[data-done="true"]::before{margin-right:4px} }

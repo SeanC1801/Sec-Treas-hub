@@ -58,12 +58,17 @@ function detail(x) {
 }
 
 // one line per document: what it is, its latest news, and its status (a mark and a word; tap it for who signs)
+// each document carries its folder past sign-in: the type is a folder tab in its type's tint (one system with the sign-in folders)
+const FOLDER = { br: "budget", bp: "budget", lr: "liq", mn: "min", ct: "cert" };
 const MKK = (x) => (x.confirm || x.returned ? "ret" : x.stage === 4 ? "done" : x.stage >= 1 ? "wait" : "prog");
 function row(x, verb, open) {
   const { d } = x, more = detail(x);
   const status = x.confirm ? "Changes to confirm" : x.returned ? "Returned" : x.stage === 4 ? "Approved" : WHERE[x.stage];
   if (verb && verb !== "Record" && ON_PAPER.includes(d.kind)) open = "open"; // a document that waits on you opens on the review screen
-  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}"><span class="ibt"><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span>${verb ? `<span class="ib-vb">${esc(verb)}</span>` : ""}</button>
+  // The Bureau: the routing string in the list: one dot per desk, steel up to the desk that has it now
+  const desks = d.kind === "br" || d.kind === "lr" ? ["Draft", "Chair", "Adviser", "CSC Treasurer", "CSC"] : null;
+  const route = desks ? `<span class="iroute" aria-hidden="true">${desks.map((n, i) => `<i class="${i < x.stage || x.stage === 4 ? "past" : i === x.stage && !x.returned ? "now" : ""}" title="${n}"></i>`).join("")}</span>` : "";
+  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}">${route}<span class="ibt"><span class="iftab" style="--f:var(--f-${FOLDER[d.kind] || "budget"})">${esc(d.type)}</span><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span>${verb ? `<span class="ib-vb">${esc(verb)}</span>` : ""}</button>
     <button class="ibst k-${MKK(x)}" type="button" data-path="${d.key}" aria-label="${esc(status)}. See who signs"><span class="mk ${MKK(x)}" aria-hidden="true"></span>${esc(status)}</button></li>`;
 }
 const grp = (title, items, f) => `<h2 class="lgrp">${esc(title)}<span>${items.length}</span></h2><ul class="ibrows">${items.map(f).join("")}</ul>`;
@@ -78,11 +83,13 @@ export function inboxHTML({ todo, progress, done }, role) {
   const signer = role === "president" || role === "adviser";
   const open = signer ? "path" : "open"; // a signer looks at where a document is; only its owner opens it from this list
   const mine = todo.filter((g) => g.items.length);
-  let html = mine.map((g) => grp(g.title, g.items, (x) => row(x, g.verb, g.open))).join("");
-  if (!mine.length) html = `<p class="lnone"><b>Nothing waits on you${progress.length || done.length ? "." : ", and nothing is out."}</b>${progress.length || done.length ? "Everything below is with someone else, or finished." : NONE[role]}</p>`;
+  // The Bureau: what waits on you is a folder of its own (a tab, a steel edge); the rest sits on one soft block
+  const n = mine.reduce((a, g) => a + g.items.length, 0);
+  const desk = mine.length ? `<section class="sheet inbox-sheet desk-folder"><h2 class="ftab">Waiting on you<span>${n}</span></h2>${mine.length === 1 ? `<ul class="ibrows">${mine[0].items.map((x) => row(x, mine[0].verb, mine[0].open)).join("")}</ul>` : mine.map((g) => grp(g.title, g.items, (x) => row(x, g.verb, g.open))).join("")}</section>` : "";
+  let html = mine.length ? "" : `<p class="lnone"><b>Nothing waits on you${progress.length || done.length ? "." : ", and nothing is out."}</b>${progress.length || done.length ? "Everything below is with someone else, or finished." : NONE[role]}</p>`;
   if (progress.length) html += grp(signer ? "With others" : "Sent, with others", progress, (x) => row(x, "", open));
   if (done.length) html += grp("Approved this month", done, (x) => row(x, "", open));
-  return `<section class="sheet inbox-sheet">${html}</section>`;
+  return `${desk}${html ? `<section class="sheet inbox-sheet">${html}</section>` : ""}`;
 }
 
 /* ---------------- the review screen: mark the paper, then approve or send back ----------------
@@ -139,7 +146,7 @@ export function openReview(adapter) {
     });
   }
   el.dataset.kind = A.kind;
-  el.innerHTML = `<div class="rv-bar glass"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span><button class="icon-btn" type="button" data-rvx aria-label="Close. Your marks are saved"><svg class="i"><use href="#i-x"/></svg></button></div>
+  el.innerHTML = `<div class="rv-bar surf"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span><button class="icon-btn" type="button" data-rvx aria-label="Close. Your marks are saved"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="rv-scroll"><p class="rv-hint"></p><div class="rv-doc"></div><div class="rv-list"></div></div>
     <div class="rv-edit" hidden></div><div class="rv-foot"></div>`;
   el.hidden = false; behind(true);

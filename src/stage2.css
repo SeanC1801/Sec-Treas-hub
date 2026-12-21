@@ -7,8 +7,8 @@
 
 /* ---------- headings: a ruled ledger heading on the paper, never a coloured band ---------- */
 .sheet-h.band,.sheet-h.band:is(.todo,.tre,.sec,.navy,.month){background:transparent;color:var(--ink);border-radius:0;margin:0 var(--s4);padding:var(--s5) 0 var(--s2);border-bottom:1px solid var(--ink)}
-.sheet-h.band h2,.sheet-h.band.todo h2{font-size:15px;line-height:20px;color:var(--ink)}
-.sheet-h.band span,.sheet-h.band.todo span{font-size:13px;color:var(--ink-2);font-weight:500}
+.sheet-h.band h2,.sheet-h.band.todo h2{font-size:var(--fs-body);line-height:20px;color:var(--ink)}
+.sheet-h.band span,.sheet-h.band.todo span{font-size:var(--fs-sm);color:var(--ink-2);font-weight:500}
 .band-btn.sheet-h.band{width:auto}
 .band-btn:focus-visible{box-shadow:var(--ring)}
 
@@ -45,8 +45,8 @@
 :is(#sec,#cert) .m-lock.ret{box-shadow:inset 0 0 0 1px var(--sun)}
 :is(#sec,#cert) .m-lock > .mk{width:20px;height:20px;color:var(--stamp)}
 :is(#sec,#cert) .m-lock.ret > .mk{color:var(--sun)}
-.lock-stamp{display:inline-grid;justify-items:center;gap:2px;padding:5px 9px 4px;border:2.5px solid var(--stamp);border-radius:5px;color:var(--stamp);font:700 14px/1 "Montserrat",sans-serif;letter-spacing:.12em;transform:rotate(-6deg);opacity:.9;mix-blend-mode:multiply}
-.lock-stamp small{font-size:9.5px;letter-spacing:.06em;font-weight:600}
+.lock-stamp{display:inline-grid;justify-items:center;gap:2px;padding:5px 9px 4px;border:2.5px solid var(--stamp);border-radius:5px;color:var(--stamp);font:700 var(--fs-sm)/1 var(--sans);letter-spacing:.12em;transform:rotate(-6deg);opacity:.9;mix-blend-mode:multiply}
+.lock-stamp small{font-size:var(--fs-xs);letter-spacing:.06em;font-weight:500}
 @media print{ .lock-stamp{display:none} }
 @container app (max-width: 520px){ :is(#sec,#cert) .m-lock{grid-template-columns:auto minmax(0,1fr)} }
 
@@ -66,3 +66,10 @@
 /* Certificates: the name pager clears the dock */
 #cert .c-flip{margin-bottom:var(--s3)}
 #cert .main{padding-bottom:120px}
+
+/* On a computer the hub renders at 90%, the way it looks with the browser zoomed out to 90% (the lead's request, Dec 20).
+   Only the stage is scaled: exports, the Word copy and print measure outside it and keep their real sizes.
+   Phones and touch screens stay at 100% so every target keeps its full 44 px. */
+@media screen and (min-width: 1024px) and (pointer: fine){
+  .stage{zoom:.9;height:calc(100dvh / .9)}
+}

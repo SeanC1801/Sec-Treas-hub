@@ -33,7 +33,7 @@ export function anim(el, frames, { dur = T.fast, delay = 0, easing = EASE } = {}
 /* ---------------- sound ---------------- */
 let ctx = null, bufs = null, gestured = false;
 // nothing may play before the person has touched the page
-addEventListener("pointerdown", () => (gestured = true), { capture: true, once: true });
+addEventListener("pointerdown", () => { gestured = true; if (feel.sound && !bufs) { try { ctx ||= new AudioContext(); render().then((b) => (bufs = b)); } catch {} } }, { capture: true, once: true });
 addEventListener("keydown", () => (gestured = true), { capture: true, once: true });
 
 function noise(c, len) { const b = c.createBuffer(1, Math.ceil(c.sampleRate * len), c.sampleRate), d = b.getChannelData(0); let s = 7; for (let i = 0; i < d.length; i++) { s = (s * 16807) % 2147483647; d[i] = (s / 2147483647) * 2 - 1; } return b; }
@@ -49,7 +49,8 @@ function knock(c, t0, f, peak) { const o = c.createOscillator(); o.type = "trian
 export const SOUNDS = {
   ink: [0.09, (c) => nz(c, 0, 0.09, "highpass", 2600, 0.7, 0.22, 0.002, 0.045)], // a nib on paper · twin: the line settles from pencil to ink
   send: [0.26, (c) => nz(c, 0, 0.26, "bandpass", 1900, 1.1, 0.32, 0.03, 0.2, 650)], // a sheet sliding into a tray · twin: the paper lifts and the status reads "Sent"
-  approve: [0.44, (c) => { thump(c, 0, 115, 44, 0.9, 0.17); nz(c, 0, 0.08, "lowpass", 1100, 0.6, 0.5, 0.002, 0.05); nz(c, 0.15, 0.28, "bandpass", 900, 0.8, 0.14, 0.03, 0.24); }], // a stamp, then the paper settles · twin: the APPROVED stamp lands
+  approve: [0.3, (c) => { nz(c, 0, 0.07, "lowpass", 900, 0.7, 0.55, 0.002, 0.05); thump(c, 0.004, 90, 70, 0.95, 0.26); }], // a rubber stamp: a filtered noise burst and a low tone falling from 90 to 70 Hz · twin: the stamp strikes and the sheet dips
+  open: [0.4, (c) => nz(c, 0, 0.4, "bandpass", 500, 0.6, 0.16, 0.16, 0.22, 1500)], // a breath of air across paper · twin: the sound choice turns to "Sound is on"
   error: [0.26, (c) => { knock(c, 0, 210, 0.3); knock(c, 0.12, 210, 0.22); }], // two soft knocks, same pitch · twin: the banner saying what is missing
 };
 async function render() {

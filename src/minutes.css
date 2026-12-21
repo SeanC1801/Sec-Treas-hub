@@ -6,7 +6,7 @@
 #sec{display:none}
 .device[data-view="sec"] #sec{display:block;position:absolute;inset:0;overflow:auto;overscroll-behavior:contain;scroll-padding-bottom:140px}
 #sec svg.i{pointer-events:none}
-.rail-p{margin:0;color:var(--ink-2);font-size:14px;line-height:20px}
+.rail-p{margin:0;color:var(--ink-2);font-size:var(--fs-sm);line-height:20px}
 .pencil{color:var(--pencil);font-weight:500}
 
 /* attendance + editors */
@@ -19,15 +19,15 @@
 
 /* action items: a ledger per group */
 .m-group{padding:0}
-.m-thead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);padding:var(--s2) var(--s4);font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2);border-bottom:1.5px solid var(--rule-2)}
+.m-thead{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:var(--s3);padding:var(--s2) var(--s4);font-size:var(--fs-xs);line-height:16px;font-weight:500;color:var(--ink-2);border-bottom:1.5px solid var(--rule-2)}
 .m-rows{list-style:none;margin:0;padding:0}
 .m-row{border-bottom:1px solid var(--rule)}
 .m-row.open{background:var(--open)}
 .m-rowbtn{all:unset;box-sizing:border-box;display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:var(--s3);width:100%;padding:var(--s3) var(--s4);cursor:pointer}
 .m-rowbtn:focus-visible{box-shadow:inset 0 0 0 2px var(--action)}
 .m-rowbtn .nm{font-weight:700;line-height:20px;overflow-wrap:anywhere}
-.m-rowbtn .mt{grid-column:1;font-size:13px;line-height:18px;color:var(--ink-2);overflow-wrap:anywhere}
-.m-rowbtn .due{grid-column:2;grid-row:1/3;font-size:13px;line-height:20px;font-weight:600;text-align:right;white-space:nowrap}
+.m-rowbtn .mt{grid-column:1;font-size:var(--fs-sm);line-height:18px;color:var(--ink-2);overflow-wrap:anywhere}
+.m-rowbtn .due{grid-column:2;grid-row:1/3;font-size:var(--fs-sm);line-height:20px;font-weight:500;text-align:right;white-space:nowrap}
 .m-ed{display:grid;gap:var(--s4);padding:0 var(--s4) var(--s4)}
 .m-ed .m-foot{margin-top:0}
 @media (hover:hover) and (pointer:fine){ .m-row:not(.open) .m-rowbtn:hover{background:var(--open)} }
@@ -82,7 +82,7 @@
 #sec > .dock-wrap{flex:none}
 
 /* final minutes: a note above the locked editors (fields can't change until "Back to draft") */
-:is(#sec,#cert) .m-lock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);border-radius:var(--r-paper);background:var(--leaf-bg);color:var(--ink);font-size:14px;line-height:20px}
+:is(#sec,#cert) .m-lock{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s3);align-items:center;padding:var(--s3) var(--s4);border-radius:var(--r-paper);background:var(--leaf-bg);color:var(--ink);font-size:var(--fs-sm);line-height:20px}
 :is(#sec,#cert) .m-lock p{margin:0}
 :is(#sec,#cert) .m-lock > svg.i{color:var(--leaf);width:20px;height:20px;stroke-width:2.2}
 @container app (max-width: 520px){ :is(#sec,#cert) .m-lock{grid-template-columns:auto minmax(0,1fr)} :is(#sec,#cert) .m-lock :is(.ghost,.key){grid-column:1 / -1;justify-self:start} }

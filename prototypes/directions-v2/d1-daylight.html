@@ -1,0 +1,395 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direction 1: Daylight · SecTreas Hub v2</title>
+<link rel="preload" href="fonts/bricolage.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Bricolage Grotesque";src:url(fonts/bricolage.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Newsreader";src:url(fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
+</style>
+</head>
+<body class="mock">
+<div id="ctl"></div>
+<header class="top">
+  <p><b>Direction 1 of 3</b> · SecTreas Hub v2 · blue and white only</p>
+  <h1>Daylight: the work moves through one day</h1>
+  <p>The sky follows the document from a pale morning while you draft, to the AUF-ACM blue of midday while it's with the signers, to the deep blue hour when the last signature lands. The sun's path is the one line through every screen.</p>
+</header>
+<main id="frames"></main>
+<section class="spec" id="spec"></section>
+
+<script type="module">
+import { DATA, DOCS, WORD, esc, mount, anim, ambient, play, inkLine, line, T, EASE, contrast, prefs, pauseKey } from "./shared.js";
+
+/* tokens: every colour is a blue from the AUF-ACM logos (sky ≈ #62B6F2, cyan ≈ #00B4D8) or white */
+const C = { navy: "#0A2342", ink: "#0B2A4A", ink2: "#3D5A78", pencil: "#56718F", brand: "#62B6F2", cyan: "#00B4D8", pale: "#EAF5FD", mist: "#D3EAFA", white: "#FFFFFF", rule: "#DCE8F3", railText: "#BFD9F2" };
+
+/* one marks system: 24-unit box, 2-unit grid, 1.75 stroke. Status is the shape and the word; colour is always navy. */
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="a-todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-dasharray="3 3" stroke-linecap="round"/></symbol>
+<symbol id="a-prog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M4 12a8 8 0 0 0 16 0Z" fill="currentColor"/></symbol>
+<symbol id="a-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.9" fill="currentColor"/><path d="M8.5 12h7M13 9l2.6 3-2.6 3" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="a-done" viewBox="0 0 24 24"><g transform="rotate(-8 12 12)" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="3"/><path d="M8.2 12.3l2.6 2.6 5-5.6"/></g></symbol>
+<symbol id="a-ret" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M15.5 10H10a2.6 2.6 0 0 0 0 5.2h4.6M12.4 13.1l2.2 2.1-2.2 2.1"/></g></symbol>
+<filter id="a-cloud" x="-20%" y="-20%" width="140%" height="140%"><feTurbulence type="fractalNoise" baseFrequency=".007 .018" numOctaves="4" seed="11"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.5 -.7"/><feGaussianBlur stdDeviation="2"/></filter>
+<filter id="a-grain"><feTurbulence type="fractalNoise" baseFrequency=".9" numOctaves="2" seed="3"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 .1  0 0 0 0 .25  0 0 0 .06 0"/></filter>
+</defs></svg>`;
+document.body.insertAdjacentHTML("afterbegin", SPRITE);
+const mk = (st, s = 16, col = C.ink) => `<svg class="mk" width="${s}" height="${s}" style="color:${col}" aria-hidden="true"><use href="#a-${st}"/></svg>`;
+const mkw = (st) => `<span class="mkw">${mk(st)}<span>${WORD[st]}</span></span>`;
+
+/* the generated sky: three times of day, all blue, stacked and cross-faded by the document's state */
+const SKY = {
+  morning: "linear-gradient(180deg,#9FCFF5 0%,#C9E5FA 45%,#EAF5FD 100%)",
+  midday: "linear-gradient(180deg,#2F8FD8 0%,#62B6F2 42%,#B4DDF9 85%,#DDF0FC 100%)",
+  bluehour: "linear-gradient(180deg,#061A33 0%,#0A2342 35%,#174A86 75%,#3F86C8 100%)",
+};
+const sky = (t = "midday", sunAt = 0.5) => `<div class="sky" style="--t:${sunAt}">
+  ${Object.entries(SKY).map(([k, g]) => `<div class="sky-l sky-${k}" style="background:${g};opacity:${k === t ? 1 : 0}"></div>`).join("")}
+  <svg class="clouds" viewBox="0 0 1000 600" preserveAspectRatio="none" aria-hidden="true"><rect width="1000" height="600" filter="url(#a-cloud)"/></svg>
+  <div class="stars" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+  <div class="sun" style="transform:translate(${sunXY(sunAt).x}cqw,${sunXY(sunAt).y}cqh)"><i></i></div>
+  <svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#a-grain)"/></svg>
+</div>`;
+function sunXY(t) { return { x: 30 + 64 * t, y: 40 - 30 * Math.sin(Math.PI * t) }; }
+
+/* the shell you liked: a navy sidebar that floats beside a white sheet over the sky */
+const NAV = ["Events", "Inbox", "Budget Tracker", "Profile"];
+const rail = (on) => `<aside class="rail"><div class="wm"><span class="dot"></span>sectreas <b>hub</b></div><nav aria-label="Main">${NAV.map((n) => `<a ${n === on ? 'aria-current="page"' : ""}>${n}${n === "Inbox" ? '<span class="cnt">1</span>' : ""}</a>`).join("")}</nav><div class="me"><b>Test Officer</b><span>Treasurer</span></div></aside>`;
+const tabs = (on) => `<nav class="tabs" aria-label="Main">${NAV.map((n) => `<a ${n === on ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`;
+
+/* ---------------- screens ---------------- */
+function landing(phone) {
+  // the same sidebar becomes the sign-in panel; beside it, the real Events sheet on a visible grid
+  const preview = `<div class="pv" aria-label="A preview of the Events screen">
+    <div class="pv-row pv-head"><span>Date</span><span>Activity</span><span>Budget</span><span>Liquidation</span></div>
+    ${DATA.events.slice(0, 4).map((e) => `<div class="pv-row"><span class="num">${e.date || "No date"}</span><b>${esc(e.name)}</b><span>${mkw(e.docs.Budget)}</span><span>${e.docs.Liquidation ? mkw(e.docs.Liquidation) : ""}</span></div>`).join("")}</div>`;
+  return `<div class="A land ${phone ? "ph" : ""}">${sky("morning", 0.08)}
+    <div class="gridlines" aria-hidden="true"></div>
+    <aside class="rail sign"><div class="wm"><span class="dot"></span>sectreas <b>hub</b></div>
+      <div class="sign-body"><p class="kick">AUF-ACM Student Chapter · Treasurer and Secretary</p><h1>Sign in</h1>
+        <p>Budget requests, liquidation reports, minutes and certificates, from the first draft to the last signature.</p>
+        <button type="button" class="key light">Continue with Google</button><p class="small">Use your @auf.edu.ph account.</p></div>
+      <div class="gate" role="group" aria-label="Sound"><p><b>Sound is off.</b> Soft paper and stamp sounds at five moments. Nothing plays until you choose.</p><div><button type="button" class="ghost light" data-gate="on">Turn sound on</button><button type="button" class="ghost light" data-gate="off">Keep it quiet</button></div></div></aside>
+    ${phone ? "" : `<section class="sheet pv-sheet"><p class="kick">Events</p><h2>Every activity</h2>${preview}</section>`}
+    <button type="button" class="snd" aria-pressed="${prefs.sound}">${prefs.sound ? "Sound on" : "Sound off"}</button>${pauseKey()}
+  </div>`;
+}
+
+function events(phone) {
+  const groups = ["Coming up", "Past", "Not scheduled yet"];
+  const row = (e) => `<li class="ev"><span class="ev-d"><small>${e.wd || ""}</small><b>${e.date || "No date"}</b><small>${e.year}</small></span>
+    <span class="ev-n"><b>${esc(e.name)}</b><small>${[e.venue || "No venue yet", e.rel].filter(Boolean).join(" · ")}</small></span>
+    ${phone ? `<span class="ev-m">${DOCS.filter((d) => e.docs[d]).map((d) => `<span title="${d}: ${WORD[e.docs[d]]}">${mk(e.docs[d])}<span class="vh">${d}: ${WORD[e.docs[d]]}</span></span>`).join("")}</span>` : DOCS.map((d) => `<span class="ev-c">${e.docs[d] ? mkw(e.docs[d]) : ""}</span>`).join("")}</li>`;
+  const list = groups.map((g) => {
+    const evs = DATA.events.filter((e) => e.group === g); if (!evs.length) return "";
+    const h = g === "Past" ? `<div class="horizon"><span class="hz-sun"></span><b>Today, Sunday, December 20</b></div>` : "";
+    return `${h}<section class="grp"><h3>${g} <span>${evs.length}</span></h3><ul>${evs.map(row).join("")}</ul></section>`;
+  }).join("");
+  const w = DATA.waiting[0];
+  return `<div class="A app ${phone ? "ph" : ""}">${sky("midday", 0.5)}${phone ? tabs("Events") : rail("Events")}
+    <div class="sheet">
+      <header class="pg-h"><div><p class="kick">Events</p><h1>Every activity</h1></div>${phone ? "" : `<div class="pg-acts"><input placeholder="Search events" aria-label="Search events"><button type="button" class="key">New event</button></div>`}</header>
+      <section class="waiting"><h2>Waiting on you</h2><div class="w-row">${mkw(w.st)}<span><b>${w.kind}, ${w.ev}</b><small>${w.note}</small></span><button type="button" class="ghost">Open</button></div></section>
+      ${phone ? "" : `<div class="cols"><span>Date</span><span>Activity</span>${DOCS.map((d) => `<span>${d}</span>`).join("")}</div>`}
+      ${list}
+    </div>
+  </div>`;
+}
+
+function inbox(phone) {
+  const row = (x, act) => `<li class="ib">${mkw(x.st)}<span class="ib-t"><b>${x.kind}</b><span>${x.ev}</span><small>${x.note}</small></span><b class="num">${x.amt || ""}</b>${act ? `<button type="button" class="ghost">${act}</button>` : "<span></span>"}</li>`;
+  return `<div class="A app ${phone ? "ph" : ""}">${sky("midday", 0.5)}${phone ? tabs("Inbox") : rail("Inbox")}
+    <div class="sheet">
+      <header class="pg-h"><div><p class="kick">Inbox</p><h1>Documents</h1></div></header>
+      <section class="ib-s waiting-s"><h2>Waiting on you <span>1</span></h2><ul>${DATA.waiting.map((x) => row(x, "Open")).join("")}</ul></section>
+      <section class="ib-s"><h2>Sent, with others <span>2</span></h2><ul>${DATA.sent.map((x) => row(x)).join("")}</ul></section>
+      <section class="ib-s"><h2>Approved this month <span>2</span></h2><ul>${DATA.filed.map((x) => row(x)).join("")}</ul></section>
+    </div>
+  </div>`;
+}
+
+function doc(phone) {
+  const d = DATA.doc;
+  const pts = d.chain.map((n, i) => { const t = i / (d.chain.length - 1); return { n, x: 10 + 80 * t, y: 86 - 64 * Math.sin(Math.PI * t) }; });
+  const arc = `<div class="path"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M10 86 Q50 -42 90 86" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+    ${pts.map((p, i) => `<span class="stop" data-i="${i}" style="left:${p.x}%;top:${p.y}%"><i></i><b>${p.n}</b><small class="stop-s">${i === 0 ? "Drafting" : "Waiting"}</small></span>`).join("")}
+    <span class="path-sun" style="left:${pts[0].x}%;top:${pts[0].y}%"></span></div>`;
+  const rows = d.lines.map((l) => `<tr><td>${l[0]}</td><td>${line(esc(l[1]))}<small>${line(esc(l[2]))}</small></td><td class="num">${line(l[3])}</td></tr>`).join("");
+  return `<div class="A docv ${phone ? "ph" : ""}" data-stage="0">${sky("morning", 0.08)}
+    <aside class="rail d-rail"><a class="back">Events</a><p class="kick">${d.kind} · ${d.no}</p><h1>${d.ev}</h1>
+      <dl><dt>Date</dt><dd>${d.date}</dd><dt>Venue</dt><dd>${d.venue}</dd></dl>
+      <h2>Who signs</h2>${arc}<p class="status" aria-live="polite">Draft. The lines are still in pencil.</p>
+      <div class="done-note" role="status">${pauseKey()}<p class="kick">Approved · filed Dec 20, 2026</p><h2>The ${d.ev} budget is approved.</h2><p>All four signatures are on it. You can start buying; keep the receipts for the liquidation report.</p><div><button type="button" class="key light">Download the PDF</button><button type="button" class="ghost light">Back to Events</button></div></div></aside>
+    <div class="sheet paper-sheet"><article class="paper"><header class="p-h"><p>AUF-ACM Student Chapter · College of Computer Studies</p><h2>Budget request</h2><p class="p-sub">${d.ev} · ${d.date}</p></header>
+      <p class="p-body">We request approval of the following budget for the ${d.ev}, to be charged to org funds.</p>
+      <table class="led"><thead><tr><th>Category</th><th>Item</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody>
+      <tfoot><tr><td></td><td>Total</td><td class="num">${line(d.total)}</td></tr></tfoot></table>
+      <div class="sig"><span>Prepared by<b>Treasurer</b></span><span>Signed by<b>AUF-ACM Chair</b></span><span>Noted by<b>Adviser</b></span><span>Approved by<b>CSC</b></span></div>
+      <div class="stamp" aria-hidden="true"><b>APPROVED</b><small>DEC 20 2026 · CSC</small></div>
+      <div class="finish-light" aria-hidden="true"></div>
+    </article>
+    <div class="dock"><span class="total"><small>Total</small><b class="num">${d.total}</b></span><button type="button" class="key" data-k>Send to the AUF-ACM Chair</button><span class="sent">Sent to the AUF-ACM Chair <button type="button" class="ghost light">Unsend</button></span><span class="filed">Approved by the CSC · Dec 20</span></div></div>
+  </div>`;
+}
+
+const draw = (key, { phone }) => ({ landing, events, inbox, doc }[key](phone));
+
+/* ---------------- moments ---------------- */
+const $ = (s, q) => s.querySelector(q), $$ = (s, q) => [...s.querySelectorAll(q)];
+const press = (k) => k && anim(k, [{ transform: "translateY(1px)" }, { transform: "none" }], { dur: T.instant });
+async function setSky(scr, t, sunAt) {
+  const sk = $(scr, ".sky"); if (!sk) return;
+  await Promise.all([...$$(sk, ".sky-l").map((l) => anim(l, [{ opacity: getComputedStyle(l).opacity }, { opacity: l.classList.contains("sky-" + t) ? 1 : 0 }], { dur: T.light })), moveSun(sk, sunAt)]);
+}
+function moveSun(sk, to) {
+  const sun = $(sk, ".sun"), from = +sk.style.getPropertyValue("--t"); sk.style.setProperty("--t", to);
+  const tf = (t) => { const p = sunXY(t); return `translate(${p.x}cqw,${p.y}cqh)`; };
+  sun.style.transform = tf(to);
+  return anim(sun, [{ transform: tf(from) }, { transform: tf((from + to) / 2) }, { transform: tf(to) }], { dur: T.light });
+}
+function setStage(scr, i, words) {
+  const stops = $$(scr, ".stop"), ps = $(scr, ".path-sun");
+  stops.forEach((s, k) => { s.classList.toggle("past", k < i); s.classList.toggle("now", k === i); $(s, ".stop-s").textContent = k < i ? "Signed" : k === i ? (i === 0 ? "Drafting" : "Reading it") : "Waiting"; });
+  const r = stops[Math.min(i, stops.length - 1)];
+  if (ps && r) { const dx = r.offsetLeft - ps.offsetLeft, dy = r.offsetTop - ps.offsetTop; anim(ps, [{ transform: "translate(0,0)" }, { transform: `translate(${dx}px,${dy}px)` }], { dur: T.slow }).then(() => { ps.style.left = r.style.left; ps.style.top = r.style.top; ps.getAnimations().forEach((a) => a.cancel()); }); }
+  $(scr, ".status").textContent = words;
+}
+function sign(scr, i) { const box = $$(scr, ".sig > span")[i]; if (!box || box.querySelector(".sig-mark")) return; const m = document.createElement("span"); m.className = "sig-mark"; m.innerHTML = mk("done", 26); box.append(m); stamp(m); }
+const stamp = (el) => anim(el, [{ opacity: 0, transform: "scale(1.45) rotate(-14deg)" }, { opacity: 1, transform: "scale(.97) rotate(-6deg)", offset: .7 }, { opacity: 1, transform: "rotate(-6deg)" }], { dur: T.stamp });
+const give = (scr) => anim($(scr, ".paper"), [{ transform: "none" }, { transform: "translateY(1.5px)", offset: .75 }, { transform: "none" }], { dur: T.stamp });
+const moments = {
+  async intro(scr) {
+    if (!$(scr, ".land")) return;
+    const sk = $(scr, ".sky"); sk.style.setProperty("--t", 0.08);
+    anim(sk, [{ opacity: 0 }, { opacity: 1 }], { dur: T.slow });
+    moveSun(sk, 0.22);
+    anim($(scr, ".rail"), [{ opacity: 0, transform: "translateX(-40px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 80 });
+    $$(scr, ".sign-body > *").forEach((w, i) => anim(w, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { dur: T.fast, delay: 200 + i * 50 }));
+    const sh = $(scr, ".pv-sheet"); if (sh) anim(sh, [{ opacity: 0, transform: "translateY(80px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 240 });
+    $$(scr, ".pv-row").forEach((r, i) => anim(r, [{ opacity: 0 }, { opacity: 1 }], { dur: T.fast, delay: 380 + i * 50 }));
+    scr._stop?.(); const stops = [ambient($(scr, ".clouds"), [{ transform: "translateX(-2%)" }, { transform: "translateX(2%)" }], 40000)];
+    scr._stop = () => stops.forEach((f) => f());
+  },
+  async enter(scr) {
+    const b = $(scr, ".snd"); b.textContent = prefs.sound ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", prefs.sound);
+    if (prefs.sound) play("open");
+    const g = $(scr, ".gate"); g.innerHTML = `<p>${prefs.sound ? "Sound is on. The switch at the top right turns it off." : "Sound stays off. Profile can turn it on."}</p>`; anim(g, [{ opacity: 0 }, { opacity: 1 }], { dur: T.fast });
+    setSky(scr, "midday", 0.5);
+  },
+  async ink(scr) {
+    const k = $(scr, "[data-k]"); press(k); play("ink");
+    const ls = $$(scr, ".paper .ln"); ls.forEach((l, i) => inkLine(l, i * 40));
+    await new Promise((r) => setTimeout(r, ls.length * 40 + T.slow));
+    $(scr, ".status").textContent = "Every line is filled in. Ready to send.";
+  },
+  async send(scr) {
+    const v = $(scr, ".docv"); if (!$(scr, ".paper .ln.inked")) await moments.ink(scr);
+    const k = $(scr, "[data-k]"); press(k); play("send");
+    await anim($(scr, ".paper"), [{ transform: "none" }, { transform: "translateY(-10px)" }, { transform: "none" }], { dur: T.slow });
+    setSky(scr, "midday", 0.4); setStage(scr, 1, "Sent to the AUF-ACM Chair, Sunday 2:14 PM.");
+    v.dataset.stage = 1; v.classList.add("is-sent"); sign(scr, 0);
+  },
+  async approve(scr) {
+    const v = $(scr, ".docv"); if (+v.dataset.stage < 1) await moments.send(scr);
+    const st = +v.dataset.stage + 1; if (st > 3) return moments.finish(scr); v.dataset.stage = st;
+    const who = DATA.doc.chain[st - 1]; sign(scr, st - 1);
+    play("approve"); give(scr);
+    setStage(scr, st, `${who} signed. With the ${DATA.doc.chain[st]} now.`);
+    setSky(scr, "midday", 0.4 + st * 0.12);
+  },
+  async finish(scr) {
+    const v = $(scr, ".docv"); while (+v.dataset.stage < 3) await moments.approve(scr);
+    v.dataset.stage = 4; v.classList.add("finished"); play("finish");
+    const s = $(scr, ".stamp"); s.style.visibility = "visible"; stamp(s); give(scr);
+    sign(scr, 3); setStage(scr, 3, "Approved by the CSC. Every signature is on it.");
+    $$(scr, ".stop").forEach((x) => { x.classList.add("past"); x.classList.remove("now"); $(x, ".stop-s").textContent = "Signed"; });
+    await new Promise((r) => setTimeout(r, 260));
+    setSky(scr, "bluehour", 0.97);
+    anim($(scr, ".stars"), [{ opacity: 0 }, { opacity: 1 }], { dur: T.light });
+    anim($(scr, ".finish-light"), [{ opacity: 0 }, { opacity: 1 }], { dur: T.light });
+    const dn = $(scr, ".done-note"); dn.style.visibility = "visible"; anim(dn, [{ opacity: 0, transform: "translateY(20px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 120 });
+    scr._stop?.(); const stops = [ambient($(scr, ".clouds"), [{ transform: "translateX(-1.5%)" }, { transform: "translateX(1.5%)" }], 40000)];
+    scr._stop = () => stops.forEach((f) => f());
+  },
+  async reset(scr) { scr._stop?.(); window.__dir.paint("doc"); },
+};
+
+/* ---------------- styles ---------------- */
+const css = `
+.A *,.A *::before,.A *::after{box-sizing:border-box}
+.A{position:absolute;inset:0;font-family:"Bricolage Grotesque",sans-serif;font-optical-sizing:auto;color:${C.ink};font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+.A .num,.A table{font-variant-numeric:tabular-nums}
+.A button,.A input{font:inherit}.A button{cursor:pointer}
+.A .key{font-weight:600;min-height:44px;padding:0 20px;border-radius:12px;border:0;background:${C.navy};color:#fff}
+.A .key.light{background:#fff;color:${C.navy}}
+.A .ghost{font-weight:600;min-height:44px;padding:0 16px;border-radius:12px;border:1.5px solid ${C.ink};background:transparent;color:${C.ink}}
+.A .ghost.light{border-color:#ffffffb0;color:#fff}
+.A .kick{font-size:13px;font-weight:600;margin:0;color:${C.ink2}}
+.A .small{font-size:13px}
+.A .mk{flex:none;display:block}
+.A .mkw{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;white-space:nowrap}
+.A .ln .pen{color:${C.pencil};text-decoration:underline dotted ${C.pencil}88;text-underline-offset:4px}
+.A .ln .ink{color:${C.ink}}
+/* sky */
+.A .sky{position:absolute;inset:0;overflow:hidden}
+.A .sky-l{position:absolute;inset:0}
+.A .clouds{position:absolute;left:-4%;top:-4%;width:108%;height:90%;opacity:.8;-webkit-mask-image:linear-gradient(#000 50%,transparent);mask-image:linear-gradient(#000 50%,transparent)}
+.A .sun{position:absolute;left:0;top:0;width:0;height:0}
+.A .sun i{position:absolute;width:240px;height:240px;left:-120px;top:-120px;border-radius:50%;background:radial-gradient(circle,#fff 0 12%,rgba(255,255,255,.55) 26%,rgba(255,255,255,0) 66%)}
+.A .stars{position:absolute;inset:0 0 40% 0;opacity:0}
+.A .stars i{position:absolute;width:3px;height:3px;border-radius:50%;background:#fff;box-shadow:0 0 6px 1px #fff;left:calc(6% + var(--i) * 6.6%);top:calc((var(--i) * 37 % 70) * 1%)}
+.A .grain{position:absolute;inset:0;width:100%;height:100%}
+/* the shell */
+.A .rail{position:absolute;z-index:2;left:16px;top:16px;bottom:16px;width:236px;background:${C.navy};color:#fff;border-radius:28px;padding:26px 16px;display:flex;flex-direction:column;box-shadow:8px 16px 40px -18px rgba(6,26,51,.6)}
+.A .wm{display:flex;align-items:center;gap:8px;font-weight:600;font-size:19px;letter-spacing:-.02em;color:#fff;margin:0 10px 26px}.A .wm b{font-weight:800}
+.A .dot{width:12px;height:12px;border-radius:50%;background:${C.brand};box-shadow:0 0 0 3px ${C.brand}40}
+.A .rail nav{display:flex;flex-direction:column;gap:2px}
+.A .rail nav a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;border-radius:12px;color:${C.railText};font-weight:500;font-size:15.5px}
+.A .rail nav a[aria-current]{background:${C.brand};color:${C.navy};font-weight:700}
+.A .cnt{min-width:22px;height:22px;border-radius:6px;background:#fff;color:${C.navy};font-size:12px;font-weight:700;display:grid;place-items:center}
+.A .me{margin-top:auto;padding:12px 14px 0;border-top:1px solid #ffffff22;display:flex;flex-direction:column;font-size:13px;color:${C.railText}}.A .me b{color:#fff;font-size:14px}
+.A .sheet{position:absolute;z-index:2;left:268px;right:16px;top:16px;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:34px 44px;overflow:hidden;box-shadow:6px 14px 36px -20px rgba(6,26,51,.45)}
+.A .pg-h{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:20px}
+.A .pg-h h1{font-size:46px;line-height:1;letter-spacing:-.03em;margin:6px 0 0;font-weight:700}
+.A .pg-acts{display:flex;gap:10px}.A .pg-acts input{min-height:44px;width:240px;border:1.5px solid ${C.rule};border-radius:12px;padding:0 14px;background:#fff}
+.A .waiting{background:${C.pale};border-radius:18px;padding:14px 18px;margin:0 0 22px;box-shadow:0 0 0 1.5px ${C.mist} inset}
+.A .waiting h2{font-size:13px;font-weight:700;margin:0 0 6px}
+.A .w-row{display:grid;grid-template-columns:auto 1fr auto;gap:16px;align-items:center}.A .w-row b{display:block;font-weight:600}.A .w-row small{color:${C.ink2};font-size:13.5px}
+.A .cols,.A .ev{display:grid;grid-template-columns:96px 1.6fr repeat(4,1fr);gap:12px;align-items:center}
+.A .cols{font-size:12.5px;font-weight:600;color:${C.ink2};padding:0 0 8px;border-bottom:2px solid ${C.ink}}
+.A .grp h3{font-size:15px;font-weight:700;margin:16px 0 4px}.A .grp h3 span{font-weight:400;color:${C.ink2};margin-left:4px}
+.A .grp ul{list-style:none;margin:0;padding:0}
+.A .ev{min-height:58px;border-bottom:1px solid ${C.rule};padding:6px 0}
+.A .ev-d{display:flex;flex-direction:column;line-height:1.15}.A .ev-d small{font-size:12px;color:${C.ink2}}.A .ev-d b{font-size:16px}
+.A .ev-n b{display:block;font-weight:600;font-size:16px}.A .ev-n small{color:${C.ink2};font-size:13px}
+.A .ev-m{display:flex;gap:4px}
+.A .horizon{position:relative;margin:18px 0 0;padding:8px 0 8px 34px;border-top:1.5px dashed ${C.brand};font-size:13px}
+.A .hz-sun{position:absolute;left:4px;top:-11px;width:22px;height:11px;border-radius:22px 22px 0 0;background:${C.brand}}
+.A.ph .tabs{position:absolute;z-index:3;left:10px;right:10px;top:10px;display:flex;gap:4px;background:${C.navy};border-radius:18px;padding:5px}
+.A.ph .tabs a{flex:1;min-height:44px;display:grid;place-items:center;color:${C.railText};font-size:12.5px;font-weight:600;border-radius:13px;text-align:center;line-height:1.1}
+.A.ph .tabs a[aria-current]{background:${C.brand};color:${C.navy}}
+.A.ph .sheet{left:0;right:0;top:70px;padding:22px 18px;border-radius:24px 24px 0 0}
+.A.ph .pg-h h1{font-size:34px}
+.A.ph .w-row{grid-template-columns:1fr auto}.A.ph .w-row .mkw{grid-column:1/-1}
+.A.ph .ev{grid-template-columns:62px 1fr auto}
+/* landing */
+.A .gridlines{position:absolute;inset:0;z-index:1;background-image:linear-gradient(90deg,#ffffff38 1px,transparent 1px),linear-gradient(#ffffff38 1px,transparent 1px);background-size:80px 80px;background-position:16px 16px;-webkit-mask-image:linear-gradient(90deg,transparent 18%,#000 40%);mask-image:linear-gradient(90deg,transparent 18%,#000 40%)}
+.A .rail.sign{width:400px;padding:30px 30px 26px}
+.A .rail.sign .wm{margin:0 0 auto}
+.A .sign-body h1{font-size:40px;line-height:1.04;letter-spacing:-.03em;font-weight:700;margin:10px 0 14px}
+.A .sign-body .kick{color:${C.brand}}
+.A .sign-body p{color:${C.railText};margin:0 0 20px;font-size:15.5px}
+.A .sign-body .small{margin:10px 0 0}
+.A .gate{margin-top:28px;border-top:1px solid #ffffff22;padding-top:14px}.A .gate p{font-size:13.5px;margin:0 0 10px;color:${C.railText}}.A .gate p b{color:#fff}.A .gate div{display:flex;gap:8px;flex-wrap:wrap}
+.A .pv-sheet{left:520px;right:80px;top:160px;bottom:0;padding:30px 36px}
+.A .pv-sheet h2{font-size:34px;letter-spacing:-.03em;margin:4px 0 16px}
+.A .pv{position:relative}
+.A .pv-row{display:grid;grid-template-columns:80px 1.4fr 1fr 1fr;gap:10px;align-items:center;min-height:50px;border-bottom:1px solid ${C.rule}}
+.A .pv-head{min-height:30px;font-size:12px;font-weight:600;color:${C.ink2};border-bottom:2px solid ${C.ink}}
+.A .pv-stamp{position:absolute;right:10px;bottom:-110px;transform:rotate(-6deg);border:3px solid ${C.navy};color:${C.navy};border-radius:8px;padding:6px 14px;font-weight:800;letter-spacing:.08em;font-size:24px;text-align:center;line-height:1.1;mix-blend-mode:multiply}
+.A .pv-stamp small{display:block;font-size:12px;letter-spacing:.12em}
+.A .snd{position:absolute;z-index:3;right:28px;top:26px;min-height:44px;padding:0 16px;border-radius:999px;border:1.5px solid ${C.navy};background:#ffffffcc;color:${C.navy};font-weight:600}
+.A.land.ph .rail.sign{left:10px;right:10px;top:70px;bottom:10px;width:auto;padding:24px 22px}.A.land.ph .sign-body h1{font-size:32px}.A.land.ph .snd{right:14px;top:14px}
+/* inbox */
+.A .ib-s{margin-bottom:18px}
+.A .ib-s h2{font-size:15px;font-weight:700;margin:0;padding:0 0 6px;border-bottom:2px solid ${C.ink}}.A .ib-s h2 span{font-weight:400;color:${C.ink2}}
+.A .ib-s ul{list-style:none;margin:0;padding:0}
+.A .ib{display:grid;grid-template-columns:130px 1fr 120px 90px;gap:16px;align-items:center;min-height:64px;border-bottom:1px solid ${C.rule};padding:6px 0}
+.A .ib-t b{font-weight:600}.A .ib-t span{margin-left:8px;color:${C.ink2}}.A .ib-t small{display:block;color:${C.ink2};font-size:13px}
+.A .ib .num{text-align:right;font-weight:600}
+.A .waiting-s{background:${C.pale};border-radius:18px;padding:12px 18px 2px;box-shadow:0 0 0 1.5px ${C.mist} inset}.A .waiting-s .ib{border:0}
+.A.ph .ib{grid-template-columns:1fr auto;gap:4px 12px}.A.ph .ib .mkw{grid-column:1/-1}.A.ph .ib .ghost{grid-column:2;grid-row:2/4}.A.ph .ib-t span{display:block;margin:0}
+/* document */
+.A .d-rail{width:330px;padding:24px 24px 22px}
+.A .back{color:${C.railText};font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;margin:-10px 0 12px}
+.A .back::before{content:"";width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:10px}
+.A .d-rail .kick{color:${C.brand}}
+.A .d-rail h1{font-size:40px;line-height:1;letter-spacing:-.03em;margin:8px 0 16px;font-weight:800}
+.A .d-rail dl{display:grid;grid-template-columns:56px 1fr;gap:4px 10px;margin:0 0 22px;font-size:14px}.A .d-rail dt{color:${C.railText}}.A .d-rail dd{margin:0}
+.A .d-rail h2{font-size:13px;font-weight:700;margin:0 0 2px;color:${C.railText}}
+.A .path{position:relative;height:130px;color:#fff;margin:0 -6px}
+.A .path svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;opacity:.6}
+.A .stop{position:absolute;z-index:1;transform:translate(-50%,-7px);display:flex;flex-direction:column;align-items:center;width:84px;text-align:center}
+.A .stop i{width:14px;height:14px;border-radius:50%;background:${C.navy};border:1.75px solid #fff}
+.A .stop.past i{background:#fff}
+.A .stop b{font-size:12px;font-weight:600;line-height:1.1;margin-top:4px}.A .stop small{font-size:12px;color:${C.railText}}
+.A .path-sun{position:absolute;width:20px;height:20px;margin:-10px 0 0 -10px;border-radius:50%;background:#fff;box-shadow:0 0 0 6px #ffffff33,0 0 26px 8px #ffffff66;pointer-events:none}
+.A .status{margin:28px 0 0;font-weight:600;font-size:14px}
+.A .paper-sheet{left:362px;padding:0;background:transparent;box-shadow:none}
+.A .paper{position:relative;background:#fff;border-radius:28px 28px 0 0;padding:42px 56px 120px;height:100%;font-family:Arial,"Helvetica Neue",sans-serif;font-size:15px;overflow:hidden;box-shadow:6px 14px 36px -20px rgba(6,26,51,.45)}
+.A .p-h p{margin:0;font-size:13px;color:${C.ink2};font-family:"Bricolage Grotesque",sans-serif}
+.A .p-h h2{font-size:34px;font-weight:600;margin:6px 0 2px;letter-spacing:-.01em}
+.A .p-body{margin:18px 0 14px;max-width:62ch}
+.A .led{width:100%;border-collapse:collapse;font-size:15px}
+.A .led th{font:600 12.5px "Bricolage Grotesque",sans-serif;color:${C.ink2};text-align:left;padding:6px 8px;border-bottom:1.5px solid ${C.ink}}
+.A .led td{padding:7px 8px;border-bottom:1px solid ${C.rule};vertical-align:top}.A .led td small{display:block;font-size:13px;color:${C.ink2}}
+.A .led .num{text-align:right;width:120px}
+.A .led tfoot td{border:0;border-top:3px double ${C.ink};font-weight:700;font-size:17px}
+.A .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:26px;font:500 12.5px "Bricolage Grotesque",sans-serif;color:${C.ink2}}
+.A .sig>span{border-top:1px solid ${C.ink};padding-top:6px;position:relative;min-height:54px}.A .sig b{display:block;color:${C.ink}}
+.A .sig-mark{position:absolute;right:0;top:6px;color:${C.ink}}
+.A .stamp{visibility:hidden;position:absolute;right:56px;top:34px;transform:rotate(-6deg);border:4px solid ${C.navy};color:${C.navy};border-radius:10px;padding:10px 18px;text-align:center;mix-blend-mode:multiply;font-family:"Bricolage Grotesque",sans-serif}
+.A .stamp b{font-size:40px;letter-spacing:.08em;font-weight:800;display:block;line-height:1}.A .stamp small{font-size:12px;letter-spacing:.12em;font-weight:700}
+.A .finish-light{position:absolute;inset:0;opacity:0;pointer-events:none;background:radial-gradient(90% 60% at 85% 0%,rgba(98,182,242,.18),rgba(98,182,242,0) 65%)}
+.A .dock{position:absolute;left:24px;right:24px;bottom:20px;display:flex;justify-content:space-between;align-items:center;background:${C.navy};color:#fff;border-radius:18px;padding:10px 10px 10px 22px}
+.A .dock .key{background:${C.brand};color:${C.navy}}
+.A .total small{display:block;font-size:12px;color:${C.railText}}.A .total b{font-size:22px;font-weight:700}
+.A .dock .sent{display:none;align-items:center;gap:12px;font-weight:600}.A .dock .sent .ghost{min-height:44px}.A.is-sent .dock .key{display:none}.A.is-sent:not(.finished) .dock .sent{display:flex}
+.A .pause-key{right:28px;top:84px}.A .done-note .pause-key{position:static;margin-bottom:12px}
+.A .dock .filed{display:none;font-weight:600;padding-right:12px}.A.finished .dock .key{display:none}.A.finished .dock .filed{display:block}
+.A .done-note{visibility:hidden;margin-top:auto;border-top:1px solid #ffffff2a;padding-top:16px;color:#fff}
+.A.finished .status{display:none}.A.finished .d-rail dl{display:none}
+.A .done-note .kick{color:${C.brand}}.A .done-note h2{font-size:24px;line-height:1.1;letter-spacing:-.02em;margin:6px 0}.A .done-note p{margin:0 0 12px;font-size:14px;color:${C.railText}}.A .done-note div{display:flex;gap:8px;flex-wrap:wrap}
+.A.docv.finished .d-rail .status{visibility:hidden}
+.A.docv.ph .d-rail{left:10px;right:10px;top:10px;bottom:auto;width:auto;padding:14px 18px;border-radius:22px}.A.docv.ph .d-rail h1{font-size:28px;margin:2px 0 4px}.A.docv.ph .d-rail dl,.A.docv.ph .d-rail h2,.A.docv.ph .back{display:none}
+.A.docv.ph .path{height:80px}.A.docv.ph .status{margin:34px 0 0;font-size:13px}
+.A.docv.ph .paper-sheet{left:0;right:0;top:330px}.A.docv.ph .p-h{padding-right:110px}.A.docv.ph .sig{grid-template-columns:1fr 1fr}.A.docv.ph .paper{padding:24px 20px 110px;font-size:14px;border-radius:24px 24px 0 0}.A.docv.ph .p-h h2{font-size:24px}.A.docv.ph .led td:first-child,.A.docv.ph .led th:first-child,.A.docv.ph .p-body{display:none}
+.A.docv.ph .sig{gap:8px}.A.docv.ph .stamp{right:16px;top:64px}.A.docv.ph .stamp b{font-size:16px}
+.A.docv.ph .dock{left:10px;right:10px;bottom:10px}
+.A.docv.ph .done-note{position:absolute;z-index:4;left:10px;right:10px;bottom:10px;background:${C.navy};border-radius:22px;padding:16px 18px;border:0}.A.docv.ph .done-note h2{font-size:19px}.A.docv.ph .done-note p:not(.kick){display:none}.A.docv.ph.finished .dock{opacity:0}
+.A.docv.ph .d-rail{position:absolute}.A.docv.ph .done-note{position:fixed}
+.A.docv.ph.finished .d-rail{z-index:6}
+.A.docv.ph .stamp{top:16px!important;bottom:auto;right:12px!important;font-size:12px}
+`;
+
+const rows = [
+  ["landing", "Sign-in and landing", "The sidebar you liked becomes the sign-in panel. Beside it, the real Events sheet rises on a visible 80 px grid and the stamp lands once. Morning sky; clouds drift slowly (the one allowed loop)."],
+  ["events", "Events", "The liked layout, recoloured to the AUF-ACM blues. The dashed horizon is today: coming up above it, done below."],
+  ["inbox", "Inbox", "The same shell: one sheet, three sections; the pale-blue block only appears when something waits on you."],
+  ["doc", "One document: ink, send, approve, finish", "The sidebar carries the signers' path. Pencil lines ink themselves; on send the sky turns from morning to AUF-ACM blue and the sun walks the path; at the last signature the stamp lands and the sky goes to the blue hour, with the first stars."],
+];
+const acts = { landing: [["Replay the opening", "intro"]], doc: [["1 · Ink the lines", "ink"], ["2 · Send", "send"], ["3 · Approve (next signer)", "approve"], ["4 · Finish (last signature)", "finish"], ["Reset", "reset"]] };
+mount({ css, rows, draw, acts, moments });
+
+const sw = (h) => `<span class="sw" style="background:${h}"></span>`;
+document.querySelector("#spec").innerHTML = `
+<h2>Direction 1 · Daylight</h2>
+<p><b>Concept:</b> the work moves through one day: morning while you draft, AUF-ACM blue while it's with the signers, the blue hour when it's approved.</p>
+<h3>Type</h3><p><b>Bricolage Grotesque</b> (UI and titles; variable optical size, tight at 46 px, open at 14 px) with <b>Newsreader</b> on the official paper only. OFL, self-hosted, Latin + ₱ subsets of 90 KB and 136 KB; both have ₱ and tabular figures (checked in the files).</p>
+<h3>Palette: blues from the AUF-ACM logos, and white (measured)</h3><table><tr><th>Token</th><th>Value</th><th>Use</th><th>Contrast</th></tr>
+<tr><td>${sw(C.navy)}navy</td><td>${C.navy}</td><td>sidebar, dock, keys, the stamp</td><td>white on it ${contrast("#FFFFFF", C.navy)}:1 · sidebar text ${C.railText} ${contrast(C.railText, C.navy)}:1</td></tr>
+<tr><td>${sw(C.brand)}AUF-ACM sky</td><td>${C.brand}</td><td>active item, dock key, today's line (from auf-acm.png)</td><td>navy on it ${contrast(C.navy, C.brand)}:1</td></tr>
+<tr><td>${sw(C.cyan)}letterhead cyan</td><td>${C.cyan}</td><td>sky gradients only (from letterhead.png)</td><td>decorative</td></tr>
+<tr><td>${sw(C.ink)}ink</td><td>${C.ink}</td><td>text</td><td>${contrast(C.ink, "#FFFFFF")}:1 on white</td></tr>
+<tr><td>${sw(C.ink2)}ink-2</td><td>${C.ink2}</td><td>secondary</td><td>${contrast(C.ink2, "#FFFFFF")}:1</td></tr>
+<tr><td>${sw(C.pencil)}pencil</td><td>${C.pencil}</td><td>draft lines</td><td>${contrast(C.pencil, "#FFFFFF")}:1</td></tr>
+<tr><td>${sw(C.pale)}pale</td><td>${C.pale}</td><td>“Waiting on you”</td><td>ink on it ${contrast(C.ink, C.pale)}:1</td></tr></table>
+<h3>The new sky</h3><p>Generated, all blue: a pale morning, the AUF-ACM midday blue, and a navy blue hour with a few stars, cross-faded; noise clouds and fine grain from SVG filters; a white sun on one arc. No photo, nothing to license; for the app, three small WebP files.</p>
+<h3>Shape</h3><p>Sidebar, sheet and paper 28 px; blocks 18 px; keys and fields 12 px; the stamp 10 px. One pill: the sound switch, because a two-state switch should read as a switch.</p>
+<h3>Marks</h3><p>A 24-unit box on a 2-unit grid, 1.75 stroke, sizes 16 / 24, always navy and always beside the word: dashed ring (not started), half-filled (in progress), filled disc with an arrow (sent), the stamp (approved), ring with a return hook (returned). No status colours: the shape and the word carry it.</p>
+<h3>Motion tokens</h3><p>instant 100 · fast 180 · slow 320 (sidebar, sheet, paper lift) · stamp 380 · light 480 (sky cross-fade) ms, ease-out <code>cubic-bezier(.22,1,.36,1)</code>. One loop at a time: a 40 s cloud drift on the landing and in the finished moment (the stars there fade in once and stay still). A “Pause motion” key sits beside it; it pauses when the tab is hidden and never runs under reduced motion.</p>
+<h3>Sound family</h3><p>Paper, nib, stamp and air, generated in the browser: open, ink, send, approve, finish, error (all under 0.5 s, each with a visual twin).</p>
+<h3>It refuses</h3><p>Any colour outside blue and white; a marketing headline; tile collages; characters; confetti; streaks; nags; motion on the work screens beyond feedback.</p>
+<h3>Reference traits</h3><table><tr><th>Trait</th><th>Exact element</th><th>Screenshot</th></tr>
+<tr><td>MindMarket colour blocking</td><td>Navy sidebar and white sheet (28 px) sliding over the blue sky; the sun's path as the one thread (landing, today's horizon on Events, the signers' path)</td><td><a href="shots/d1-landing-desk.png">landing</a> · <a href="shots/d1-events-desk.png">events</a></td></tr>
+<tr><td>Terminal transformation</td><td>The document: pencil lines ink themselves; the sky and the sun move with each signature</td><td><a href="shots/d1-doc-ink-desk.png">inked</a> · <a href="shots/d1-doc-approve-desk.png">signing</a></td></tr>
+<tr><td>Ponpon mood</td><td>The finished moment: the sky turns to the blue hour, the first stars appear, the stamp lands on the paper</td><td><a href="shots/d1-doc-finish-desk.png">finished</a></td></tr>
+<tr><td>Dropbox system</td><td>Landing: the real Events sheet set on a visible 80 px grid over the sky; one marks system on one 24-unit grid</td><td><a href="shots/d1-landing-desk.png">landing</a></td></tr>
+<tr><td>Sound gate</td><td>Landing: “Sound is off” with two plain choices; the switch stays top right</td><td><a href="shots/d1-landing-desk.png">landing</a></td></tr></table>
+<h3>Weakest part</h3><p>The time-of-day idea shows most on the document; on Events and the Inbox the sky is only a backdrop. The curved signers' path is tight on a phone.</p>`;
+</script>
+</body>
+</html>

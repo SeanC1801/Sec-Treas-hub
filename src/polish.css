@@ -43,22 +43,22 @@
 .main{scroll-padding-bottom:120px}
 [data-step="ltracker"]{padding-bottom:var(--s6)}
 /* a venue is plain text, not a link */
-.pop .pop-empty{margin:0;padding:var(--s3);font-size:14px;color:var(--ink-2)}
+.pop .pop-empty{margin:0;padding:var(--s3);font-size:var(--fs-sm);color:var(--ink-2)}
 
 /* ---------- Events, December 15: the date stub and steps in words (the cards and alert lines went on Dec 20) ---------- */
 /* a calendar stub: weekday, day, month. No date: a dashed stub */
 .ev-stub{display:grid;justify-items:center;align-content:center;width:52px;min-height:58px;padding:4px 0;border-radius:10px;background:var(--entry);box-shadow:inset 0 0 0 1px var(--rule);color:var(--ink);text-align:center}
-.ev-stub .wd,.ev-stub .mo{font-size:12px;line-height:14px;font-weight:600;color:var(--action)}
+.ev-stub .wd,.ev-stub .mo{font-size:var(--fs-xs);line-height:14px;font-weight:500;color:var(--action)}
 .ev-stub .wd{color:var(--pencil)}
-.ev-stub b{font-size:22px;line-height:24px;font-weight:800}
-.ev-stub.nd{background:transparent;box-shadow:none;border:1.5px dashed var(--rule-2);font-size:11px;line-height:14px;font-weight:700;color:var(--pencil)}
+.ev-stub b{font-size:var(--fs-lg);line-height:24px;font-weight:700}
+.ev-stub.nd{background:transparent;box-shadow:none;border:1.5px dashed var(--rule-2);font-size:var(--fs-xs);line-height:14px;font-weight:700;color:var(--pencil)}
 /* the one thing an event needs from you */
-.ev-next{display:flex;align-items:flex-start;gap:6px;margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
+.ev-next{display:flex;align-items:flex-start;gap:6px;margin:0;font-size:var(--fs-sm);line-height:18px;font-weight:500;color:var(--ink-2)}
 .ev-next::before{content:"";flex:none;width:6px;height:6px;margin-top:6px;border-radius:50%;background:var(--pencil)}
 /* the documents as labeled steps: shape and word, never colour alone */
 .ev-steps{display:flex;flex-wrap:wrap;gap:4px;margin-top:auto}
-.ev-steps .pip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:999px;font-size:12px;line-height:18px;font-weight:600;background:#EEF3F8;color:var(--ink-2)}
-.ev-steps .pip i{font-style:normal;font-weight:800;font-size:11px;width:12px;text-align:center}
+.ev-steps .pip{display:inline-flex;align-items:center;gap:4px;padding:2px 8px 2px 6px;border-radius:999px;font-size:var(--fs-xs);line-height:18px;font-weight:500;background:#EEF3F8;color:var(--ink-2)}
+.ev-steps .pip i{font-style:normal;font-weight:700;font-size:var(--fs-xs);width:12px;text-align:center}
 .pip.k-done{background:var(--leaf-bg);color:var(--leaf)}
 .pip.k-wait{background:#E3EEFB;color:var(--action)}
 .pip.k-prog{background:#EEF3F8;color:var(--ink)}
@@ -70,9 +70,9 @@
 /* the event page: date stub and title, then its timeline */
 .ev-pagehead.v2{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s4);align-items:start;padding:var(--s5) var(--s5) var(--s3)}
 .ev-pagehead.v2 .ev-stub{width:64px;min-height:72px}
-.ev-pagehead.v2 .ev-stub b{font-size:28px;line-height:30px}
+.ev-pagehead.v2 .ev-stub b{font-size:var(--fs-xl);line-height:30px}
 .ev-ph-t{display:grid;gap:var(--s2);min-width:0}
-.ev-ph-t h1{margin:0;font-size:24px;line-height:30px}
+.ev-ph-t h1{margin:0;font-size:var(--fs-xl);line-height:30px}
 .ev-ph-t .mt{margin:0;color:var(--ink-2)}
 .ev-pagehead.v2 .ev-phctl{position:static}
 @container app (max-width: 560px){ .ev-pagehead.v2{grid-template-columns:auto minmax(0,1fr)} .ev-pagehead.v2 .ev-phctl{grid-column:1 / -1} }
@@ -83,20 +83,20 @@
 .ph::after{content:"";position:absolute;left:0;top:7px;width:12px;height:12px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 2px var(--rule-2)}
 .ph.now::after{box-shadow:inset 0 0 0 2px var(--action),0 0 0 4px rgba(15,91,181,.14);background:var(--action)}
 .ph-h{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px var(--s2);padding:2px 0 var(--s1)}
-.ph-h b{font-size:14px;line-height:20px;color:var(--ink)}
-.ph-h span{font-size:13px;line-height:18px;color:var(--ink-2)}
-.ph-h .ph-you{font-size:13px;line-height:18px;font-weight:700;color:var(--action)}
+.ph-h b{font-size:var(--fs-sm);line-height:20px;color:var(--ink)}
+.ph-h span{font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
+.ph-h .ph-you{font-size:var(--fs-sm);line-height:18px;font-weight:700;color:var(--action)}
 .ph .ev-docs{margin-left:0;padding-left:0;border-left:0}
 
 /* ---------- phones: a bottom tab bar (Events, Inbox with its count, Tracker or Minutes, More) ---------- */
 #phoneTabs{display:none}
 @container app (max-width: 759px){
   .device[data-view="hub"] #phoneTabs{position:absolute;z-index:7;left:var(--s2);right:var(--s2);bottom:calc(var(--s2) + env(safe-area-inset-bottom, 0px));display:grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:4px;border-radius:18px;box-shadow:var(--sh-pop)}
-  #phoneTabs button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:6px 0 4px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);font:inherit;font-size:11px;line-height:14px;font-weight:600;cursor:pointer}
+  #phoneTabs button{display:grid;justify-items:center;gap:2px;min-height:52px;padding:6px 0 4px;border:0;border-radius:10px;background:transparent;color:var(--ink-2);font:inherit;font-size:var(--fs-xs);line-height:14px;font-weight:500;cursor:pointer}
   #phoneTabs button[aria-current="page"]{background:#fff;color:var(--action);box-shadow:0 1px 2px rgba(11,42,74,.08)}
   #phoneTabs .ic{position:relative;display:grid}
   #phoneTabs svg.i{width:22px;height:22px}
-  #phoneTabs .tb-n{position:absolute;top:-6px;right:-12px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sun);color:#fff;font-size:11px;line-height:18px;font-weight:800;box-sizing:border-box;text-align:center}
+  #phoneTabs .tb-n{position:absolute;top:-6px;right:-12px;min-width:18px;height:18px;padding:0 5px;border-radius:9px;background:var(--sun);color:#fff;font-size:var(--fs-xs);line-height:18px;font-weight:700;box-sizing:border-box;text-align:center}
   .device[data-view="hub"] #menuBtn{display:none}
   .hub-layout{padding-top:var(--s4);padding-bottom:96px}
 }
@@ -107,9 +107,9 @@
 .gl.none{grid-template-areas:"n" "s";cursor:default}
 @media (hover:hover){ .gl > button:hover{background:var(--open)} }
 .gl > button:focus-visible{outline:none;box-shadow:var(--ring)}
-.gl-n{grid-area:n;font-weight:700;color:var(--ink);font-size:15px;line-height:20px}
-.gl-s{grid-area:s;font-size:13px;line-height:18px;color:var(--ink-2)}
-.gl-p{grid-area:p;font-size:13px;line-height:20px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
+.gl-n{grid-area:n;font-weight:700;color:var(--ink);font-size:var(--fs-body);line-height:20px}
+.gl-s{grid-area:s;font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
+.gl-p{grid-area:p;font-size:var(--fs-sm);line-height:20px;font-weight:700;color:var(--ink-2);font-variant-numeric:tabular-nums}
 .gl-bar{grid-area:b;height:8px;border-radius:4px;background:#E7EEF6;overflow:hidden}
 .gl-bar span{display:block;height:100%;border-radius:4px;background:var(--leaf)}
 .gl.over .gl-bar span{background:var(--sun)}
@@ -121,19 +121,19 @@
 /* ---------- Profile: the roster ---------- */
 .roster{padding:0 var(--s4) var(--s4)}
 .roster + .roster{border-top:1px solid var(--rule);padding-top:var(--s4)}
-.roster-h{margin:0 0 var(--s3);font-size:13px;line-height:18px;font-weight:700;letter-spacing:.02em;color:var(--ink-2)}
+.roster-h{margin:0 0 var(--s3);font-size:var(--fs-sm);line-height:18px;font-weight:700;letter-spacing:.02em;color:var(--ink-2)}
 .roster-grid{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
 .rcard{display:grid;grid-template-columns:40px minmax(0,1fr);gap:var(--s3);align-items:center;padding:var(--s3);border-radius:10px;background:var(--entry);box-shadow:inset 0 0 0 1px var(--rule)}
-.rcard .av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px var(--rule-2);font-size:14px;font-weight:800;color:var(--action)}
+.rcard .av{display:grid;place-items:center;width:40px;height:40px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1px var(--rule-2);font-size:var(--fs-sm);font-weight:700;color:var(--action)}
 .rcard .field{gap:2px}
-.rcard label{font-size:12px;line-height:16px;font-weight:600;color:var(--ink-2)}
+.rcard label{font-size:var(--fs-xs);line-height:16px;font-weight:500;color:var(--ink-2)}
 .rcard .line-in{background:transparent}
 
 /* ---------- Minutes: Meeting mode ---------- */
 #sec .m-live{display:flex;align-items:center;gap:var(--s4);padding:var(--s4);background:linear-gradient(135deg,#EAF3FF,#F6FBFF)}
 #sec .m-live > div{display:grid;gap:2px;flex:1;min-width:0}
-#sec .m-live b{font-size:15px;color:var(--ink)}
-#sec .m-live span{font-size:13px;line-height:18px;color:var(--ink-2)}
+#sec .m-live b{font-size:var(--fs-body);color:var(--ink)}
+#sec .m-live span{font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
 .meet{z-index:46}
 .mt-body{flex:1;min-height:0;overflow:auto;display:grid;gap:var(--s4);padding:var(--s3);align-content:start}
 @container app (min-width: 900px){ .mt-body{grid-template-columns:minmax(0,1fr) 300px;align-items:start} .mt-side{position:sticky;top:0} }
@@ -143,32 +143,32 @@
 .mt-rec .dot{width:10px;height:10px;border-radius:50%;background:currentColor;opacity:.5}
 .mt-rec[aria-pressed="true"] .dot{background:#E5484D;opacity:1} /* steady: the running clock is the sign it is listening */
 .mt-clock{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700;color:var(--ink-2)}
-.mt-priv,.mt-no,.mt-note{margin:0;font-size:12px;line-height:16px;color:var(--ink-2)}
+.mt-priv,.mt-no,.mt-note{margin:0;font-size:var(--fs-xs);line-height:16px;color:var(--ink-2)}
 .mt-add{display:grid;gap:var(--s2)}
 .mt-addk{display:flex;gap:var(--s2);flex-wrap:wrap}
 .mt-interim{margin:0;color:var(--pencil);font-style:italic}
 .mt-lines{list-style:none;margin:0;padding:0;display:grid;gap:var(--s2)}
-.mt-empty{padding:var(--s4);border:1.5px dashed var(--rule-2);border-radius:10px;color:var(--ink-2);font-size:14px}
+.mt-empty{padding:var(--s4);border:1.5px dashed var(--rule-2);border-radius:10px;color:var(--ink-2);font-size:var(--fs-sm)}
 .mt-line{position:relative;display:grid;grid-template-columns:auto auto minmax(0,1fr) auto;grid-template-areas:"t w x d" "k k k k";gap:6px var(--s2);align-items:start;padding:var(--s2) var(--s3);border-radius:4px;background:#fff;box-shadow:inset 0 0 0 1px var(--rule)}
 .mt-line.used{opacity:.7}
-.mt-t{grid-area:t;padding-top:7px;font-size:12px;font-variant-numeric:tabular-nums;color:var(--pencil)}
-.mt-who{grid-area:w;margin-top:3px;padding:2px 8px;border:0;border-radius:10px;background:#EEF3F8;color:var(--ink-2);font:inherit;font-size:12px;font-weight:700;cursor:pointer;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mt-t{grid-area:t;padding-top:7px;font-size:var(--fs-xs);font-variant-numeric:tabular-nums;color:var(--pencil)}
+.mt-who{grid-area:w;margin-top:3px;padding:2px 8px;border:0;border-radius:10px;background:#EEF3F8;color:var(--ink-2);font:inherit;font-size:var(--fs-xs);font-weight:700;cursor:pointer;max-width:160px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .mt-who.set{background:#E3EEFB;color:var(--action)}
-.mt-text{grid-area:x;width:100%;min-height:32px;border:0;resize:none;background:transparent;font:inherit;font-size:15px;line-height:22px;color:var(--ink);padding:4px 0;field-sizing:content}
+.mt-text{grid-area:x;width:100%;min-height:32px;border:0;resize:none;background:transparent;font:inherit;font-size:var(--fs-body);line-height:22px;color:var(--ink);padding:4px 0;field-sizing:content}
 .mt-text:focus{outline:none;box-shadow:0 1px 0 var(--action)}
 .mt-line .icon-btn.sm{grid-area:d;width:32px;height:32px}
 .mt-kinds{grid-area:k;display:inline-flex;justify-self:start;padding:2px;gap:2px;border-radius:10px;background:#EEF3F8}
-.mt-kinds button{padding:2px 10px;min-height:30px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--ink-2);cursor:pointer}
+.mt-kinds button{padding:2px 10px;min-height:30px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:var(--fs-xs);font-weight:500;color:var(--ink-2);cursor:pointer}
 .mt-kinds button[aria-checked="true"]{background:#fff;color:var(--ink);box-shadow:0 1px 2px rgba(11,42,74,.12)}
 .mt-whomenu{position:absolute;z-index:3;left:56px;top:34px;display:grid;max-height:240px;overflow:auto;min-width:220px;padding:4px;border-radius:12px;background:#fff;box-shadow:var(--sh-pop)}
-.mt-whomenu button{text-align:left;padding:8px 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:13px;cursor:pointer}
+.mt-whomenu button{text-align:left;padding:8px 10px;border:0;border-radius:8px;background:transparent;font:inherit;font-size:var(--fs-sm);cursor:pointer}
 .mt-whomenu button:hover,.mt-whomenu button:focus-visible{background:var(--entry);outline:none}
-.mt-side h2{display:flex;align-items:center;gap:var(--s2);margin:0;font-size:14px}
-.mt-side h2 span{font-size:13px;font-weight:600;color:var(--ink-2)}
-.mt-side ul{margin:0;padding-left:var(--s5);display:grid;gap:var(--s2);font-size:14px;line-height:20px}
-.mt-side li span{display:block;font-size:12px;color:var(--ink-2)}
-.mt-side p{margin:0;font-size:13px;color:var(--ink-2)}
-.mt-count{margin-right:auto;font-size:13px;color:var(--ink-2)}
+.mt-side h2{display:flex;align-items:center;gap:var(--s2);margin:0;font-size:var(--fs-sm)}
+.mt-side h2 span{font-size:var(--fs-sm);font-weight:700;color:var(--ink-2)}
+.mt-side ul{margin:0;padding-left:var(--s5);display:grid;gap:var(--s2);font-size:var(--fs-sm);line-height:20px}
+.mt-side li span{display:block;font-size:var(--fs-xs);color:var(--ink-2)}
+.mt-side p{margin:0;font-size:var(--fs-sm);color:var(--ink-2)}
+.mt-count{margin-right:auto;font-size:var(--fs-sm);color:var(--ink-2)}
 /* the on-screen keyboard is up: the tab bar steps aside */
 .device.kb #phoneTabs{display:none!important}
 
@@ -179,7 +179,7 @@
 .mk.done{--mk:var(--mk-done);transform:rotate(-8deg)} /* a stamp is never quite straight */
 /* the event's documents: a mark and a word, no chips */
 .ev-steps{gap:2px 14px}
-.ev-steps .pip{gap:5px;padding:0;border-radius:0;background:none;box-shadow:none;font-size:13px;line-height:20px;font-weight:600}
+.ev-steps .pip{gap:5px;padding:0;border-radius:0;background:none;box-shadow:none;font-size:var(--fs-sm);line-height:20px;font-weight:500}
 .ev-steps .pip i{display:none}
 .pip.k-done{color:var(--leaf)}.pip.k-wait{color:var(--action)}.pip.k-prog{color:var(--ink)}.pip.k-ret{color:var(--sun)}.pip.k-todo{color:var(--pencil);font-weight:500}
 /* every status label in the hub gets its mark */
@@ -192,11 +192,11 @@
 .tk-views + .sheet{margin-top:var(--s2)}
 /* Meeting mode: a recording, and the on-device models' progress (real numbers, no spinner) */
 .mt-rec-file{display:flex;align-items:center;gap:var(--s3);flex-wrap:wrap}
-.mt-check{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;color:var(--ink-2)}
+.mt-check{display:inline-flex;align-items:center;gap:6px;font-size:var(--fs-sm);font-weight:500;color:var(--ink-2)}
 .mt-check input{width:18px;height:18px;accent-color:var(--action)}
-.mt-ai{display:grid;gap:4px;margin:0;font-size:13px;line-height:18px;font-weight:600;color:var(--ink-2)}
-.mt-ai small,.mt-ai-note{font-size:12px;line-height:16px;font-weight:500;color:var(--pencil)}
+.mt-ai{display:grid;gap:4px;margin:0;font-size:var(--fs-sm);line-height:18px;font-weight:500;color:var(--ink-2)}
+.mt-ai small,.mt-ai-note{font-size:var(--fs-xs);line-height:16px;font-weight:500;color:var(--pencil)}
 .mt-ai-bar{display:block;height:6px;border-radius:3px;background:#E7EEF6;overflow:hidden}
 .mt-ai-bar span{display:block;height:100%;background:var(--action);transition:width .2s linear}
-.tk-fig span{text-transform:none;letter-spacing:0;font-size:13px;font-weight:600} /* sentence case (DESIGN_BRIEF §10.12) */
+.tk-fig span{text-transform:none;letter-spacing:0;font-size:var(--fs-sm);font-weight:500} /* sentence case (DESIGN_BRIEF §10.12) */
 @container app (max-width: 520px){ .mt-line{grid-template-columns:auto minmax(0,1fr) auto;grid-template-areas:"t w d" "x x x" "k k k"} .mt-who{justify-self:start} }

@@ -8,3 +8,6 @@ dist/
 
 # screenshots and report from scripts/stage1-check.mjs
 .ui-check/
+
+# reference screen recordings: someone else's footage, kept out of the public repo (notes live in docs/history/reference-ledger.md)
+docs/design/refs/

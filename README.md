@@ -31,6 +31,13 @@ Ideas set aside for now, with why they wait. When one is built, it comes off thi
 - **CSC officers signing in the hub.** For now the Treasurer records the CSC's approval on its behalf.
 - **Supabase Queues (pgmq) instead of the outbox table.** Only if the volume of emails and jobs ever outgrows the table.
 
+**Design, v2 The Bureau** (Stage 1 built Dec 20, 2026, amended in round 4 on Dec 21; Stage 2 waits for Sean's review)
+- **The rest of the app on the kit.** Budget Tracker, Profile and Templates and guides are on `src/kit.css`; Events, the Inbox and the document screens are not yet, and the fit check reports (does not fail) their hits until they move.
+- **One forward button on the document's early steps.** The dock's "Next" and the form's "Continue" both move forward; removing one needs Sean's OK (the rule on existing features).
+- **The printed letterhead's cyan bars.** The interface has no cyan; the letterhead on the printed paper keeps the chapter's own colours until Sean or the chapter says otherwise.
+- **The routing string on Events rows.** A small route of dots showing which desk has each document, as the Inbox now does. Waits because it adds an element to every row; to try with officers first.
+- **An ambient loop in the finished moment** (slow drifting light). Allowed by the brief, left out: the evening light alone was calmer and needs no pause control.
+
 **Meetings and minutes** (from Jums' ideas, Dec 15, 2026). Meeting mode already does these on the device, with open-source models from Hugging Face:
 - live or typed notes, decisions and action items
 - transcribing an uploaded recording: Whisper, 76 MB once

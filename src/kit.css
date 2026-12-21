@@ -1,0 +1,125 @@
+/* The Bureau kit (round 4 · C, self-fitting). One set of tokens and one definition of each component.
+   The kit page (prototypes/directions-v2/kit.html) and the C mockups load this file; the app imports the same file
+   when the screens are built. Rules (Sean, 2026-12-21):
+   - nothing around text has a fixed size: grids with minmax(0,1fr) and auto, flex-wrap, min-width:0, container queries
+   - no ellipsis, clipping or line-clamp on information; text wraps between words, never inside one
+   - a string appears once per component
+   - spacing 4 8 12 16 24 32 48 only; type: the eight steps; nothing under 12 px; Inter 400/500/700
+   - radii 4 8 16 pill; three elevations; icons 16 20 24; controls at least 44 px
+   `node scripts/fit-check.mjs` measures every glyph and fails on overlap, spill, crossing, small text or an off-token value. */
+@font-face{font-family:"Inter";src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+
+:root{
+  /* spacing */ --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px; --s7:48px;
+  /* type: the eight steps (the same as the app's E tokens) */
+  /* in rem, so a larger browser font size enlarges the text (12 13 15 17 20 26 px at the default 16 px) */
+  --fs-xs:.75rem; --fs-sm:.8125rem; --fs-body:.9375rem; --fs-md:1.0625rem; --fs-lg:1.25rem; --fs-xl:1.625rem; --fs-title:clamp(2.25rem,5cqi,3.25rem); --fs-display:clamp(3rem,7.7cqi,6.1875rem);
+  /* radii */ --r1:4px; --r2:8px; --r3:16px; --rp:999px;
+  /* elevations: light from the top left, shadows fall down-right */
+  --e1:1px 2px 4px -2px rgba(6,26,51,.35); --e2:4px 8px 18px -12px rgba(6,26,51,.5); --e3:8px 16px 32px -16px rgba(6,26,51,.55);
+  /* icons and controls */ --i1:16px; --i2:20px; --i3:24px; --ctl:44px;
+  /* colour: AUF-ACM blues, navy, off-white, white; no cyan */
+  --k-navy:#0A2342; --k-ink:#0B2A4A; --k-ink2:#3D5A78; --k-sky:#62B6F2; --k-pale:#EAF5FD; --k-mist:#D3EAFA; --k-rule:#D6E6F3; --k-ice:#B7CCE0; --k-steel:#577A9E; --k-stamp:#1D4FA8; --k-off:#F4F9FE;
+  --k-f-budget:#CFE7FA; --k-f-liq:#B5DDF8; --k-f-min:#E3F1FC; --k-f-cert:#EEF7FE;
+  --k-sans:"Inter",Arial,sans-serif;
+}
+.k{font:500 var(--fs-body)/1.5 var(--k-sans);color:var(--k-ink);overflow-wrap:break-word;word-break:normal;hyphens:manual}
+.k *,.k *::before,.k *::after{box-sizing:border-box}
+.k :where(h1,h2,h3,h4,p,ul,ol,dl,dd,figure){margin:0;padding:0}
+.k :where(ul,ol){list-style:none}
+.k :focus-visible{outline:2px solid var(--k-navy);outline-offset:2px}
+.k .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+
+/* ---------- Page and title ---------- */
+.k-page{container:page/inline-size;display:grid;gap:var(--s5);padding:var(--s5) var(--s4);min-width:0}
+@container page (min-width: 720px){ .k-page{padding:var(--s6)} }
+.k-title{font-size:var(--fs-title);font-weight:500;line-height:1.2;letter-spacing:-.03em;color:var(--k-navy)}
+.k-kicker{font-size:var(--fs-sm);color:var(--k-navy)}
+.k-h{font-size:var(--fs-md);font-weight:700;line-height:1.3;color:var(--k-navy)}
+.k-meta{font-size:var(--fs-sm);line-height:1.4;color:var(--k-ink2)}
+
+/* ---------- Panel: a soft block ---------- */
+.k-panel{container:panel/inline-size;display:grid;gap:var(--s4);padding:var(--s4);background:var(--k-pale);border-radius:var(--r3);min-width:0}
+.k-panel.white{background:#fff;box-shadow:var(--e2)}
+@container page (min-width: 720px){ .k-panel{padding:var(--s5)} }
+
+/* ---------- Button ---------- */
+.k-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--ctl);min-width:var(--ctl);padding:var(--s2) var(--s4);border:0;border-radius:var(--rp);font:700 var(--fs-body)/1.3 var(--k-sans);text-align:center;cursor:pointer;background:var(--k-navy);color:#fff;box-shadow:var(--e1)}
+a.k-btn{text-decoration:none}
+.k-btn svg{width:var(--i2);height:var(--i2);flex:none}
+.k-btn > span{min-width:0} /* a label is one span, so it wraps as one block of words */
+.k-btn.ghost{background:#fff;color:var(--k-navy);box-shadow:inset 0 0 0 1.5px var(--k-ice);white-space:normal;height:auto;border:0} /* the app’s older .ghost class sets nowrap, a fixed 44 px height and a border; a kit button grows and wraps */
+.k-btn.quiet{background:transparent;color:var(--k-navy);box-shadow:none}
+.k-btn.icon{padding:var(--s2)}
+.k-btn:hover{filter:brightness(1.08)} .k-btn.ghost:hover,.k-btn.quiet:hover{background:var(--k-pale)}
+.k-btn[aria-pressed="true"]{background:var(--k-steel);color:#fff}
+.k-btn:disabled{background:var(--k-mist);color:var(--k-ink2);box-shadow:none;cursor:not-allowed}
+
+/* ---------- Segmented control (a sliding lens marks the choice) ---------- */
+/* solid: real glass belongs to three controls only (the dock, the Events switches, the phone slip; src/glass.css) */
+.k-seg{position:relative;display:inline-flex;flex-wrap:wrap;gap:0;padding:var(--s1);border-radius:var(--r3);background:#EEF6FE;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(10,35,66,.10),var(--e1);max-width:100%}
+.k-seg button{position:relative;z-index:1;min-height:var(--ctl);min-width:var(--ctl);padding:var(--s2) var(--s4);border:0;border-radius:var(--r2);background:transparent;font:500 var(--fs-body)/1.3 var(--k-sans);color:var(--k-ink2);cursor:pointer;text-align:center}
+.k-seg button[aria-checked="true"]{color:var(--k-navy);font-weight:700}
+.k-lens{position:absolute;left:0;top:0;z-index:0;border-radius:var(--r2);background:rgba(255,255,255,.9);box-shadow:inset 1.5px 1.5px 0 #fff,inset -1px -1px 0 rgba(10,35,66,.12),var(--e1);pointer-events:none;transform-origin:0 50%}
+
+/* ---------- Tab (a folder's tab): in the flow, never hung outside its folder ---------- */
+.k-tab{justify-self:start;display:inline-flex;align-items:center;gap:var(--s2);min-height:28px;padding:var(--s1) var(--s3);border-radius:var(--r2) var(--r2) 0 0;background:var(--f,var(--k-f-budget));color:var(--k-navy);font-size:var(--fs-sm);font-weight:700;line-height:1.35;max-width:100%}
+
+/* ---------- Status mark: a shape and a word, always together ---------- */
+.k-mark{display:inline-flex;align-items:center;gap:var(--s2);font-size:var(--fs-sm);font-weight:500;line-height:1.35;color:var(--k-ink)}
+.k-mark svg{width:var(--i1);height:var(--i1);flex:none}
+.k-mark.todo{color:var(--k-ink2)} .k-mark.over,.k-mark.ret{color:var(--k-stamp);font-weight:700}
+.k-mark.done{padding:0 var(--s2);border-radius:var(--r1);box-shadow:inset 0 0 0 1.5px var(--k-navy);font-weight:700}
+
+/* ---------- Stamp: what a signer does to the paper ---------- */
+.k-stamp{display:inline-grid;place-items:center;min-height:var(--ctl);padding:var(--s1) var(--s3);border-radius:var(--r1);color:var(--k-stamp);font-size:var(--fs-xs);font-weight:700;letter-spacing:.06em;text-transform:uppercase;line-height:1.2;text-align:center;box-shadow:inset 0 0 0 2.5px var(--k-stamp),inset 0 0 0 5px #fff,inset 0 0 0 6px rgba(29,79,168,.55);transform:rotate(-3deg)}
+
+/* ---------- Folder: a tab, then the body (one column; the tab is part of the folder, so nothing crosses an edge) ---------- */
+.k-folder{display:grid;grid-template-rows:auto 1fr;min-width:0}
+.k-folder > .k-tab{margin:0}
+.k-fbody{container:fbody/inline-size;display:grid;align-content:start;gap:var(--s2);padding:var(--s3);border-radius:0 var(--r3) var(--r3) var(--r3);background:var(--f,var(--k-f-budget));box-shadow:var(--e2);min-width:0}
+.k-folder.white .k-fbody{background:#fff} .k-folder.white > .k-tab{background:#fff}
+
+/* ---------- Row: name and meta on the left, the right side wraps under it when narrow ---------- */
+.k-row{container:row/inline-size;min-width:0}
+.k-row-in{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:var(--s2) var(--s3);align-items:center;padding:var(--s3) 0;border-bottom:1px solid var(--k-rule)}
+.k-row-in > .k-row-main{display:grid;gap:var(--s1);min-width:0}
+.k-row-in > .k-row-end{justify-self:end}
+@container row (max-width: 420px){ .k-row-in{grid-template-columns:auto minmax(0,1fr)} .k-row-in > .k-row-end{grid-column:1/-1;justify-self:start} }
+
+/* ---------- Field ---------- */
+.k-field{display:grid;gap:var(--s1);min-width:0}
+.k-field label{font-size:var(--fs-sm);color:var(--k-ink2)}
+.k-field input{min-height:var(--ctl);width:100%;min-width:0;padding:var(--s2) var(--s3);border:0;border-radius:var(--r2);background:#fff;box-shadow:inset 0 0 0 1.5px var(--k-ice);font:500 var(--fs-body)/1.4 var(--k-sans);color:var(--k-ink)}
+.k-field textarea{display:block;min-height:var(--ctl);width:100%;min-width:0;padding:var(--s2) var(--s3);border:0;border-radius:var(--r2);background:#fff;box-shadow:inset 0 0 0 1.5px var(--k-ice);font:500 var(--fs-body)/1.5 var(--k-sans);color:var(--k-ink);resize:none;overflow:hidden;field-sizing:content}
+/* a one-line value that is long wraps and the field grows (a textarea that refuses Enter), so nothing is cut */
+.k-field input:focus,.k-field textarea:focus{outline:2px solid var(--k-navy);outline-offset:0}
+.k-field input:disabled{background:var(--k-pale);color:var(--k-ink2)}
+
+/* ---------- Dock: a floating glass bar; its parts wrap instead of squeezing ---------- */
+.k-dock{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--s2);padding:var(--s2);border-radius:var(--r3);background:#EEF6FE;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.95),inset -1px -1px 0 rgba(10,35,66,.10),var(--e3);min-width:0}
+/* the document's own dock is glass (src/glass.css, #dock.glass); this kit dock is its solid shape */
+.k-dock .k-dock-msg{flex:1 1 12em;display:grid;gap:0;padding:0 var(--s2);min-width:0}
+.k-dock .k-dock-msg b{color:var(--k-navy)}
+
+/* ---------- Nameplate: the person signed in ---------- */
+.k-plate{container:plate/inline-size;display:grid;gap:var(--s1);padding:var(--s4) var(--s5);border-radius:var(--r1) var(--r3) var(--r3) var(--r3);background:var(--k-navy);color:#fff;box-shadow:var(--e3);min-width:0}
+.k-plate .k-plate-role{font-size:var(--fs-sm);color:#BFD9F2}
+.k-plate .k-plate-name{font-size:var(--fs-xl);font-weight:500;line-height:1.25;letter-spacing:-.02em}
+.k-plate .k-plate-acc{font-size:var(--fs-sm);color:#BFD9F2}
+
+/* ---------- Stats: label over a figure, wrapping as a group ---------- */
+.k-stats{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5)}
+.k-stat{display:grid;gap:0;min-width:0}
+.k-stat span{font-size:var(--fs-sm);color:var(--k-ink2)}
+.k-stat b{font-size:var(--fs-lg);font-weight:700;line-height:1.3;color:var(--k-navy);font-variant-numeric:tabular-nums}
+.k-stat.over b{color:var(--k-stamp)}
+.k-num{font-variant-numeric:tabular-nums}
+
+/* a hyphenated name stays whole (Peña-Villanueva, AUF-ACM): the line breaks before it, never at its hyphen */
+.k-nw{white-space:nowrap}
+/* a label beside a control: they share a line while both fit, then the control takes its own line */
+.k-pair{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2) var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--k-rule)}
+@container plate (max-width: 380px){ .k-plate .k-plate-name{font-size:var(--fs-lg)} } /* a narrow plate: the name steps down one size rather than spill */

@@ -12,13 +12,13 @@
 .device[data-view="cert"] #cert .rail .steps{display:block}
 @container app (min-width: 960px){ #cert .layout{padding-top:var(--s7)} #cert .rail{top:var(--s7)} }
 
-.c-names{font-weight:600;line-height:28px;min-height:168px}
-.c-flags{margin:var(--s4) 0 0;padding:var(--s3) var(--s3) var(--s3) var(--s6);border-radius:var(--r-ctl);background:var(--sun-bg);color:var(--sun);font-size:13px;line-height:18px;display:grid;gap:var(--s1)}
+.c-names{font-weight:500;line-height:28px;min-height:168px}
+.c-flags{margin:var(--s4) 0 0;padding:var(--s3) var(--s3) var(--s3) var(--s6);border-radius:var(--r-ctl);background:var(--sun-bg);color:var(--sun);font-size:var(--fs-sm);line-height:18px;display:grid;gap:var(--s1)}
 .c-flags b{color:var(--ink)}
-.c-flip{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--s3);align-items:center;text-align:center;font-size:14px;line-height:20px}
-.c-flip .ghost{width:44px;padding:0;font-size:16px}
+.c-flip{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:var(--s3);align-items:center;text-align:center;font-size:var(--fs-sm);line-height:20px}
+.c-flip .ghost{width:44px;padding:0;font-size:var(--fs-body)}
 .c-flip .ghost:disabled{opacity:.4}
-.c-warn{color:var(--sun);font-weight:600;font-size:12px}
+.c-warn{color:var(--sun);font-weight:500;font-size:var(--fs-xs)}
 
 /* ---------- the certificate: sized by its own width (1pt = 100cqi / 842.25) ---------- */
 .cpaper{display:grid;gap:var(--s4)}

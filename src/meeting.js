@@ -130,7 +130,7 @@ function draw() {
   const el = box(), L = lines(), roster = opts.roster(), fresh = L.filter((l) => !l.used);
   const acts = fresh.filter((l) => l.kind === "action").map((l) => toAction(l, roster));
   const decs = fresh.filter((l) => l.kind === "decision");
-  el.innerHTML = `<div class="rv-bar glass"><b id="mtT" tabindex="-1">Meeting mode</b><span>${esc(opts.title())}</span><button class="icon-btn" type="button" data-mtx aria-label="Close. The transcript is saved"><svg class="i"><use href="#i-x"/></svg></button></div>
+  el.innerHTML = `<div class="rv-bar surf"><b id="mtT" tabindex="-1">Meeting mode</b><span>${esc(opts.title())}</span><button class="icon-btn" type="button" data-mtx aria-label="Close. The transcript is saved"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="mt-body">
       <section class="mt-live">
         <div class="mt-mic">${SR ? `<button class="${listening ? "key" : "ghost"} mt-rec" type="button" id="mtRec" aria-pressed="${listening}"><span class="dot" aria-hidden="true"></span>${listening ? "Listening · Pause" : M.listened ? "Continue listening" : "Start listening"}</button>` : `<p class="mt-no">This browser can’t turn speech into text. Type the notes below; Chrome and Edge can listen.</p>`}

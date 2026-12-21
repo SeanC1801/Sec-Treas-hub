@@ -214,12 +214,12 @@ function render() {
        <dl><dt>Time</dt><dd>${esc([t12(m.start), t12(m.end)].filter(Boolean).join(" – ") || "—")}</dd><dt>Where</dt><dd>${esc(m.location || "—")}</dd><dt>Present</dt><dd>${m.present.length}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-sgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(m, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
-    <header class="topbar glass"><div class="tb-row"><button class="icon-btn" type="button" data-sclose aria-label="Close. Your minutes are saved"><svg class="i"><use href="#i-x"/></svg></button>
+    <header class="topbar surf"><div class="tb-row"><button class="icon-btn" type="button" data-sclose aria-label="Close. Your minutes are saved"><svg class="i"><use href="#i-x"/></svg></button>
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : "Minutes · " + secLabel(m)}</div></div>
       <span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
     <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
       <main class="main" id="secMain">${list ? listView() : note(m) + (DB.step !== "review" && m.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, notes: notesView, actions: actionsView }[DB.step](m)}</fieldset>` : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m))}</main></div>
-    <div class="dock-wrap"><div class="dock glass">${dockView(m, list)}</div></div>`;
+    <div class="dock-wrap"><div class="dock surf">${dockView(m, list)}</div></div>`;
   if (DB.step === "review" && m) $("#mPages").innerHTML = pagesHTML(m);
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
   // the first look after the Chair approved it: the stamp in the note lands (src/moments.js)

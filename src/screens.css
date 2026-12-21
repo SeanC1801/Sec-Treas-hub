@@ -1,0 +1,105 @@
+/* The three C screens, built on the kit (src/kit.css): Budget Tracker as a filing drawer, Profile as the officer's desk,
+   Templates and guides as a shelf with one Guide folder. The app and prototypes/directions-v2/c-screens.html load this same file.
+   Tokens only (spacing 4 8 12 16 24 32 48; radii 4 8 16 pill); nothing around text has a fixed size. */
+.k-scr{container:page/inline-size;display:grid;gap:var(--s5);min-width:0}
+.k-head{display:grid;gap:var(--s2);min-width:0}
+.k-acts{display:flex;flex-wrap:wrap;gap:var(--s2)}
+
+/* ---- the drawer: folders stand on the drawer's floor; height = allotted budget, pale ink = spent ---- */
+.dr-files{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,192px),1fr));gap:var(--s5) 0;padding:var(--s4) var(--s4) 0}
+.dr-files .k-fbody{min-height:var(--h);border-radius:0 var(--r3) 0 0;background:linear-gradient(to top,var(--k-ice) var(--fill),var(--f) var(--fill))}
+.dr-files .k-meta{color:var(--k-ink)} /* on the pale ink, meta text is ink (grey would be 4.3:1) */
+.dr-over{display:grid;gap:0;padding-bottom:var(--s2);border-bottom:2px dashed var(--k-stamp)}
+.dr-none .k-fbody{background:#fff;box-shadow:inset 0 0 0 1.5px var(--k-ice)}
+.dr-none > .k-tab{background:#fff}
+/* a folder that opens its liquidation report is one button: the whole folder is the target */
+/* each event is a column: its folder stands on the drawer's floor; its two documents sit below the floor (Dec 21) */
+.dr-col{position:relative;display:grid;grid-template-rows:1fr auto;min-width:0}
+.dr-col > .dr-f{align-self:end;margin:0 var(--s1)}
+.dr-docs{display:grid;gap:var(--s2);padding:var(--s3) var(--s1) 0;border-top:4px solid var(--k-navy)}
+.dr-docs .k-btn{min-height:var(--ctl)}
+/* the whole folder opens its liquidation report: that button stretches over the column; the budget request sits above it */
+.dr-lr::after{content:"";position:absolute;inset:0}
+.dr-br{position:relative;z-index:1}
+.dr-col:has(.dr-lr:focus-visible) .k-fbody{outline:2px solid var(--k-navy);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){ .dr-col:hover .k-fbody{box-shadow:inset 0 0 0 1.5px var(--k-navy),var(--e2)} .dr-col{cursor:pointer} }
+.dr-go{display:grid;grid-template-rows:auto 1fr;padding:0;border:0;background:transparent;text-align:left;font:inherit;color:inherit;cursor:pointer;min-width:0;border-radius:var(--r2) var(--r3) 0 0}
+.dr-go:focus-visible{outline:2px solid var(--k-navy);outline-offset:2px}
+@media (hover:hover) and (pointer:fine){ .dr-go:hover .k-fbody{box-shadow:inset 0 0 0 1.5px var(--k-navy),var(--e2)} }
+/* the chapter sheet, as the CSC's form: it scrolls sideways inside its own region */
+/* the Chapter sheet without sideways scrolling (Dec 21): a header band per event, then its receipts in four columns;
+   on a narrow sheet each receipt is a card. Text never shrinks; columns wrap instead. */
+.tks-sheet{container:tksheet/inline-size;display:grid;gap:var(--s5)}
+.tk-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s3)}
+.tk-top .k-h{min-width:0;flex:1 1 280px}
+.tk-ev{display:grid;gap:var(--s3);min-width:0}
+.tk-band{display:flex;flex-wrap:wrap;align-items:flex-start;gap:var(--s3) var(--s5);padding:var(--s3) var(--s4);border-radius:var(--r2);background:var(--k-pale)}
+.tk-name{display:grid;gap:0;flex:1 1 200px;min-width:0}
+.tk-name .k-h{margin:0}
+.tks-figs{display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5);margin:0}
+.tks-fig{display:grid;gap:0;min-width:0}
+.tks-fig dt{font-size:var(--fs-xs);color:var(--k-ink2)}
+.tks-fig dd{margin:0;font-weight:700;color:var(--k-navy)}
+.tks-fig dd.neg,.tk-items .neg{color:var(--k-stamp)}
+.tk-docs{display:flex;flex-wrap:wrap;gap:var(--s3)}
+.tk-doc{display:grid;gap:var(--s1);justify-items:start;min-width:0}
+.tk-doc .k-btn{min-height:var(--ctl)}
+.tk-none{margin:0;padding:0 var(--s4)}
+.tk-items{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+.tk-items th,.tk-items td{padding:var(--s2) var(--s3);border-bottom:1px solid var(--k-rule);text-align:left;vertical-align:top;overflow-wrap:anywhere}
+.tk-items thead th{font-weight:700;color:var(--k-navy);border-bottom:2px solid var(--k-navy)}
+.tk-items thead th:nth-child(1){width:40%}
+.tk-items .n{text-align:right;font-variant-numeric:tabular-nums}
+.tk-items td.n,.tks-fig dd{white-space:nowrap;overflow-wrap:normal} /* an amount never breaks at its commas */
+.tk-sub{display:block;font-weight:500;color:var(--k-ink2)}
+.tk-st{display:table-cell}
+.tk-st b{display:block;font-weight:500}
+.tk-st .k-meta{display:block}
+.tk-rt th{font-weight:500;color:var(--k-ink2);text-align:right}
+.tk-rt td{font-weight:700}
+.tk-rc:last-child .tk-rt > *{border-bottom:0}
+.tks-sum .tk-band{background:var(--k-ice)}
+@container tksheet (max-width: 560px){
+  .tk-band{padding:var(--s3)}
+  .tk-items,.tk-items thead,.tk-items tbody,.tk-items tr{display:block}
+  /* the column titles stay, as one line of labels above the cards */
+  .tk-items thead tr{display:flex;flex-wrap:wrap;gap:0 var(--s3);padding:0 0 var(--s2);border-bottom:2px solid var(--k-navy)}
+  .tk-items thead th{display:block;width:auto!important;padding:0;border:0;font-size:var(--fs-xs)}
+  .tk-items thead th.n{text-align:left}
+  .tk-sub{display:inline;margin-left:var(--s1)}
+  .tk-rc{margin-top:var(--s3);padding:var(--s3);border-radius:var(--r2);box-shadow:inset 0 0 0 1px var(--k-rule)}
+  .tk-rc tr{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"st st" "p t" "u u";column-gap:var(--s3)}
+  .tk-items .tk-rc td,.tk-items .tk-rc th{display:block;padding:0;border:0}
+  .tk-rc .tk-st{grid-area:st;padding-bottom:var(--s2)!important}
+  .tk-rc .tk-p{grid-area:p;padding-top:var(--s2)!important}
+  .tk-rc .tk-t{grid-area:t;padding-top:var(--s2)!important}
+  .tk-rc .tk-u{grid-area:u;text-align:left;color:var(--k-ink2)}
+  .tk-rc .tk-rt{grid-template-areas:"p t";margin-top:var(--s2);padding-top:var(--s2);border-top:1px solid var(--k-rule)}
+  .tk-rc .tk-rt th{grid-area:p;text-align:left}
+  .tk-rc .tk-rt td{grid-area:t}
+}
+
+/* ---- the desk ---- */
+.dk-top{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+.dk-set{display:grid;gap:var(--s3);min-width:0}
+.dk-vol{display:flex;flex-wrap:wrap;align-items:center;gap:var(--s3)}
+.dk-vol input[type=range]{flex:1 1 160px;min-height:var(--ctl);accent-color:var(--k-navy)}
+.dk-sig .k-row-in{grid-template-columns:auto minmax(0,1fr)}
+.dk-sig .k-field{max-width:520px}
+.dk-off .k-row-in{grid-template-columns:minmax(0,1fr) auto;align-items:end}
+.dk-off-f{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));min-width:0}
+
+/* ---- the shelf: the files stand on the rail (the shelf's own bottom edge); the guide is one folder with two tabs ---- */
+.sh-shelf{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:var(--s3);align-items:end;padding:0 0 var(--s3);border-bottom:8px solid var(--k-navy)}
+.sh-file .k-fbody{background:#fff}
+.sh-file .k-btn{justify-self:start}
+.sh-guide .k-fbody{gap:var(--s4);padding:var(--s4)}
+.sh-steps{display:grid;gap:var(--s3);counter-reset:st}
+.sh-steps li{display:grid;grid-template-columns:auto minmax(0,1fr);gap:var(--s3);align-items:start}
+.sh-steps li::before{counter-increment:st;content:counter(st);display:grid;place-items:center;min-width:28px;min-height:28px;border-radius:var(--rp);background:var(--k-mist);color:var(--k-navy);font-weight:700;font-size:var(--fs-sm)}
+.sh-dues{display:grid;gap:var(--s3);grid-template-columns:repeat(auto-fill,minmax(min(100%,240px),1fr))}
+.sh-dues[hidden],.sh-steps[hidden]{display:none}
+.sh-due{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center;padding:var(--s3);border-radius:var(--r3);background:var(--k-pale)}
+.sh-day{display:grid;justify-items:center;gap:0;padding:var(--s2) var(--s3);border-radius:var(--r2);background:#fff;color:var(--k-navy);font-size:var(--fs-sm);line-height:1.2;text-align:center}
+.sh-day b{font-size:var(--fs-md)}
+.sh-txt{flex:1 1 12em;display:grid;gap:0}

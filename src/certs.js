@@ -210,12 +210,12 @@ function render() {
        <dl><dt>Given</dt><dd>${esc(dShort(c.date))}</dd><dt>Names</dt><dd id="cRailN">${n}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-cgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(c, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
-    <header class="topbar glass"><div class="tb-row"><button class="icon-btn" type="button" data-cclose aria-label="Close. Your certificates are saved"><svg class="i"><use href="#i-x"/></svg></button>
+    <header class="topbar surf"><div class="tb-row"><button class="icon-btn" type="button" data-cclose aria-label="Close. Your certificates are saved"><svg class="i"><use href="#i-x"/></svg></button>
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : `Certificates · ${n} ${n === 1 ? "name" : "names"}`}</div></div>
       <span class="save" id="certSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${tabs}</header>
     <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-cclose>Close</button></div></aside>
       <main class="main" id="certMain">${list ? listView() : note(c) + (DB.step !== "review" && c.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, names: namesView }[DB.step](c)}</fieldset>` : { details: detailsView, names: namesView, review: reviewView }[DB.step](c))}</main></div>
-    <div class="dock-wrap"><div class="dock glass">${dockView(c, list)}</div></div>`;
+    <div class="dock-wrap"><div class="dock surf">${dockView(c, list)}</div></div>`;
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
   // the first look after the Chair approved it: the stamp in the note lands (src/moments.js)
   const ok = root.querySelector(".m-lock.ok"); if (ok && c) landStamp("ct:" + c.id, +ok.dataset.at, ok.querySelector(".lock-stamp"), ok);

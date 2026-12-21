@@ -164,3 +164,55 @@ How to check any entry yourself: `git show <commit> --stat`.
     - The event page header shows the venue only; the step list there was a repeat.
   - `npm run check` now says plainly when no app is running at the address.
   - The check script no longer hangs: a browser step with no answer in 60 s fails the check, a run over 30 minutes stops, and the headless browser closes however the check ends.
+
+## December 20, 2026: the hub at 90% on computers
+
+- Screens 1024 px and wider with a mouse draw the hub at 90%, the way it looks with the browser zoomed out to 90% (`src/stage2.css`). Phones and touch screens are unchanged.
+- The More, Copy as image and Past requests menus place themselves in the app's own px, so they still open right above their buttons at 90% (`popAt` in `src/prototype.js`).
+- `npm run check` measures targets in the app's own px and notes "drawn at 90%" on the computer screens.
+- GitHub: the "protect main" rule no longer waits for the removed `harness-check`, so pull requests merge without `--admin`.
+
+## December 20, 2026: v2 redesign, Phases 1 and 2 (no app changes)
+
+- Research: docs/design/RESEARCH_v2.md (baseline, references observed in the browser, the alert trace, moments, psychology sources, marks inventory).
+- Three running mockups in `prototypes/directions-v2/` (Daylight, The Bureau, Cyanotype) with `index.html`, a shared engine (`shared.js`: six generated sounds, motion tokens, the transform-only ink wipe, the ambient loop that pauses when hidden) and self-hosted OFL fonts subset to Latin + ₱ (`fonts/`, licences beside them).
+- `node scripts/directions-shots.mjs` screenshots every mockup screen at 1280×800 and 375×812, and the document after each moment, into `prototypes/directions-v2/shots/`.
+- Skills: tastegate and design-how-ui-review installed at user scope; docs/history/skills-ledger.md records what each was asked, what it flagged and what changed. All twelve mockup screens pass tastegate.
+- The first mockups were rebuilt the same day in blue and white only, after Sean's feedback (see decisions).
+
+## December 20, 2026: v2 Stage 1, The Bureau (waiting for Sean's review)
+
+- **Type:** Inter 400/500/700, self-hosted (`public/fonts/`, OFL), Latin + ₱ subsets, 500 and 700 preloaded, a metric-matched Arial fallback so text doesn't jump. Montserrat is no longer loaded.
+- **Sky and colour (`src/bureau.css`):** a generated AUF-ACM blue sky with soft clouds replaces the photo; the sidebar, document header, routing slip and dock are navy panels; lists sit on pale blue blocks; status marks are navy (shape and word carry the meaning).
+- **Sign-in:** the name in display type, one large paragraph, three real folders on a visible grid tied by the cyan routing string, and a navy panel with sign-in and a one-time sound choice.
+- **Events and Inbox:** one big title; what waits on you is its own folder with a cyan edge and a tab; everything else on one pale block.
+- **The document:** the rail is a navy routing slip; the form sits inside a blue folder whose tab names the document type; the approval track is the cyan routing string.
+- **Moments:** send slides the folder one desk along; the stamp strikes (360 ms) with a 2 px sheet dip and a one-beat tighter shadow; the first look at an approved paper turns the sky to evening with one lamp on the paper. The stamp sound is a 0.3 s thud; a soft "open" sound follows "Turn sound on".
+- **The stamp (`src/stamp.js`):** a textured rubber stamp drawn to PNG, on the paper's first page, in print and in the PDF; real text for screen readers.
+- **Fixes on the way:** the approved stamp moment could miss when the paper announced itself before the document view showed (it now waits a few frames); the old stamp overlay never printed.
+- **Fresh-eyes rounds (three, as the brief allows):** round 1: Approved and Returned became blue chips so statuses scan apart; Inbox rows show the routing string as a route of dots; the evening fade is 400 ms (the motion audit found 480); the sign-in sound copy matches Profile and keeps keyboard focus. Round 2 fixes: the "Waiting on you" folder keeps its tab and corners under the search bar. Round 3: the routing slip of every document shows "Who has it" with the cyan line, drafts included; bigger route dots, also on phones; a darker room and a visible lamp in the finished moment; the phone Inbox badge is cyan, not orange; the sign-in shows the name once and fits an 800 px window.
+- `public/favicon.svg` (a blue folder on navy) ends the favicon 404.
+
+## December 21, 2026: v2 round 4, The Bureau amended (A to G)
+
+- **D · Events Grid view restored:** a List / Grid switch (remembered); Grid shows each event as a folder card with its cover photo, date tile and each document's status. Event names wrap between words only. New rule in CLAUDE.md and AGENTS.md: never remove an existing feature without asking Sean. `npm run check` fails if the switch is missing or broken, or a name splits mid-word.
+- **E · Text diet and one type system:** redundant kickers, subtitles and explanations removed (`docs/design/TEXT_DIET.md`; Budget Tracker −30%, Profile −56%, Templates and guides −34%); the Templates and guides title no longer collides with a subtitle; eight named sizes, Inter 400/500/700 only; a type check.
+- **A · No cyan:** the routing string is ice on navy and steel on light blocks; folder tabs, badges and route dots follow; green and amber accents became blues. Swatches: `prototypes/directions-v2/swatches.html`. A no-cyan check.
+- **G · Glass on three controls** (`src/glass.js`, `src/glass.css`): the document dock (Send asks first: Cancel / Send), the two Events switches (a sliding lens), and on phones the routing slip as a bar with a grabber that replaces the status card. Legibility tuned to what is behind; Chromium-only edge refraction; solid fallbacks. Every other bar, menu and the toast is solid (`.surf`). Glass checks: placement, count, nesting, labels, the confirm step, and the slip's frame times on a 4× slower CPU.
+- **B · Depth** (`src/depth.js`, `src/depth.css`): sign-in folders sit at the height their status gives them and tilt toward the pointer; opening a document swings the folder's cover back and lifts the paper out; the stamp presses down along Z. A 3D frame-time check.
+- **Plan items:** a deeper evening with a lamp pool centred on the paper (day first); one routing chain on computers; a pale document header; Inbox rows carry folder tabs; smaller page titles; a bin instead of × on event rows; a busier sample Inbox in the checks; sign-in re-cropped.
+- **Fixed on the way:** clicks inside the hub re-drew the page (the page matched the tab handler); a cyan glow left in the routing slip.
+- **Round 5 (from the round 4 review):** Events grid cards are folders whose tab names the document on top of the pile; phones keep both switches on one row; the lamp lights the room behind the paper; the phone sign-in no longer overlaps its logos; the Inbox verb is a chip; Budget Tracker groups Over budget / Within budget / No budget yet, with a spent bar per event; over navy the dock is a dimmer solid pale-blue bar. C (Budget Tracker, Profile, Templates and guides) stays a mockup for Sean's pick: `prototypes/directions-v2/c-screens.html`.
+- **C revised:** the kit (`src/kit.css`, `prototypes/directions-v2/kit.html`), the drawer, desk and shelf rebuilt on it (`c-screens.html`, `?stress=1` for worst-case data), and the fit check (`scripts/fit-check.mjs`, in `npm run check`): zero hits on the kit and the mockups; the app's 555 hits are reported until it moves onto the kit.
+- **C in the app:** Budget Tracker (the drawer, plus the Chapter sheet on the kit), Profile (the desk) and Templates and guides (the shelf) are rebuilt on `src/kit.css` and `src/screens.css`; long values wrap in growing fields; the fit check now fails on these three screens too (90 runs, 60 with worst-case data), and also catches form fields whose value is cut.
+
+## December 21, 2026: final design polish (logo, Chapter sheet, documents from Budget Tracker)
+
+- **Logo:** one file per logo in its own colours everywhere (`src/logo.js`); the AUF-ACM mark on a white plate, the AUF CCS mark on navy; no filters. `scripts/logo-check.mjs` runs before `vite build`; `npm run check` adds a per-screen logo check.
+- **Chapter sheet:** a header band per event and four columns of receipts, with each receipt's Receipt Total; cards at phone width; no sideways scrolling at any width or at 200% zoom (fit check rule j). **Download as CSV** with the chapter's 13 columns.
+- **Documents open directly:** Budget Tracker folders and the sheet's Open buttons open the budget request and the liquidation report in the document viewer; past approved budget requests open as stamped, read-only papers (in Events too); the dock keeps Copy as image, Download and Print after sending; "Back to Budget Tracker".
+- **Drawer:** each folder's two document buttons sit below the floor; the folder's height stays its budget.
+- Screenshots: `docs/history/ledger/polish-before-*.jpg` and `polish-after-*.jpg` (`scripts/polish-shots.mjs`).
+- **Logo, revised:** no plates; two transparent files, `logo-on-dark.svg` (sidebar) and `logo-on-light.svg` (top bar, sign-in), built by `scripts/make-logo-svgs.py`; the collapsed sidebar crops the dark file to its ACM mark. The build check and `npm run check` fail on a background, border, shadow, outline or filter on a logo, any other logo file, or the sidebar logo under 4.5:1 against the pixels behind it. Screenshots: `docs/history/ledger/logo-before-*.jpg`, `logo-after-*.jpg` (`scripts/logo-shots.mjs`).
+- **Backend feature list** for Sean to check before any backend work: `docs/backend/features.md` (53 features in sections A to J, each marked designed and tested, designed, or not designed; section K lists 10 things the hub does that the design does not cover). Nothing built. The letterhead stays the chapter's own image (decided).
+- **Backend architecture for an outside reviewer:** `docs/backend/ARCHITECTURE-FOR-REVIEW.md` (15 sections; every claim labelled DESIGNED, TESTED or UNKNOWN). Re-ran the 79 schema checks on 2026-12-21 in a scratch PostgreSQL 16.15 (79 passed) and ran 11 extra probes, which found defects in the sketch (not changed): `snapshot()` readable across organizations, no separation of duties, an Adviser can grant themself any office, the frozen copy of a liquidation report omits receipts, and any member can read colleagues' drafts. Prices re-checked by web search. Nothing built.

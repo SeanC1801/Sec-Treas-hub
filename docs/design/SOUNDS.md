@@ -6,7 +6,8 @@ The hub has four sounds. None is a file: each is generated in the browser by `sr
 |---|---|---|---|
 | ink | 0.09 s | A budget line is added (Enter) | The line settles from pencil to ink |
 | send | 0.26 s | A document is sent | The paper lifts and the status reads "Sent" |
-| approve | 0.44 s | The first look at an approved document | The APPROVED stamp lands on the paper |
+| approve | 0.30 s | The first look at an approved document | The APPROVED stamp strikes the paper and the sheet dips (v4: a filtered noise burst and a tone falling from 90 to 70 Hz) |
+| open | 0.40 s | Right after choosing "Turn sound on" on the sign-in screen | The sound choice changes to "Sound is on" |
 | error | 0.26 s | Sending is blocked (a line has no amount) | The banner saying what is missing |
 
 - License: the same as the rest of this repository's code. The sounds are original, so no third-party license applies.

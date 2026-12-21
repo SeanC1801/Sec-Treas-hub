@@ -1,6 +1,7 @@
 // The hub shell around the Treasurer flows: Sign in, Events, Templates and guides,
 // Profile and the approval path panel. Front-end draft only: everything is
 // kept on this device until the backend exists (see docs/design/UX_MAP.md).
+import { ORIGINALS, logoHTML } from "./logo.js";
 import { TR } from "./prototype.js";
 import { inbox, inboxHTML, openReview, brReview, CHAIR, secLabel, secCls } from "./review.js";
 import { ROLES, getSession, setSession, me, TEST_OFFICER } from "./session.js";
@@ -8,6 +9,8 @@ import { minutesList, openMinutes, showMinutes, newMinutes, minutesReview, saveM
 import { certList, openCerts, showCerts, newBatch, certsReview, saveCerts, TYPES as CERT_TYPES } from "./certs.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
 import { feel, setSound, setVolume, setMotion, sfx } from "./feel.js";
+import { segs } from "./glass.js";
+import { segs as ksegs, esc as kesc, mark as kmark, grow as kgrow } from "./kit.js";
 import { eventList, eventById, addEvent, updateEvent, removeEvent, restoreEvent, sameEvent, mentions, lrDue, brDue } from "./events.js";
 
 const $ = (s) => document.querySelector(s);
@@ -20,8 +23,7 @@ const { S, L, LRS, REQS, ORG, STAGE } = TR;
 const device = $("#device");
 
 /* ---------------- logos: AUF College of Computer Studies + AUF-ACM ---------------- */
-const LOGOS = `<span class="logos" role="img" aria-label="AUF College of Computer Studies and AUF-ACM"><img class="ccs" src="/assets/auf-ccs.png" alt="" width="678" height="464"><img class="acm" src="/assets/auf-acm.png" alt="" width="1122" height="422"></span>`;
-document.querySelectorAll(".hd-mark").forEach((a) => a.insertAdjacentHTML("afterbegin", LOGOS));
+document.querySelectorAll(".hd-mark").forEach((a) => a.insertAdjacentHTML("afterbegin", logoHTML("light"))); // the pale top bar
 
 /* ---------------- UI state (per viewer convenience) ---------------- */
 const UI_KEY = "sectreas:ui:v1";
@@ -83,7 +85,7 @@ function docs() {
     out.push({
       key: "bp:" + r.id, kind: "bp", id: r.id, title: r.short || r.name, type: "Budget request", past: true,
       meta: `Approved${r.approved ? " " + r.approved : ""} · ${peso(TR.reqTot(r))}`,
-      at: Date.parse("2026-09-18T12:00"), st: () => ({ stage: 4, log: [], submitted: null }), open: () => openPath(doc("bp:" + r.id)),
+      at: Date.parse("2026-09-18T12:00"), st: () => ({ stage: 4, log: [], submitted: null }), open: () => openPast(r.id),
     });
   }
   for (const m of minutesList()) {
@@ -150,7 +152,9 @@ function openFlow(area, lrId) {
     TR.setArea("req", { force: true });
   }
 }
-addEventListener("hub:close", () => { setView("hub"); TR.toast("Saved. You’re back at the hub"); });
+addEventListener("hub:close", () => { const past = TR.S.past; TR.BACK.label = null; setView("hub"); TR.toast(past ? "You’re back at the hub" : "Saved. You’re back at the hub"); });
+// an approved budget request from before the hub opens as its paper, stamped, not as a card that only says Approved (Dec 21)
+function openPast(id) { TR.openPastBR(id); openFlow("req"); TR.go("done", { force: true, instant: true, noFocus: true }); }
 $("#apphead .hd-mark")?.addEventListener("click", (e) => { e.preventDefault(); setView("hub"); });
 
 /* ---------------- hub chrome: Events · Profile (Events is the landing page) ---------------- */
@@ -173,7 +177,7 @@ function renderChrome() {
   const waiting = myInbox().count;
   device.classList.toggle("side-min", min);
   const initials = u.name.replace(/^(Ms\.|Mr\.)\s*/, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(0, 2).join("");
-  $("#side").innerHTML = `<div class="side-brand">${LOGOS}<span class="wm lbl">sectreas hub</span>
+  $("#side").innerHTML = `<div class="side-brand">${logoHTML("dark")}<span class="wm lbl">sectreas hub</span>
       <button class="icon-btn side-min-btn" type="button" id="sideMin" aria-label="${min ? "Expand the sidebar" : "Collapse the sidebar"}" aria-pressed="${min}"><svg class="i"><use href="#i-collapse"/></svg></button></div>
     <nav class="side-nav" aria-label="Hub">${tabsNow().map(([k, l, i]) => `<button type="button" data-tab="${k}"${cur(k)} title="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg><span class="lbl">${l}</span>${k === "inbox" && waiting ? `<span class="lbl nav-count">${waiting} waiting</span>` : ""}</button>${k === "inbox" ? secTools() : ""}`).join("")}</nav>
     <div class="side-guides"><button type="button" data-tab="guides"${cur("guides")} title="Templates and guides"><svg class="i" aria-hidden="true"><use href="#i-book"/></svg><span class="lbl">Templates and guides</span></button></div>
@@ -204,30 +208,25 @@ $("#side").addEventListener("click", (e) => {
   if (c("#sideOut")) { closeSide(false); setSession(null); TR.toast("Signed out"); setView("signin"); }
 });
 document.addEventListener("click", (e) => {
-  const t = e.target.closest("#hub [data-tab]"); if (t) { ui.tab = t.dataset.tab; keep(); renderHub(); $("#hub").scrollTop = 0; return; }
+  const t = e.target.closest("#hub [data-tab]:not(#hubMain)"); if (t) { /* #hubMain carries data-tab for styling; it is not a tab button */ ui.tab = t.dataset.tab; keep(); renderHub(); $("#hub").scrollTop = 0; return; }
   const l = e.target.closest("[data-lens]");
   if (l) { ui.lens = l.dataset.lens; keep(); renderHub(); }
 });
 
 function titleBlock(kicker, h1, extra = "") {
-  return `<div class="hub-title"><div class="kicker">${esc(kicker)}</div><h1 tabindex="-1">${esc(h1)}</h1>${extra}</div>`;
+  return `<div class="hub-title">${kicker ? `<div class="kicker">${esc(kicker)}</div>` : ""}<h1 tabindex="-1">${esc(h1)}</h1>${extra}</div>`;
 }
 function renderHub() {
   renderChrome();
   const T = { events: renderEvents, inbox: renderInbox, tracker: renderTracker, profile: renderProfile, guides: renderGuides }[ui.tab] || renderEvents;
   $("#hubMain").innerHTML = T(); $("#hubMain").dataset.tab = ui.evPage && ui.tab === "events" ? "event" : ui.tab;
+  segs($("#hubMain")); ksegs($("#hubMain")); kgrow($("#hubMain"));
 }
 
 /* ---- Inbox (src/review.js) ---- */
-const INBOX_WHAT = {
-  treasurer: "Budget Requests and Liquidation Reports that wait on you, and where the others are.",
-  secretary: "Minutes and Certificates that wait on you, and where the others are.",
-  president: "Documents from the Treasurer and the Secretary that wait on you, and where the others are.",
-  adviser: "Budget Requests and Liquidation Reports that wait on you, and where the others are.",
-};
 function renderInbox() {
   const role = inboxRole();
-  return titleBlock(ROLES[role], "Inbox", `<p class="who">${INBOX_WHAT[role]}</p>`) + inboxHTML(myInbox(), role);
+  return titleBlock("", "Inbox") + inboxHTML(myInbox(), role);
 }
 
 /* ---- rows ---- */
@@ -292,8 +291,8 @@ const dueText = (due) => (!due ? "" : due === todayISO() ? "due today" : `due ${
 const markSetup = (k) => { const n = me().name; ui.setup = { ...(ui.setup || {}), [n]: { ...((ui.setup || {})[n] || {}), [k]: true } }; keep(); };
 
 const GUIDE = {
-  treasurer: ["Open an event in Events and tap Budget Request to start its draft. Send it to the AUF-ACM Chair when every line has an amount.",
-    "It goes to the Chair, then the Adviser, then the CSC. When the CSC approves, record it here.",
+  treasurer: ["In Events, open an event and tap Budget Request. Send it to the AUF-ACM Chair once every line has an amount.",
+    "The Chair signs, the Adviser notes, the CSC Treasurer receives it and the CSC approves. Record the CSC’s steps here.",
     "The day after the event, liquidate it: add each receipt, and the winners’ IDs if there were cash prizes.",
     "Send the liquidation report the same way. Finished documents live in Events."],
   secretary: ["After each meeting, write the minutes: details, attendance, notes and action items. Send them to the AUF-ACM Chair from Preview; they’re final once approved.",
@@ -399,7 +398,7 @@ const noteRow = (label, sub) => `<li><div class="ev-doc off"><span><span class="
 function eventDrop(e, x) {
   const parts = {
     br: x.b ? docBtn(`data-evbr="${e.id}"`, "Budget Request", [x.b.d.date ? dShort(x.b.d.date) : "No date yet", x.b.items.length ? peso(x.b.items.reduce((a, i) => a + (Number(i.amt) || 0), 0)) : "No lines yet", x.b.stage === 0 && brDue(e) ? dueText(brDue(e)) : ""].filter(Boolean).join(" · "), brLabel(x.b), isReturned(x.b) ? "ret" : "s" + x.b.stage)
-      : x.bp ? docBtn(`data-path="bp:${x.bp.id}"`, "Budget Request", [x.bp.approved, peso(TR.reqTot(x.bp))].filter(Boolean).join(" · "), "Approved", "s4")
+      : x.bp ? docBtn(`data-evbp="${x.bp.id}"`, "Budget Request", [x.bp.approved, peso(TR.reqTot(x.bp))].filter(Boolean).join(" · "), "Approved", "s4")
       : canStart("br") ? startBtn(`data-evbrnew="${e.id}"`, "Budget Request", withDue("Not started", brDue(e))) : noteRow("Budget Request", notYet("br", "Not started")),
     lr: x.lr ? docBtn(`data-evlr="${e.id}"`, "Liquidation Report", x.lr.r.provisional ? `Draft · budget not approved yet` : x.lr.e.items.length ? `${peso(x.lr.e.items.reduce((a, b) => a + TR.lTot(b), 0))} of ${peso(TR.evAllot(x.lr.r))}` : `Not started · ${peso(TR.evAllot(x.lr.r))} allotted`, x.lr.e.items.length ? STAGE[x.lr.e.stage].b : x.lr.r.provisional ? "Draft" : "Start", "s" + x.lr.e.stage)
       : canStart("lr") ? startBtn(`data-evlrnew="${e.id}"`, "Liquidation Report", withDue("Not started", lrDue(e))) : noteRow("Liquidation Report", notYet("lr", "Not started")),
@@ -488,6 +487,20 @@ function evRow(e, x, next) {
     <span class="lnm"><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.venue || "No venue yet", e.date ? relDay(e.date) : ""].filter(Boolean).join(" · "))}</span>${next && !/returned to you$/.test(next.text) ? `<span class="lnext">${esc(next.text)}</span>` : ""}</span>
     ${evCells(x)}</button>${evXBtn(e, "on-row")}</li>`;
 }
+// Grid view: each event is a folder card; the cover photo if there is one, the date tile, and each document's status in words
+function evCard(e, x, next) {
+  const u = e.photo && PHOTOS.get(e.photo), k = eventKinds(x), worst = (list) => ["ret", "prog", "wait", "todo", "done"].find((w) => list.includes(w)) || "todo";
+  const certs = k.slice(2, 2 + x.certs.length), mins = k.slice(2 + x.certs.length), sec = lensRole() === "secretary";
+  const v = { Budget: k[0], Liquidation: k[1], Certificates: x.certs.length ? worst(certs) : sec ? "todo" : null, Minutes: x.mins.length ? worst(mins) : sec ? "todo" : null };
+  const top = LCOLS().find((c) => v[c] && v[c] !== "done"), TINT = { Budget: "budget", Liquidation: "liq", Minutes: "min", Certificates: "cert" };
+  const tab = top ? `<span class="evg-tab" style="--f:var(--f-${TINT[top]})">${top} on top</span>` : `<span class="evg-tab" style="--f:var(--f-cert)">All filed</span>`;
+  return `<li class="evg-i">${tab}<button class="evg" type="button" data-evpage="${e.id}">${u ? `<span class="evg-ph" style="background-image:url('${u}')" aria-hidden="true"></span>` : ""}
+    <span class="evg-top">${evStub(e)}<span class="evg-t"><span class="nm">${esc(e.name)}</span><span class="mt">${esc([e.venue || "No venue yet", e.date ? relDay(e.date) : ""].filter(Boolean).join(" · "))}</span></span></span>
+    ${next && !/returned to you$/.test(next.text) ? `<span class="lnext">${esc(next.text)}</span>` : ""}
+    <span class="evg-docs">${LCOLS().filter((c) => v[c]).map((c) => mkWord(v[c], c)).join("")}</span></button>${evXBtn(e, "on-card")}</li>`;
+}
+// List (the ledger) or Grid (folder cards); the last choice is remembered. Never remove either view without asking Sean.
+const evView = () => (ui.evView === "grid" ? "grid" : "list");
 const lgrp = (title, n) => `<h2 class="lgrp">${esc(title)}<span>${n}</span></h2>`;
 function eventsBody() {
   const all = docs(), byKey = new Map(all.map((d) => [d.key, d])), used = new Set(), on = filtersOn(), q = ui.q.trim().toLowerCase();
@@ -509,8 +522,18 @@ function eventsBody() {
   if (!groups.length && !other.length) {
     return `<section class="sheet evl"><p class="lnone">${on ? "<b>Nothing matches.</b>Try another status, or clear the search." : "<b>No events yet.</b>Add the chapter’s first activity. Its budget request, liquidation report, minutes and certificates are kept under it."}</p></section>`;
   }
-  let html = groups.length ? `<section class="sheet evl"><div class="evl-h" aria-hidden="true"><span>Date</span><span>Activity</span>${LCOLS().map((c) => `<span>${c}</span>`).join("")}<span></span></div>
-    ${groups.map(({ title, rows }) => `${lgrp(title, rows.length)}<ul class="lrows">${rows.map(({ e, x, next }) => evRow(e, x, next)).join("")}</ul>`).join("")}</section>` : "";
+  // The Bureau: what waits on you sits in its own folder above the list (cyan edge, a tab with its name)
+  const now = groups.find((x) => x.g === "now"), rest = groups.filter((x) => x.g !== "now");
+  if (evView() === "grid") {
+    const cards = (rows) => `<ul class="evg-list">${rows.map(({ e, x, next }) => evCard(e, x, next)).join("")}</ul>`;
+    let g = now ? `<section class="sheet evl desk-folder evg-sec"><h2 class="ftab">${esc(now.title)}<span>${now.rows.length}</span></h2>${cards(now.rows)}</section>` : "";
+    g += rest.length ? `<section class="sheet evl evg-sec">${rest.map(({ title, rows }) => `${lgrp(title, rows.length)}${cards(rows)}`).join("")}</section>` : "";
+    if (other.length) g += `<section class="sheet evl other">${lgrp("Other documents", other.length)}<ul class="rows">${other.map(docRow).join("")}</ul></section>`;
+    return g;
+  }
+  let html = now ? `<section class="sheet evl desk-folder"><h2 class="ftab">${esc(now.title)}<span>${now.rows.length}</span></h2><ul class="lrows">${now.rows.map(({ e, x, next }) => evRow(e, x, next)).join("")}</ul></section>` : "";
+  html += rest.length ? `<section class="sheet evl"><div class="evl-h" aria-hidden="true"><span>Date</span><span>Activity</span>${LCOLS().map((c) => `<span>${c}</span>`).join("")}<span></span></div>
+    ${rest.map(({ title, rows }) => `${lgrp(title, rows.length)}<ul class="lrows">${rows.map(({ e, x, next }) => evRow(e, x, next)).join("")}</ul>`).join("")}</section>` : "";
   // documents that belong to no event: newest first
   if (other.length) html += `<section class="sheet evl other">${lgrp("Other documents", other.length)}<ul class="rows">${other.map(docRow).join("")}</ul></section>`;
   return html;
@@ -535,7 +558,8 @@ function evStub(e) {
 }
 // the coloured rule under a card's photo: its documents' status bar, full width
 // an X that appears when an officer hovers an event (always faint on touch screens, which cannot hover)
-const evXBtn = (e, cls) => signerRole() ? "" : `<button class="ev-x ${cls}" type="button" data-evdel="${e.id}" aria-label="Delete ${esc(e.name)}" title="Delete event"><svg class="i" aria-hidden="true"><use href="#i-x"/></svg></button>`;
+// the bin says what it does (the × read as "close" on phones, where it is always shown)
+const evXBtn = (e, cls) => signerRole() ? "" : `<button class="ev-x ${cls}" type="button" data-evdel="${e.id}" aria-label="Delete ${esc(e.name)}" title="Delete event"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button>`;
 const evRule = (x) => `<span class="ev-rule">${statusBar(eventKinds(x))}</span>`;
 /* the event page: photo banner, then its four tools (opened from a grid card) */
 function renderEventPage(e) {
@@ -550,8 +574,10 @@ function renderEvents() {
   const pg = ui.evPage && eventById(ui.evPage); if (pg) return renderEventPage(pg);
   ui.evPage = null;
   const role = lensRole(), lens = (k, l) => `<button type="button" role="radio" data-lens="${k}" aria-checked="${role === k}"${role === k ? ' aria-current="page"' : ""}>${l}</button>`;
-  const sw = signerRole() || me().role === "secretary" ? "" : `<div class="areas home-role" role="radiogroup" aria-label="Work as">${lens("treasurer", "Treasurer")}${lens("secretary", "Secretary")}</div>`;
-  const head = titleBlock("Events", "Every activity", `<div class="who-row"><p class="who">${signerRole() ? "Events with a document waiting on you come first, under Waiting on you. Tap one to see its documents." : "Tap an event to open its documents, or start a draft for any of them."}</p>${sw}</div>`);
+  const sw = signerRole() || me().role === "secretary" ? "" : `<div class="glass seg home-role" data-refract role="radiogroup" aria-label="Work as">${lens("treasurer", "Treasurer")}${lens("secretary", "Secretary")}</div>`;
+  const vw = evView(), vbtn = (k, l) => `<button type="button" role="radio" data-evview="${k}" aria-checked="${vw === k}">${l}</button>`;
+  const vsw = `<div class="glass seg ev-view" data-refract role="radiogroup" aria-label="View" id="evView">${vbtn("list", "List")}${vbtn("grid", "Grid")}</div>`;
+  const head = titleBlock("", "Events", `<div class="who-row"><div class="ev-sws">${vsw}${sw}</div></div>`);
   const add = ui.evAdding
     ? `<section class="sheet sheet-pad ev-new"><h2>New event</h2><div class="fields"><div class="field"><label for="evNewN">Event</label><input class="line-in" id="evNewN" autocomplete="off" placeholder="e.g. Christmas Party"></div>
         <div class="two"><div class="field"><label for="evNewD">Date</label><input class="line-in" id="evNewD" type="date"></div><div class="field"><label for="evNewV">Venue <span class="opt">(optional)</span></label><input class="line-in" id="evNewV" autocomplete="off" placeholder="e.g. EYA-CLI Laboratory"></div></div></div>
@@ -563,6 +589,7 @@ function renderEvents() {
 document.addEventListener("click", (e) => {
   const c = (s) => e.target.closest(s); if (!e.target.closest("#hub")) return;
   const t = c("[data-evtoggle]"); if (t) { markSetup("events"); ui.evOpen = ui.evOpen === t.dataset.evtoggle ? null : t.dataset.evtoggle; ui.evEdit = null; keep(); renderHub(); document.querySelector(`[data-evtoggle="${t.dataset.evtoggle}"]`)?.focus(); return; }
+  const vb = c("[data-evview]"); if (vb) { ui.evView = vb.dataset.evview; keep(); renderHub(); $(`[data-evview="${ui.evView}"]`)?.focus(); return; }
   const pgb = c("[data-evpage]"); if (pgb) { markSetup("events"); ui.evPage = pgb.dataset.evpage; ui.evOpen = ui.evPage; ui.evEdit = null; keep(); renderHub(); $("#hub").scrollTop = 0; $("#hubMain h1")?.focus({ preventScroll: true }); return; }
   if (c("[data-evback]")) { const id = ui.evPage; ui.evPage = null; ui.evEdit = null; keep(); renderHub(); const card = document.querySelector(`[data-evpage="${id}"]`); card?.scrollIntoView({ block: "center" }); card?.focus({ preventScroll: true }); return; }
   const ph = c("[data-evphoto]"); if (ph) { $("#evPhIn")?.click(); return; }
@@ -589,6 +616,7 @@ document.addEventListener("click", (e) => {
   const signer = (key) => { const d = doc(key); if (reviewable(d)) { markSetup("opened"); review(d); return true; } if (signerRole() && d && needsMe(d)) { markSetup("opened"); openPath(d); return true; } return false; };
   if (c("[data-evbr]")) { const id = c("[data-evbr]").dataset.evbr; if (!signer("br:" + id)) openBR(id); return; }
   if (c("[data-evbrnew]")) { const x = eventById(c("[data-evbrnew]").dataset.evbrnew); markSetup("started"); openBR(x.id, { name: x.name, date: x.date, venue: x.venue }); TR.toast("Budget request started for " + x.name); return; }
+  if (c("[data-evbp]")) { openPast(c("[data-evbp]").dataset.evbp); return; }
   if (c("[data-evlr]")) { const id = c("[data-evlr]").dataset.evlr; if (signer("lr:" + id)) return; TR.BACK.hub = true; openFlow("liq", id); return; }
   if (c("[data-evlrnew]")) { const x = eventById(c("[data-evlrnew]").dataset.evlrnew); markSetup("started"); TR.ensureReq(x.id, { name: x.name, date: x.date, venue: x.venue }); TR.BACK.hub = true; openFlow("liq", x.id); return; }
   if (c("[data-evmnnew]")) { const x = eventById(c("[data-evmnnew]").dataset.evmnnew); markSetup("started"); setView("sec"); newMinutes(true, { objectives: `To discuss ${x.name}.` }); return; }
@@ -612,14 +640,20 @@ document.addEventListener("keydown", (e) => { if (e.key === "Enter" && e.target.
 
 /* ---- Templates and guides (monday.com's "Knowledge files", our version) ---- */
 function renderGuides() {
-  const u = me(), gk = signerRole() ? u.role : lensRole() === "secretary" ? "secretary" : "treasurer";
-  const head = titleBlock("AUF-ACM Student Chapter", "Templates and guides", `<p class="who">What the hub prints on, how it works for you, and the chapter’s deadlines.</p>`);
-  const dl = (href, name, what) => `<li class="hrow single"><a class="go" href="${href}" download><span><span class="nm">${name}</span><span class="mt">${what}</span></span><svg class="i" aria-hidden="true"><use href="#i-down"/></svg></a></li>`;
-  const files = `<section class="sheet">${bandK("navy", "Templates")}<ul class="rows">${dl("/assets/letterhead.png", "Chapter letterhead", "PNG · Long bond, 8.5 × 13 in · prints behind Budget Requests and Liquidation reports")}${dl("/assets/cert-bg.jpg", "Certificate background", "JPG · A4 landscape · the artwork behind every certificate")}${dl("/assets/auf-acm.png", "AUF-ACM logo", "PNG with a clear background")}${dl("/assets/auf-ccs.png", "AUF CCS logo", "PNG with a clear background")}</ul></section>`;
-  const how = `<section class="sheet">${bandK("navy", `How the hub works for the ${ROLES[gk]}`)}<ol class="guide">${GUIDE[gk].map((g) => `<li>${esc(g)}</li>`).join("")}</ol><div style="height:var(--s4)"></div></section>`;
-  const rules = `<section class="sheet">${bandK("navy", "Deadlines")}<ul class="guide rules"><li><b>Liquidation report:</b> due the day after the event (chapter meeting, Sep 11, 2026).</li><li><b>Budget request:</b> due on the date the Treasurer sets for each event, in Events → Edit.</li><li><b>Approval path:</b> the AUF-ACM Chair signs, the Adviser notes, then the CSC Treasurer receives it and the CSC approves. The Treasurer records the CSC’s steps.</li></ul><div style="height:var(--s4)"></div></section>`;
-  return head + files + how + rules;
+  // the shelf: the files stand on a rail; the guide is one folder with two tabs (How it works, Deadlines)
+  const gk = signerRole() ? me().role : lensRole() === "secretary" ? "secretary" : "treasurer", tab = ui.guideTab === "due" ? "due" : "how";
+  const file = (href, fmt, name, tint) => `<div class="k-folder sh-file" style="--f:var(--k-f-${tint})"><span class="k-tab">${esc(fmt)}</span><div class="k-fbody"><b>${kesc(name)}</b><a class="k-btn ghost" href="${href}" download>Download</a></div></div>`;
+  const opt = (k, l) => `<button type="button" role="radio" data-gtab="${k}" aria-checked="${tab === k}">${l}</button>`;
+  const due = (a, b, t, x) => `<div class="sh-due"><span class="sh-day"><b>${a}</b>${b}</span><div class="sh-txt"><b>${t}</b><span class="k-meta">${x}</span></div></div>`;
+  return `<div class="k k-scr"><header class="k-head"><h1 class="k-title" tabindex="-1">Templates and guides</h1></header>
+    <div class="k-panel"><div class="sh-shelf">${file("/assets/letterhead.png", "PNG · Long bond, 8.5 × 13 in", "Chapter letterhead", "budget")}${file("/assets/cert-bg.jpg", "JPG · A4 landscape", "Certificate background", "cert")}${file(ORIGINALS.acm, "PNG, transparent", "AUF-ACM logo", "min")}${file(ORIGINALS.ccs, "PNG, transparent", "AUF CCS logo", "min")}</div></div>
+    <div class="k-folder white sh-guide"><span class="k-tab">Guide</span><div class="k-fbody">
+      <div class="k-seg" role="radiogroup" aria-label="Guide">${opt("how", "How it works")}${opt("due", "Deadlines")}</div>
+      ${tab === "how" ? `<ol class="sh-steps">${GUIDE[gk].map((g) => `<li><span>${kesc(g)}</span></li>`).join("")}</ol>`
+        : `<div class="sh-dues">${due("Day after", "the event", "Liquidation report", "Due the day after the event (chapter meeting, Sep 11, 2026).")}${due("Set per", "event", "Budget request", "Due on the date the Treasurer sets for each event, in Events → Edit.")}</div>`}
+    </div></div></div>`;
 }
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-gtab]"); if (!b || !b.closest("#hub")) return; ui.guideTab = b.dataset.gtab; keep(); renderHub(); $(`[data-gtab="${ui.guideTab}"]`)?.focus(); });
 
 /* Ctrl/⌘ K: jump to the search box on Events (the one search in the hub) */
 document.addEventListener("keydown", (e) => {
@@ -640,101 +674,140 @@ const SIGN = [
   ["to", "CSC President (the letter is addressed to)", () => ORG.to.name, (v) => (ORG.to.name = v)],
 ];
 // the roster: one card per person, grouped (the chapter's officers, then the CSC), each name editable in place
-const ROSTER_ROLE = { president: "AUF-ACM Chair", adviser: "Adviser", t0: "Treasurer · 1", t1: "Treasurer · 2", s0: "Secretary · 1", s1: "Secretary · 2", through: "CSC Treasurer · the letter goes through", to: "CSC President · the letter is addressed to" };
-const initialsOf = (n) => String(n || "").replace(/^(Ms\.|Mr\.)\s*/, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(0, 2).join("") || "?";
-function rosterGroup(title, keys) {
-  return `<div class="roster"><h3 class="roster-h">${esc(title)}</h3><div class="roster-grid">${keys.map((k) => { const [, , g] = SIGN.find((x) => x[0] === k);
-    return `<div class="rcard"><span class="av" aria-hidden="true">${esc(initialsOf(g()))}</span><div class="field"><label for="sg-${k}">${esc(ROSTER_ROLE[k])}</label><input class="line-in" id="sg-${k}" data-sign="${k}" autocomplete="off" value="${esc(g())}"></div></div>`; }).join("")}</div></div>`;
-}
+const ROSTER_ROLE = { president: "AUF-ACM Chair", adviser: "Adviser", t0: "Treasurer · 1", t1: "Treasurer · 2", s0: "Secretary · 1", s1: "Secretary · 2", through: "CSC Treasurer", to: "CSC President" };
+// what each signer does to the paper, on their stamp
+const ROSTER_VERB = { president: "Signs", adviser: "Notes", t0: "Prepares", t1: "Prepares", s0: "Prepares", s1: "Prepares", through: "Receives", to: "Approves" };
 /* ---- Budget Tracker (Treasurer only): the chapter's Breakdown of Expenses sheet, same columns and merged cells.
    It fills itself from the liquidation reports; nothing is typed here. ---- */
 const amt = (n) => (n < 0 ? `(${nf.format(-n)})` : nf.format(n));
+// the tracker's rows: every request in the tracker, with its receipts and totals
+function trackerRows() {
+  return REQS.map((r) => { const ev = eventById(r.id), name = (ev && ev.name) || r.short || r.name, { items } = TR.evData(r.id), Al = TR.evAllot(r); return { r, name, items, Al, Tt: items.reduce((x, i) => x + TR.lTot(i), 0), pend: items.some((i) => !TR.lp(i)) }; });
+}
+// each event's two documents, as the tracker offers them: open it if it exists, else start it
+function trackerDocs(r, Al, items) {
+  const br = TR.brState(r.id), past = !br && r.ok && !r.fromBR && !r.provisional;
+  const lrOk = Al != null || r.provisional;
+  return {
+    br: { open: !!br || past, status: br ? brLabel(br) : past ? "Approved" : "Not started" },
+    lr: { open: lrOk && items.length > 0, status: !lrOk ? "Not started" : items.length ? (r.provisional ? "Draft" : STAGE[lrState(r.id).stage].b) : "Not started" },
+  };
+}
 function renderTracker() {
   const { T, A } = TR.semTotals(), df = A - T;
-  const head = titleBlock("Treasurer · 1st semester, A.Y. 2026–27", "Budget Tracker", `<p class="who">Every event’s receipts against its approved budget. It fills itself from the liquidation reports.</p>`);
-  const fig = (l, v, cls = "") => `<div class="tk-fig ${cls}"><span>${l}</span><b class="tab">${v}</b></div>`;
-  const sum = `<section class="sheet tk-sum">${fig("Allotted", peso(A))}${fig("Actual expense", peso(T))}${fig(df < 0 ? "Deficit" : "Excess", (df < 0 ? "(" : "") + peso(Math.abs(df)) + (df < 0 ? ")" : ""), df < 0 ? "neg" : "pos")}</section>`;
-  // sheet order (as the Treasurer lists them), one tbody per event
-  const groups = REQS.map((r) => {
-    const ev = eventById(r.id), name = (ev && ev.name) || r.short || r.name, { items } = TR.evData(r.id), Al = TR.evAllot(r);
-    const docs = (n) => { const br = TR.brState(r.id);
-      const b = br ? `<button class="textbtn" type="button" data-evbr="${r.id}">Open</button>` : !r.fromBR && Al != null ? `<button class="textbtn" type="button" data-path="bp:${r.id}">Open</button>` : "—";
-      const l = Al != null || r.provisional ? `<button class="textbtn" type="button" data-evlr="${r.id}">${items.length ? "Open" : "Start"}</button>` : "—";
-      return `<td class="docs" rowspan="${n}">${b}</td><td class="docs" rowspan="${n}">${l}</td>`; };
-    if (!items.length || Al == null) // like the sheet's last rows: the event, with nothing under it yet
-      return `<tbody class="evg"><tr class="empty-ev"><th class="ev" scope="row">${esc(name)}</th><td colspan="7" class="muted">${Al == null ? (r.provisional ? "Draft · budget not approved yet" : "No approved budget yet") : "No receipts yet"}</td><td class="n big">—</td><td class="n big">${Al == null ? "—" : nf.format(Al)}</td><td class="n big">—</td>${docs(1)}</tr></tbody>`;
-    const Tt = items.reduce((a, i) => a + TR.lTot(i), 0), pend = items.some((i) => !TR.lp(i)), d = Al - Tt, n = items.length;
-    let rows = "", first = true;
-    for (const b of TR.rcBlocks(items)) {
-      const r0 = b.rows[0], bt = b.rows.reduce((a, i) => a + TR.lTot(i), 0), m = b.rows.length;
-      b.rows.forEach((i, k) => {
-        rows += "<tr>";
-        if (first) rows += `<th class="ev" scope="rowgroup" rowspan="${n}">${esc(name)}</th>`;
-        if (k === 0) rows += `<td class="inv" rowspan="${m}">${esc(r0.inv || "")}</td><td rowspan="${m}">${esc(r0.store || r0.ref || "")}</td>`;
-        rows += `<td class="n">${TR.lp(i) ? nf.format(i.price) : '<span class="pend">—</span>'}</td><td>${esc(i.name)}</td><td class="n">${esc(i.units)}</td><td class="n">${TR.lp(i) ? nf.format(TR.lTot(i)) : '<span class="pend">needs a price</span>'}</td>`;
-        if (k === 0) rows += `<td class="n" rowspan="${m}">${nf.format(bt)}</td>`;
-        if (first) rows += `<td class="n big" rowspan="${n}">${nf.format(Tt)}</td><td class="n big" rowspan="${n}">${nf.format(Al)}</td><td class="n big${!pend && d < 0 ? " neg" : ""}" rowspan="${n}">${pend ? '<span class="pend">pending</span>' : amt(d)}</td>${docs(n)}`;
-        rows += "</tr>"; first = false;
-      });
-    }
-    return `<tbody class="evg">${rows}</tbody>`;
+  const head = `<header class="k-head"><p class="k-kicker">1st semester, A.Y. 2026–27</p><h1 class="k-title" tabindex="-1">Budget Tracker</h1></header>`;
+  const data = trackerRows();
+  const nOver = data.filter((x) => x.Al != null && x.Tt > x.Al).length;
+  const stats = `<div class="k-stats"><div class="k-stat"><span>Allotted</span><b>${peso(A)}</b></div><div class="k-stat"><span>Spent</span><b>${peso(T)}</b></div><div class="k-stat${df < 0 ? " over" : ""}"><span>${df < 0 ? "Deficit" : "Excess"}</span><b>${peso(Math.abs(df))}</b></div>${nOver ? `<div class="k-stat"><span>Events</span>${kmark("over", String(nOver))}</div>` : ""}</div>`;
+  // one view at a time, so no total shows twice: the drawer (the answer) or the chapter's own sheet (for printing)
+  const v = ui.tkView === "sheet" ? "sheet" : "glance", opt = (k, l) => `<button type="button" role="radio" data-tkview="${k}" aria-checked="${v === k}">${l}</button>`;
+  const sw = `<div class="k-seg" role="radiogroup" aria-label="Show">${opt("glance", "At a glance")}${opt("sheet", "Chapter sheet")}</div>`;
+  // the drawer: a folder's height is its allotted budget; the pale ink inside is what was spent; over budget shows above the dashed line.
+  // Clicking the folder opens its liquidation report; its budget request has its own button (Dec 21: documents open directly)
+  const max = Math.max(1, ...data.map((x) => x.Al || 0));
+  const fold = ({ r, name, items, Al, Tt }) => {
+    const d = trackerDocs(r, Al, items);
+    const lr = `<button class="k-btn ghost dr-lr" type="button" data-tkdoc="lr:${r.id}" aria-label="${d.lr.open ? "Liquidation report" : "Start the liquidation report"}, ${esc(name)}"><span>${d.lr.open ? "Liquidation" : "Start liquidation"}</span></button>`;
+    const br = `<button class="k-btn ghost dr-br" type="button" data-tkdoc="br:${r.id}" aria-label="${d.br.open ? "Budget request" : "Start the budget request"}, ${esc(name)}"><span>${d.br.open ? "Budget request" : "Start budget request"}</span></button>`;
+    // the two documents sit below the drawer's floor, so a folder's height stays its budget
+    const docs = `<div class="dr-docs">${br}${lr}</div>`;
+    if (Al == null) return `<div class="dr-col"><div class="k-folder dr-f dr-none"><span class="k-tab">${kesc(name)}</span><div class="k-fbody" style="--h:72px"><span class="k-meta">${r.provisional ? "Budget not approved yet" : "No approved budget yet"}</span></div></div>${docs}</div>`;
+    const over = Tt > Al, h = Math.round(96 + (Al / max) * 160), fill = Al ? Math.round(Math.min(1, Tt / Al) * 100) : 0;
+    const body = !items.length ? `<span class="k-num">Nothing spent of ${peso(Al)}</span>` : `${over ? `<div class="dr-over">${kmark("over")}<span class="k-num">${peso(Tt - Al)} over</span></div>` : ""}<span class="k-num">${peso(Tt)} of ${peso(Al)}</span>${over ? "" : `<span class="k-meta k-num">${peso(Al - Tt)} left</span>`}`;
+    return `<div class="dr-col"><div class="k-folder dr-f" style="--f:var(--k-f-budget)"><span class="k-tab">${kesc(name)}</span><div class="k-fbody" style="--h:${h}px;--fill:${fill}%">${body}</div></div>${docs}</div>`;
+  };
+  const drawer = `<div class="k-panel white"><div class="dr-files">${data.map(fold).join("")}</div><p class="k-meta">A folder’s height is its allotted budget; the pale ink inside is what was spent. Over budget shows above the dashed line.</p></div>`;
+  // the chapter's Breakdown of Expenses sheet, without sideways scrolling (Dec 21): one header band per event with its totals and
+  // documents, then its receipts in four columns. Every one of the chapter's 13 column titles stays on screen, grouped where the
+  // sheet merges them; the CSV download carries the 13 columns as they are.
+  const fig = (t, v, cls = "") => `<div class="tks-fig"><dt>${t}</dt><dd class="k-num${cls}">${v}</dd></div>`;
+  const docCell = (t, key, d) => `<div class="tk-doc"><span class="k-meta">${t}</span><button class="k-btn ghost" type="button" data-tkdoc="${key}"><span>${d.open ? "Open" : "Start"}</span></button></div>`;
+  const ITEMS_HEAD = `<thead><tr><th scope="col">Particulars</th><th scope="col">Brand / Store<span class="tk-sub">Invoice Number</span></th><th scope="col" class="n">Units × Unit Price</th><th scope="col" class="n">Total Unit Price</th></tr></thead>`;
+  const events = data.map(({ r, name, items, Al, Tt, pend }) => {
+    const d = trackerDocs(r, Al, items), dd = Al == null ? null : Al - Tt;
+    const band = `<div class="tk-band"><div class="tk-name"><span class="k-meta">Event</span><h3 class="k-h">${kesc(name)}</h3></div>
+      <dl class="tks-figs">${fig("Total Actual Expense", items.length ? nf.format(Tt) : "—")}${fig("Allotted Budget", Al == null ? "—" : nf.format(Al))}${fig("Excess (Deficit)", Al == null || !items.length ? "—" : pend ? "pending" : amt(dd), !pend && dd < 0 && items.length ? " neg" : "")}</dl>
+      <div class="tk-docs">${docCell("Budget Request Document", "br:" + r.id, d.br)}${docCell("Liquidation Report Document", "lr:" + r.id, d.lr)}</div></div>`;
+    if (!items.length || Al == null) return `<section class="tk-ev">${band}<p class="k-meta tk-none">${Al == null ? (r.provisional ? "Draft · budget not approved yet" : "No approved budget yet") : "No receipts yet"}</p></section>`;
+    const rcs = TR.rcBlocks(items).map((blk) => {
+      const r0 = blk.rows[0], bt = blk.rows.reduce((a, i) => a + TR.lTot(i), 0), m = blk.rows.length, store = r0.store || r0.ref || "";
+      const st = `<td class="tk-st" rowspan="${m}">${store ? `<b>${kesc(store)}</b>` : "—"}${r0.inv ? `<span class="k-meta">${kesc(r0.inv)}</span>` : ""}</td>`;
+      const rows = blk.rows.map((i, k) => `<tr><td class="tk-p">${kesc(i.name)}</td>${k === 0 ? st : ""}<td class="n tk-u">${esc(i.units)} × ${TR.lp(i) ? nf.format(i.price) : "—"}</td><td class="n tk-t">${TR.lp(i) ? nf.format(TR.lTot(i)) : "needs a price"}</td></tr>`).join("");
+      return `<tbody class="tk-rc">${rows}<tr class="tk-rt"><th scope="row" colspan="3">Receipt Total</th><td class="n">${nf.format(bt)}</td></tr></tbody>`;
+    }).join("");
+    return `<section class="tk-ev">${band}<table class="tk-items"><caption class="sr">Receipts for ${esc(name)}</caption>${ITEMS_HEAD}${rcs}</table></section>`;
   }).join("");
-  const H = ["Event", "Invoice Number", "Brand / Store", "Unit Price", "Particulars", "Units", "Total Unit Price", "Receipt Total", "Total Actual Expense", "Allotted Budget", "Excess (Deficit)", "Budget Request Document", "Liquidation Report Document"];
-  const table = `<section class="sheet tk-sheet"><h2 class="tk-cap">AUF-ACM STUDENT CHAPTER BREAKDOWN OF EXPENSES A.Y. ’26–’27</h2>
-    <p class="tk-hint swipe">Scroll sideways to see every column.</p>
-    <div class="tk-scroll" tabindex="0" role="region" aria-label="Breakdown of expenses"><table class="tk-tbl"><thead><tr>${H.map((h) => `<th scope="col">${h}</th>`).join("")}</tr></thead>${groups}
-    <tfoot><tr><td colspan="8">Semester total</td><td class="n">${nf.format(T)}</td><td class="n">${nf.format(A)}</td><td class="n${df < 0 ? " neg" : ""}">${amt(df)}</td><td colspan="2"></td></tr></tfoot></table></div></section>`;
-  // the answer first: one bar per event, spent against allotted, over-budget events in amber. The chapter's sheet follows, unchanged.
-  const rowsG = REQS.map((r) => {
-    const ev = eventById(r.id), name = (ev && ev.name) || r.short || r.name, { items } = TR.evData(r.id), Al = TR.evAllot(r);
-    if (Al == null) return `<li class="gl none"><span class="gl-n">${esc(name)}</span><span class="gl-s">${r.provisional ? "Budget not approved yet" : "No approved budget yet"}</span></li>`;
-    const Tt = items.reduce((x, i) => x + TR.lTot(i), 0), d = Al - Tt, pct = Al ? Math.round((Tt / Al) * 100) : 0, over = d < 0;
-    const said = !items.length ? `Nothing spent yet · ${peso(Al)} allotted` : over ? `${peso(-d)} over · ${peso(Tt)} of ${peso(Al)}` : `${peso(d)} left · ${peso(Tt)} of ${peso(Al)}`;
-    return `<li class="gl${over ? " over" : ""}"><button type="button" data-evlr="${r.id}"><span class="gl-n">${esc(name)}</span><span class="gl-s">${esc(said)}</span>
-</button></li>`;
-  }).join("");
-  const nOver = REQS.filter((r) => { const Al = TR.evAllot(r); if (Al == null) return false; const { items } = TR.evData(r.id); return Al - items.reduce((x, i) => x + TR.lTot(i), 0) < 0; }).length;
-  const glance = `<section class="sheet tk-glance">${bandK("navy", "Each event at a glance", nOver ? `${nOver} over budget` : "All within budget")}<ul class="gl-list">${rowsG}</ul></section>`;
-  // one view at a time, so no total shows twice: the answer (At a glance) or the chapter's own sheet (for printing)
-  const v = ui.tkView === "sheet" ? "sheet" : "glance", opt = (k, l) => `<button type="button" role="radio" data-tkview="${k}" aria-checked="${v === k}"${v === k ? ' aria-current="page"' : ""}>${l}</button>`;
-  const sw = `<div class="areas home-role tk-views" role="radiogroup" aria-label="Show">${opt("glance", "At a glance")}${opt("sheet", "Chapter sheet")}</div>`;
-  return head + sum + sw + (v === "sheet" ? table : glance);
+  const sheet = `<div class="k-panel white tks-sheet"><div class="tk-top"><h2 class="k-h">AUF-ACM Student Chapter Breakdown of Expenses, A.Y. <span class="k-nw">2026–27</span></h2><button class="k-btn ghost" type="button" id="tkCsv"><span>Download as CSV</span></button></div>
+    ${events}
+    <section class="tk-ev tks-sum"><div class="tk-band"><div class="tk-name"><h3 class="k-h">Semester total</h3></div><dl class="tks-figs">${fig("Total Actual Expense", nf.format(T))}${fig("Allotted Budget", nf.format(A))}${fig("Excess (Deficit)", amt(df), df < 0 ? " neg" : "")}</dl></div></section></div>`;
+  return `<div class="k k-scr">${head}<div class="k-panel">${stats}<div>${sw}</div></div>${v === "sheet" ? sheet : drawer}</div>`;
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tkview]"); if (!b || !b.closest("#hub")) return; ui.tkView = b.dataset.tkview; keep(); renderHub(); $(`[data-tkview="${ui.tkView}"]`)?.focus(); });
+// the chapter's sheet as a file, with its 13 columns as they are: merged cells carry their value on the group's first row
+const SHEET_COLS = ["Event", "Invoice Number", "Brand / Store", "Unit Price", "Particulars", "Units", "Total Unit Price", "Receipt Total", "Total Actual Expense", "Allotted Budget", "Excess (Deficit)", "Budget Request Document", "Liquidation Report Document"];
+function sheetCSV() {
+  const q = (v) => { const t = String(v ?? ""); return /[",\n]/.test(t) ? `"${t.replace(/"/g, '""')}"` : t; }, n2 = (v) => (Number(v) || 0).toFixed(2);
+  const out = [SHEET_COLS];
+  for (const { r, name, items, Al, Tt, pend } of trackerRows()) {
+    const d = trackerDocs(r, Al, items), ev = [name], tail = [items.length ? n2(Tt) : "", Al == null ? "" : n2(Al), Al == null || !items.length ? "" : pend ? "pending" : (Al - Tt < 0 ? `(${n2(Tt - Al)})` : n2(Al - Tt)), d.br.status, d.lr.status];
+    if (!items.length) { out.push([...ev, "", "", "", "", "", "", "", ...tail]); continue; }
+    let first = true;
+    for (const blk of TR.rcBlocks(items)) {
+      const r0 = blk.rows[0], bt = blk.rows.reduce((a, i) => a + TR.lTot(i), 0);
+      blk.rows.forEach((i, k) => { out.push([first ? name : "", k === 0 ? r0.inv || "" : "", k === 0 ? r0.store || r0.ref || "" : "", TR.lp(i) ? n2(i.price) : "", i.name, i.units, TR.lp(i) ? n2(TR.lTot(i)) : "", k === 0 ? n2(bt) : "", ...(first ? tail : ["", "", "", "", ""])]); first = false; });
+    }
+  }
+  const { T, A } = TR.semTotals();
+  out.push(["Semester total", "", "", "", "", "", "", "", n2(T), n2(A), A - T < 0 ? `(${n2(T - A)})` : n2(A - T), "", ""]);
+  return "\ufeff" + out.map((row) => row.map(q).join(",")).join("\r\n") + "\r\n";
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest("#tkCsv")) return;
+  const u = URL.createObjectURL(new Blob([sheetCSV()], { type: "text/csv;charset=utf-8" })), a = document.createElement("a");
+  a.href = u; a.download = "AUF-ACM Breakdown of Expenses AY 2026-27.csv"; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 1000);
+  TR.toast("Sheet downloaded with its 13 columns");
+});
+// Budget Tracker → the document itself, in the same viewer Events uses (its stamp when approved; Copy as image, Download, Print)
+function openTrackerDoc(key) {
+  const [kind, id] = key.split(":"), r = REQS.find((x) => x.id === id), ev = eventById(id) || r || {}, pre = { name: ev.name || (r && r.name) || "", date: ev.date || "", venue: ev.venue || "" };
+  TR.BACK.label = "Budget Tracker";
+  if (kind === "br") {
+    const d = doc("br:" + id); if (d && reviewable(d)) { review(d); return; }
+    const st = TR.brState(id);
+    if (st) { openBR(id); TR.go(st.stage > 0 ? "done" : st.items.length ? "review" : st.step, { force: true, instant: true, noFocus: true }); return; }
+    if (r && r.ok && !r.fromBR && !r.provisional) { openPast(id); return; }
+    markSetup("started"); openBR(id, pre); TR.toast("Budget request started for " + (pre.name || "this event")); return;
+  }
+  if (!r || !r.ok) { markSetup("started"); TR.ensureReq(id, pre); }
+  TR.BACK.hub = true; openFlow("liq", id);
+  const st = lrState(id); if (st.stage === 0 && TR.evData(id).items.length) TR.go("review", { force: true, instant: true, noFocus: true });
+}
+document.addEventListener("click", (e) => { const b = e.target.closest("[data-tkdoc]"); if (!b || !b.closest("#hub")) return; openTrackerDoc(b.dataset.tkdoc); });
 function renderProfile() {
   const u = me();
-  const head = titleBlock("AUF-ACM Student Chapter", "Profile", `<p>Your account, the signatories and the officer list.</p>`);
-  const you = `<section class="sheet">${bandK("navy", "You")}<div class="pf-me"><div><div class="nm">${esc(u.name)}</div><div class="mt">${ROLES[u.role]} · Signed in with your @auf.edu.ph Google account</div></div>
-    <button class="ghost" type="button" id="signOut">Sign out</button></div></section>`;
-  const sig = `<section class="sheet">${bandK("navy", "Signatories")}<div class="sheet-h"><p class="lede">Each document prints the Treasurer or Secretary who prepared it. The others print on every Budget Request and Liquidation report.</p></div>
-    ${rosterGroup("Our chapter", ["president", "adviser", "t0", "t1", "s0", "s1"])}${rosterGroup("The CSC: the letters go to them", ["through", "to"])}</section>`;
-  const offs = `<section class="sheet">${bandK("navy", "Officers")}<div class="sheet-h"><p class="lede">These print in the letterhead footer of the Budget Request and Liquidation report.</p></div>
-    <div class="off-head" aria-hidden="true"><span>Name</span><span>Position</span><span class="sec">Section</span><span></span></div>
-    <div id="offRows">${ORG.officers.map(offRow).join("")}</div>
-    <div class="pf-foot"><button class="textbtn" type="button" id="offAdd">+ Add an officer</button><button class="textbtn danger" type="button" id="orgReset">Restore the chapter’s defaults</button></div>
-    </section>`;
-  // sound and motion: off and "system" until the person chooses (src/feel.js)
+  // the desk: a nameplate for whoever is signed in, their settings, who signs (a stamp says what each does), and the footer list
   const seg = (k, l) => `<button type="button" role="radio" data-motion="${k}" aria-checked="${feel.motion === k}">${l}</button>`;
-  const feelS = `<section class="sheet">${bandK("navy", "Sound and motion")}<div class="feel">
-    <div class="feel-row"><div><b id="fsL">Sound</b><p>Soft paper and stamp sounds at four moments only: a line inked, a document sent, a document approved, and an error. Each is under half a second and has something you can see with it, so nothing is missed with sound off. Nothing plays until you turn it on.</p></div>
-      <button class="ghost feel-sw" type="button" role="switch" id="fSound" aria-checked="${feel.sound}" aria-labelledby="fsL">${feel.sound ? "On" : "Off"}</button></div>
-    ${feel.sound ? `<div class="feel-row vol"><label for="fVol"><b>Volume</b></label><input type="range" id="fVol" min="0" max="1" step="0.05" value="${feel.volume}"><button class="ghost" type="button" id="fTest">Play a sample</button></div>` : ""}
-    <div class="feel-row"><div><b id="fmL">Motion</b><p>Reduced turns every movement into a short fade. System follows your device’s setting.</p></div>
-      <div class="areas" role="radiogroup" aria-labelledby="fmL">${seg("system", "System")}${seg("full", "Full")}${seg("reduced", "Reduced")}</div></div></div></section>`;
+  const plate = `<div class="dk-set"><div class="k-plate"><span class="k-plate-role">${kesc(ROLES[u.role])}</span><b class="k-plate-name">${kesc(u.name)}</b><span class="k-plate-acc">@auf.edu.ph Google account</span></div><div class="k-acts"><button class="k-btn ghost" type="button" id="signOut">Sign out</button></div></div>`;
+  const set = `<div class="k-panel dk-set"><ul>
+    <li class="k-pair"><b id="fsL">Sound</b><button class="k-btn ghost" type="button" role="switch" id="fSound" aria-checked="${feel.sound}" aria-labelledby="fsL">${feel.sound ? "On" : "Off"}</button></li>
+    ${feel.sound ? `<li class="k-pair"><label for="fVol"><b>Volume</b></label><div class="dk-vol"><input type="range" id="fVol" min="0" max="1" step="0.05" value="${feel.volume}"><button class="k-btn ghost" type="button" id="fTest">Play a sample</button></div></li>` : ""}
+    <li class="k-pair"><b id="fmL">Motion</b><div class="k-seg" role="radiogroup" aria-labelledby="fmL">${seg("system", "System")}${seg("full", "Full")}${seg("reduced", "Reduced")}</div></li></ul></div>`;
+  const sig = (k) => { const [, , g] = SIGN.find((x) => x[0] === k); return `<li class="k-row dk-sig"><div class="k-row-in"><span class="k-stamp">${ROSTER_VERB[k]}</span><div class="k-field"><label for="sg-${k}">${esc(ROSTER_ROLE[k])}</label><textarea class="k-grow" rows="1" id="sg-${k}" data-sign="${k}" autocomplete="off" spellcheck="false">${esc(g())}</textarea></div></div></li>`; };
+  const sigs = `<div class="k-panel white"><h2 class="k-h">Who signs</h2><p class="k-meta">Printed on every Budget Request and Liquidation report, with the officer who prepared it.</p><ul>${["president", "adviser", "t0", "t1", "s0", "s1", "through", "to"].map(sig).join("")}</ul></div>`;
+  const offs = `<div class="k-panel"><h2 class="k-h">Printed in the letterhead footer</h2><ul id="offRows">${ORG.officers.map(offRow).join("")}</ul>
+    <div class="k-acts"><button class="k-btn ghost" type="button" id="offAdd">Add an officer</button><button class="k-btn quiet" type="button" id="orgReset">Restore the chapter’s defaults</button></div></div>`;
   markSetup("profile");
-  const gk = signerRole() ? u.role : u.role === "secretary" ? "secretary" : "treasurer";
-  const how = `<section class="sheet">${bandK("navy", "How the hub works")}<ol class="guide">${GUIDE[gk].map((g) => `<li>${esc(g)}</li>`).join("")}</ol><div style="height:var(--s4)"></div></section>`;
-  return head + you + feelS + sig + offs;
+  return `<div class="k k-scr"><header class="k-head"><h1 class="k-title" tabindex="-1">Profile</h1></header><div class="dk-top">${plate}${set}</div>${sigs}${offs}</div>`;
 }
-const offRow = (o, i) => `<div class="off-row" data-off="${i}">
-  <div class="field"><label class="sr" for="of-n${i}">Name</label><input class="line-in" id="of-n${i}" data-of="0" autocomplete="off" value="${esc(o[0])}" placeholder="Full name"></div>
-  <div class="field"><label class="sr" for="of-p${i}">Position</label><input class="line-in" id="of-p${i}" data-of="1" autocomplete="off" value="${esc(o[1])}" placeholder="Position"></div>
-  <div class="field sec"><label class="sr" for="of-s${i}">Section</label><input class="line-in" id="of-s${i}" data-of="2" autocomplete="off" value="${esc(o[2])}" placeholder="e.g. BSCS 3A"></div>
-  <button class="icon-btn" type="button" data-offdel="${i}" aria-label="Remove ${esc(o[0] || "this officer")}"><svg class="i"><use href="#i-trash"/></svg></button></div>`;
+const offRow = (o, i) => `<li class="k-row dk-off" data-off="${i}"><div class="k-row-in"><div class="dk-off-f">
+  <div class="k-field"><label class="sr" for="of-n${i}">Name</label><textarea class="k-grow" rows="1" id="of-n${i}" data-of="0" autocomplete="off" spellcheck="false" placeholder="Full name">${esc(o[0])}</textarea></div>
+  <div class="k-field"><label class="sr" for="of-p${i}">Position</label><textarea class="k-grow" rows="1" id="of-p${i}" data-of="1" autocomplete="off" spellcheck="false" placeholder="Position">${esc(o[1])}</textarea></div>
+  <div class="k-field"><label class="sr" for="of-s${i}">Section</label><textarea class="k-grow" rows="1" id="of-s${i}" data-of="2" autocomplete="off" spellcheck="false" placeholder="e.g. BSCS 3A">${esc(o[2])}</textarea></div></div>
+  <button class="k-btn icon quiet" type="button" data-offdel="${i}" aria-label="Remove ${esc(o[0] || "this officer")}"><svg class="i" aria-hidden="true"><use href="#i-trash"/></svg></button></div></li>`;
 document.addEventListener("input", (e) => {
   if (e.target.id === "fVol") { setVolume(e.target.value); return; }
   const s = e.target.closest("[data-sign]");
-  if (s) { SIGN.find((x) => x[0] === s.dataset.sign)[3](s.value); saveOrg(); TR.saved(); const av = s.closest(".rcard")?.querySelector(".av"); if (av) av.textContent = initialsOf(s.value); return; }
+  if (s) { SIGN.find((x) => x[0] === s.dataset.sign)[3](s.value); saveOrg(); TR.saved(); return; }
   const o = e.target.closest("[data-of]");
   if (o) { const i = Number(o.closest("[data-off]").dataset.off); ORG.officers[i][Number(o.dataset.of)] = o.value; saveOrg(); }
 });
@@ -763,16 +836,31 @@ function people() {
   return [["treasurer", TEST_OFFICER], ...ORG.treasurers.map((n) => ["treasurer", n]), ["president", ORG.president], ["adviser", ORG.adviser], ...ORG.secretaries.map((n) => ["secretary", n])];
 }
 function renderSignin() {
-  $("#signin").innerHTML = `<div class="si-mark">${LOGOS}<span>sectreas hub</span></div><div class="signin-l">
-    <div class="si-head"><div class="kicker" style="font-size:13px;font-weight:600;color:var(--ink-2)">AUF-ACM Student Chapter</div><h1>Treasurer and Secretary documents, in the chapter’s format</h1>
-      <p>For chapter officers only. Sign in with your @auf.edu.ph Google account.</p></div>
-    <div class="sheet si-sheet">
-      <button class="key" type="button" id="siGo">Continue with Google<svg class="i"><use href="#i-arrow"/></svg></button>
-      <div class="si-as"><h2>Draft only: sign in as</h2>
-        <div role="radiogroup" aria-label="Sign in as">${people().map(([k, n], i) => `<button class="reqrow" type="button" role="radio" aria-checked="${i === signAs}" data-as="${i}"><span class="rd" aria-hidden="true"></span><span><span class="nm">${esc(n)}</span><span class="mt">${ROLES[k]}</span></span><span></span></button>`).join("")}</div>
-      </div>
+  // The Bureau's first screen: the name in display type on the sky; three real folders on a visible grid,
+  // tied by the cyan routing string; the navy panel holds sign-in and the sound choice (nothing plays until chosen)
+  // depth carries the status: waiting on you = on your desk (lifted), sent = with someone else (lower), approved = filed flat
+  const fold = (k, kind, ev, st) => `<div class="bfold" data-depth="${st === "done" ? "flat" : st === "wait" ? "away" : "desk"}" style="--f:var(--f-${k})"><span class="bf-tab">${kind}</span><b>${ev}</b>${mkWord(st)}</div>`;
+  const soundP = feel.sound ? "Sound is on. Profile can turn it off." : feel.asked ? "Sound is off. Profile can turn it on." : `<b>Sound is off.</b> Soft paper and stamp sounds can play when you add a line, send, or see a document approved. Nothing plays until you choose.`;
+  $("#signin").innerHTML = `<div class="b-land">
+    <div class="b-hero"><div class="si-mark">${logoHTML("light")}</div>
+      <p class="b-kick">AUF-ACM Student Chapter · Treasurer and Secretary</p>
+      <h1 class="b-display">SecTreas Hub</h1>
+      <p class="b-lede">Budget requests, liquidation reports, minutes and certificates, from the first draft to the last signature.</p>
+      <div class="b-board" aria-hidden="true"><svg class="b-string" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M4 30 C 22 30, 22 8, 40 8 S 60 32, 78 32 S 92 12, 97 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
+        ${fold("budget", "Budget request", "General Assembly", "wait")}${fold("liq", "Liquidation report", "Code in the Dark", "ret")}${fold("min", "Minutes", "Hackathon 2026", "done")}</div></div>
+    <div class="b-panel">
+      <h2>Sign in</h2><p>With your @auf.edu.ph Google account.</p>
+      <button class="key light" type="button" id="siGo">Continue with Google<svg class="i"><use href="#i-arrow"/></svg></button>
+      <div class="si-as"><h3>Draft only: sign in as</h3>
+        <div role="radiogroup" aria-label="Sign in as">${people().map(([k, n], i) => `<button class="reqrow" type="button" role="radio" aria-checked="${i === signAs}" data-as="${i}"><span class="rd" aria-hidden="true"></span><span><span class="nm">${esc(n)}</span><span class="mt">${ROLES[k]}</span></span><span></span></button>`).join("")}</div></div>
+      <div class="b-gate" role="group" aria-label="Sound"><p>${soundP}</p>${feel.sound || feel.asked ? "" : `<div><button class="ghost light" type="button" data-sgate="on">Turn sound on</button><button class="ghost light" type="button" data-sgate="off">Keep it quiet</button></div>`}</div>
     </div></div>`;
 }
+document.addEventListener("click", (e) => {
+  const g = e.target.closest("[data-sgate]"); if (!g) return;
+  feel.asked = true; setSound(g.dataset.sgate === "on"); if (feel.sound) sfx("open");
+  const box = g.closest(".b-gate"); if (box) { box.innerHTML = `<p tabindex="-1">${g.dataset.sgate === "on" ? "Sound is on. Profile can turn it off." : "Sound stays off. Profile can turn it on."}</p>`; box.querySelector("p").focus(); }
+});
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-as]");
   if (a) { signAs = Number(a.dataset.as); renderSignin(); $(`[data-as="${signAs}"]`).focus(); return; }
@@ -828,7 +916,7 @@ function renderPath() {
     acts = `<button class="key" type="button" id="apReview">${ownerNow(d) ? "See the marked changes" : "Review the document"}</button>`;
   } else if (mineNow) {
     acts = apReturning
-      ? `<div class="ap-ret"><label class="lab" for="apNote" style="font-weight:600;font-size:13px">Why is it going back?</label><textarea class="line-in grow-ta" id="apNote" rows="2" placeholder="e.g. Please split the snacks into two lines"></textarea>
+      ? `<div class="ap-ret"><label class="lab" for="apNote" style="font-weight:500;font-size:var(--fs-sm)">Why is it going back?</label><textarea class="line-in grow-ta" id="apNote" rows="2" placeholder="e.g. Please split the snacks into two lines"></textarea>
           <button class="key" type="button" id="apRetGo">Return to the ${owner}</button><button class="ghost" type="button" id="apRetNo">Cancel</button></div>`
       : `<button class="key" type="button" id="apFwd">${ACT[sg]}<svg class="i"><use href="#i-check"/></svg></button>
          <button class="ghost" type="button" id="apOpen">Open the document</button>

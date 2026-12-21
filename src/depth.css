@@ -1,0 +1,20 @@
+/* Real depth with a meaning (round 4, section B; src/depth.js). Light from the top left: shadows fall down-right.
+   Sign-in: status decides how high each folder sits. Waiting on you = lifted (on your desk); with someone else = lower;
+   approved = flat. Each folder is scaled back by the same amount perspective enlarges it, so its text keeps its real size. */
+#signin .b-hero{perspective:1200px}
+#signin .b-board{transform-style:preserve-3d;transition:transform .18s cubic-bezier(.22,1,.36,1);will-change:transform}
+#signin .b-board.d3-live{transition:none}
+#signin .bfold{--z:0px;--zs:1;transform:translateZ(var(--z)) scale(var(--zs));box-shadow:1px 2px 4px -2px rgba(6,26,51,.35)}
+#signin .bfold[data-depth="desk"]{--z:40px;--zs:.9667;box-shadow:10px 18px 28px -12px rgba(6,26,51,.5)}   /* (1200 − 40) / 1200 */
+#signin .bfold[data-depth="away"]{--z:18px;--zs:.985;box-shadow:6px 10px 18px -10px rgba(6,26,51,.42)}    /* (1200 − 18) / 1200 */
+#signin .b-string{transform:translateZ(0)}
+/* reduced motion: flat (2D), the same shadows, no tilt */
+html.rm #signin .b-board{transform:none!important;transition:none}
+html.rm #signin .bfold{transform:none}
+
+/* opening a document: the folder's cover, swinging back from its top edge */
+.d3-cover{position:absolute;inset:0;z-index:5;border-radius:var(--r-folder,4px 18px 18px 18px);background:var(--f,#CFE7FA);transform-origin:50% 0;pointer-events:none;
+  box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.7),6px 10px 22px -12px rgba(6,26,51,.45)}
+
+/* the stamp's own shadow while it is in the air: wide and soft high up, tight at contact, gone once the ink is down */
+.bstamp-sh{position:absolute;z-index:1;pointer-events:none;border-radius:12px;background:rgba(10,35,66,.28);filter:blur(6px);opacity:0}

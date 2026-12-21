@@ -1,16 +1,15 @@
-# Stage 1: a 5-minute test with an officer
+# v2 Stage 1 (The Bureau): a 5-minute test with an officer
 
-Not yet done with real officers. Run this with one Treasurer (or anyone who has prepared a budget request) on their own phone, with the deployed hub and sample data. Say nothing while they work; write down where they hesitate.
+**Not yet done with real officers.** Run this with one Treasurer (or anyone who has prepared a budget request) on their own phone or laptop, on a copy of the hub with sample data. Say nothing while they work; write down where they hesitate and what they say out loud.
 
-Before: sign them in as Test Officer (Treasurer). Turn sound **on** in Profile → Sound and motion only for task 3, after asking.
+Before: open the sign-in screen. Don't mention sound.
 
-## Three tasks (about 1 minute each)
-1. **"Find the event that has something waiting for you, and open what's waiting."** (Return the sample budget request first, as the Chair, so one event shows under "Waiting on you.") Watch: do they find it from Events without the Inbox? Do they read the marks, or only the words?
-2. **"Add a line for 4 bags of ice at ₱60 each and send the budget request to the Chair."** Watch: do they notice the line settle from pencil to ink? If a line has no amount, do they understand the banner?
-3. **"The CSC has approved it. Record that, then look at the paper."** (As Treasurer, from the Inbox: Record the CSC's approval.) Watch their face when the stamp lands. Do they try to print or download next?
+**Task 1 (1 min).** "Sign in as the Treasurer. Is anything waiting on you? Open it." Watch: do they find the "Waiting on you" folder without help, and do they read the status ("Returned") correctly?
 
-## Two questions (about 1 minute)
-1. "Was anything on the Events page or in the Inbox confusing, or missing?"
-2. "You heard a sound when the paper was stamped. Would you leave sound on, turn it off, or never have turned it on? Why?"
+**Task 2 (2 min).** "Open the budget request for the Hackathon, finish it, and send it to the Chair." Watch: do they understand the folder and its tab, the steps in the navy sidebar, and the "Sent to the Chair" line afterwards? Then: "Who has it now?" (answer from the Inbox route or the approval track).
 
-Write down: time per task, every hesitation over 3 seconds, and their exact words for question 2.
+**Task 3 (1 min).** Show them an approved budget request for the first time (seeded). Watch their face when the stamp lands and the sky turns to evening. Then: "Print it." Check the stamp is on the printout.
+
+**Question 1.** "When the stamp landed, what did that tell you? Was anything about it annoying or slow?"
+
+**Question 2 (sound).** "On the sign-in screen it asked about sound. What did you choose, and why? If you turned it on: did the stamp sound fit, or would you turn it off?"
