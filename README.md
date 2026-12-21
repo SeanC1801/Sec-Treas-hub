@@ -2,31 +2,54 @@
 
 A web app for the AUF-ACM Student Chapter's Treasurer and Secretary. Fill in a form and the hub makes the official document (budget requests, liquidation reports, minutes, certificates) in the chapter's format, ready to print. It sends each document to the AUF-ACM Chair (and the Adviser, for the Treasurer's documents) through an Inbox, and tracks its approval.
 
-## Setup
+## This repository
 
-```
-git clone https://github.com/SeanC1801/Sec-Treas-hub.git
-cd Sec-Treas-hub
+The **frontend** of SecTreas Hub, split from the reference project on Dec 22, 2026 with its full history. The backend
+(database, security rules, tests) is a separate repository, `sectreas-hub-backend`. The two meet only through the
+backend's contract (`contract/v1/`, copied into the frontend when it connects; not connected yet).
+
+## Two modes, never mixed
+
+| Mode | What it uses | How to tell |
+|---|---|---|
+| **Demo** (default) | Sample records and test users kept only in this browser. No account, no network. | A navy band at the top says "Demo mode"; the sign-in screen says "Demo sign-in"; every printed or downloaded paper carries a "DEMO · SAMPLE DATA · NOT A REAL DOCUMENT" mark |
+| **Live** | The backend and real Google sign-in | Not connected yet: a live build shows "Live mode is not connected yet" and loads nothing. It never falls back to demo data. |
+
+Choose the mode when building: `VITE_HUB_MODE=demo` (default) or `VITE_HUB_MODE=live`. Any other value loads nothing.
+Demo data uses storage keys starting `sectreas:`; the live adapter will use its own.
+
+**The demo data** keeps the chapter's name, logos, letterhead and officers as signatories (Sean, Dec 22). Every record
+is fictional: events, amounts, receipts, stores, meetings, attendance, tasks and certificate names. Amounts were changed
+so no figure matches the chapter's own sheet.
+
+## Install, run, test, reset
+
+```bash
 npm install
-npm run dev
+npm run dev                 # demo mode at http://localhost:5173
+npm run check               # browser and layout checks (needs the dev server running; about 25 minutes)
+npm run check:mode          # demo and live builds never mix (builds and serves its own copies)
+npm run build               # logo check, then the production build in dist/
 ```
 
-Then open http://localhost:5173. All data in the draft is sample data, saved in your browser only.
+To **reset the demo** to its starting state: Profile → "Reset the demo", or "Reset the demo" on the sign-in screen.
+It removes every `sectreas:` key and the photo store in this browser, then reloads.
 
 ## Where things are
 
 | Folder | What it holds |
 |---|---|
-| `src/` | The app: the hub and Inbox (`hub.js`, `review.js`), the Treasurer's flows (`prototype.js`), Minutes (`minutes.js`) and Certificates (`certs.js`) |
-| `docs/backend/` | The backend proposal for the College of Computer Studies ([proposal.md](docs/backend/proposal.md)), with the database sketch and its 79 checks (`supabase/`) |
-| `docs/history/` | Why each choice was made ([decisions.md](docs/history/decisions.md)), what changed when ([changelog.md](docs/history/changelog.md)), and the known issues ([findings.md](docs/history/findings.md)) |
+| `src/` | The app: the hub and Inbox (`hub.js`, `review.js`), the Treasurer's flows (`prototype.js`), Minutes (`minutes.js`), Certificates (`certs.js`); the mode switch (`mode.js`, `demo.css`) |
+| `scripts/` | The checks (`hub-check.mjs`, `fit-check.mjs`, `logo-check.mjs`, `mode-check.mjs`) and screenshot scripts |
+| `docs/history/` | Why each choice was made ([decisions.md](docs/history/decisions.md)) and what changed when ([changelog.md](docs/history/changelog.md)) |
 | `docs/design/` | The design brief, UX map and design reviews |
+| `prototypes/` | Mockups and the component kit page used by the layout check |
 
 ## Ideas for later
 
 Ideas set aside for now, with why they wait. When one is built, it comes off this list.
 
-**Backend and platform** (details in [the backend proposal](docs/backend/proposal.md))
+**Backend and platform** (details in the backend repository's `docs/proposal.md`)
 - **AI receipt reading.** Reads the store, date and items from a receipt photo for the Treasurer to check. Optional and off by default. It waits for the Data Protection Officer's review and a cost-per-receipt check.
 - **CSC officers signing in the hub.** For now the Treasurer records the CSC's approval on its behalf.
 - **Supabase Queues (pgmq) instead of the outbox table.** Only if the volume of emails and jobs ever outgrows the table.

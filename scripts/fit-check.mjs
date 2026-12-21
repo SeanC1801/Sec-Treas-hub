@@ -131,7 +131,7 @@ if (SHOTS) for (const [pname, path] of [PAGES[0], PAGES[1], PAGES[3]]) for (cons
 // the screens not yet on the kit are measured and reported only (--app)
 const SESS = `localStorage.setItem("sectreas:session:v1",JSON.stringify({role:"treasurer",name:"Test Officer"}));`;
 const APPSTRESS = `(async () => {
-  const L = "Likha’t Mukha Seminar and Certification Night 2027", ev = await import("/src/events.js"), { TR } = await import("/src/prototype.js");
+  const L = "Design Workshop Seminar and Certification Night 2027", ev = await import("/src/events.js"), { TR } = await import("/src/prototype.js");
   ev.eventList().forEach((e, i) => { if (i % 2) ev.updateEvent(e.id, { name: i === 1 ? L : e.name + " at Peña Hall" }); });
   for (const r of Object.values(TR.LRS || {})) if (r.items && r.items[0]) { r.items[0].price = 1234567.89; break; }
   return true; })()`;

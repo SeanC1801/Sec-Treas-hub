@@ -5,6 +5,7 @@
 // When it’s ready, the Secretary sends the batch to the AUF-ACM Chair, who approves it (src/review.js).
 import { TR } from "./prototype.js";
 import { me } from "./session.js";
+import { DEMO_MARK } from "./mode.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate } from "./review.js";
 
@@ -26,7 +27,7 @@ export const TYPES = {
 const SAMPLE = () => ({
   id: "c-ga-fac", type: "facilitator", event: "General Assembly", date: "2026-10-06", venue: "EYA-CLI Building Angeles University Foundation, Angeles City, Philippines",
   reason: TYPES.facilitator.reason("General Assembly"), reasonEdited: false,
-  names: "TRIZY GABRIEL NICDAO\nJAEDA MARTHENA IRAL\nIAN PATRICK FLORES\nJAN ALDRINN FLORES\nZOIE CARLISLE MENDOZA",
+  names: "JUAN DELA CRUZ\nMARIA SANTOS\nJOSE REYES\nANA GARCIA\nMIGUEL BAUTISTA", // fictional (Dec 22)
   left: { name: "LAUREN KAILEY FRANCISCO", title: "AUF-ACM CHAIR" },
   right: { name: "MS. MELISSA M. PANTIG, MCS", title: "AUF-ACM ADVISER" },
   updated: Date.parse("2026-10-06T09:00:00"),
@@ -112,7 +113,7 @@ function reasonHTML(c, award) {
 function certHTML(c, p) {
   const T = TYPES[c.type];
   const pt = namePt(p.name), two = twoLines(p.name);
-  return `<div class="cpg"><div class="c-in">
+  return `<div class="cpg">${DEMO_MARK}<div class="c-in">
     <div class="c-title" data-rv="c:type"><span>${T.title[0]}</span><span>${T.title[1]}</span></div>
     <div class="c-to">is presented to</div>
     <div class="c-name${two ? " two" : ""}" style="font-size:calc(100cqi*${pt.toFixed(2)}/842.25)" data-rv="nm:${p.line}.name">${esc(p.name)}</div>

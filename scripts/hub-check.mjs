@@ -321,7 +321,7 @@ for (const [w, h, mobile] of WIDTHS) {
     if (sc.name === "events") {
       const text = await js("document.body.innerText");
       const bad = ["never sent", "was due", "Needs you"].filter((t) => text.toLowerCase().includes(t.toLowerCase()));
-      const seeded = ["ACM-AUF Hackathon 2026", "Code in the Dark"].every((t) => text.includes(t));
+      const seeded = ["Chapter Hackathon 2026", "Night Code Sprint"].every((t) => text.includes(t));
       report.alerts[`events@${w}`] = { seeded, found: bad };
       if (!seeded) fail("alerts", `the sample events with the never-sent and late documents are missing at ${w}`);
       if (bad.length) fail("alerts", `found ${bad.join(", ")} at ${w}`);

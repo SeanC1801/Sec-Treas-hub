@@ -8,7 +8,7 @@ const norm = (s) => String(s || "").toLowerCase().replace(/[“”"’']/g, "").
 function seed() {
   const list = TR.REQS.filter((r) => !r.fromBR).map((r) => ({ id: r.id, name: r.short || r.name, full: r.name, date: r.date || "", venue: r.venue || "" }));
   // the sample budget request in the Treasurer flow
-  list.unshift({ id: "hack", name: "ACM-AUF Hackathon 2026", full: "", date: "2026-11-21", venue: "Computer Laboratory" });
+  list.unshift({ id: "hack", name: "Chapter Hackathon 2026", full: "", date: "2026-11-21", venue: "Computer Laboratory" });
   return list;
 }
 let DB = (() => { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.v === 1) return d; } catch {} return { v: 1, list: seed() }; })();

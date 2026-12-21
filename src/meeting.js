@@ -72,7 +72,7 @@ const lines = () => (M.transcript ||= []);
 const clock = (ms) => { const s = Math.max(0, Math.round(ms / 1000)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`; };
 
 /* ---------------- reading a line: who it names, and by when ---------------- */
-// the roster's names, and a first name when only one person on the roster has it ("Lauren" → LAUREN KAILEY FRANCISCO)
+// the roster's names, and a first name when only one person on the roster has it ("Juan" → JUAN DELA CRUZ)
 function namesIn(text, roster) {
   const t = " " + text.toLowerCase() + " ", found = [];
   const first = {}; roster.forEach((n) => { const f = n.split(/\s+/)[0].toLowerCase(); first[f] = (first[f] || 0) + 1; });

@@ -2,6 +2,7 @@
 // Profile and the approval path panel. Front-end draft only: everything is
 // kept on this device until the backend exists (see docs/design/UX_MAP.md).
 import { ORIGINALS, logoHTML } from "./logo.js";
+import { DEMO, resetDemo } from "./mode.js";
 import { TR } from "./prototype.js";
 import { inbox, inboxHTML, openReview, brReview, CHAIR, secLabel, secCls } from "./review.js";
 import { ROLES, getSession, setSession, me, TEST_OFFICER } from "./session.js";
@@ -539,7 +540,7 @@ function eventsBody() {
   return html;
 }
 /* ---- grid view: a card per event, with its photo (or chapter blue and its initials) ---- */
-// "ACM-AUF Hackathon 2026" → AH, "Code in the Dark" → CD (capitalised words first)
+// "Chapter Hackathon 2026" → CH, "Night Code Sprint" → NC (capitalised words first)
 const evInitials = (n) => { const w = String(n).split(/\s+/), cap = w.filter((x) => /^[A-Z]/.test(x)), use = cap.length ? cap : w.filter((x) => /^[a-z]/i.test(x)); return use.map((x) => x[0].toUpperCase()).slice(0, 2).join("") || "•"; };
 const evMeta = (e) => [e.date ? dShort(e.date) : "", e.venue].filter(Boolean).join(" · ") || "No date or venue yet";
 // no photo yet: a date tile (day and month on a calendar), or the initials when there's no date
@@ -787,7 +788,7 @@ function renderProfile() {
   const u = me();
   // the desk: a nameplate for whoever is signed in, their settings, who signs (a stamp says what each does), and the footer list
   const seg = (k, l) => `<button type="button" role="radio" data-motion="${k}" aria-checked="${feel.motion === k}">${l}</button>`;
-  const plate = `<div class="dk-set"><div class="k-plate"><span class="k-plate-role">${kesc(ROLES[u.role])}</span><b class="k-plate-name">${kesc(u.name)}</b><span class="k-plate-acc">@auf.edu.ph Google account</span></div><div class="k-acts"><button class="k-btn ghost" type="button" id="signOut">Sign out</button></div></div>`;
+  const plate = `<div class="dk-set"><div class="k-plate"><span class="k-plate-role">${kesc(ROLES[u.role])}</span><b class="k-plate-name">${kesc(u.name)}</b><span class="k-plate-acc">${DEMO ? "Test user (demo)" : "@auf.edu.ph Google account"}</span></div><div class="k-acts"><button class="k-btn ghost" type="button" id="signOut">Sign out</button>${DEMO ? `<button class="k-btn ghost" type="button" id="demoReset">Reset the demo</button>` : ""}</div></div>`;
   const set = `<div class="k-panel dk-set"><ul>
     <li class="k-pair"><b id="fsL">Sound</b><button class="k-btn ghost" type="button" role="switch" id="fSound" aria-checked="${feel.sound}" aria-labelledby="fsL">${feel.sound ? "On" : "Off"}</button></li>
     ${feel.sound ? `<li class="k-pair"><label for="fVol"><b>Volume</b></label><div class="dk-vol"><input type="range" id="fVol" min="0" max="1" step="0.05" value="${feel.volume}"><button class="k-btn ghost" type="button" id="fTest">Play a sample</button></div></li>` : ""}
@@ -815,6 +816,7 @@ document.addEventListener("click", (e) => {
   if (e.target.closest("#fSound")) { setSound(!feel.sound); renderHub(); $("#fSound")?.focus(); return; }
   if (e.target.closest("#fTest")) { sfx("approve"); return; }
   const mo = e.target.closest("[data-motion]"); if (mo) { setMotion(mo.dataset.motion); renderHub(); $(`[data-motion="${mo.dataset.motion}"]`)?.focus(); return; }
+  if (e.target.closest("#demoReset")) { if (confirm("Reset the demo?\n\nEvery change made in this browser is removed and the sample data comes back.")) resetDemo(); return; }
   if (e.target.closest("#signOut")) { setSession(null); TR.toast("Signed out"); setView("signin"); return; }
   if (e.target.closest("#offAdd")) { ORG.officers.push(["", "", ""]); saveOrg(); renderHub(); $(`#of-n${ORG.officers.length - 1}`)?.focus(); return; }
   const d = e.target.closest("[data-offdel]");
@@ -847,13 +849,13 @@ function renderSignin() {
       <h1 class="b-display">SecTreas Hub</h1>
       <p class="b-lede">Budget requests, liquidation reports, minutes and certificates, from the first draft to the last signature.</p>
       <div class="b-board" aria-hidden="true"><svg class="b-string" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M4 30 C 22 30, 22 8, 40 8 S 60 32, 78 32 S 92 12, 97 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
-        ${fold("budget", "Budget request", "General Assembly", "wait")}${fold("liq", "Liquidation report", "Code in the Dark", "ret")}${fold("min", "Minutes", "Hackathon 2026", "done")}</div></div>
+        ${fold("budget", "Budget request", "General Assembly", "wait")}${fold("liq", "Liquidation report", "Night Code Sprint", "ret")}${fold("min", "Minutes", "Hackathon 2026", "done")}</div></div>
     <div class="b-panel">
-      <h2>Sign in</h2><p>With your @auf.edu.ph Google account.</p>
-      <button class="key light" type="button" id="siGo">Continue with Google<svg class="i"><use href="#i-arrow"/></svg></button>
-      <div class="si-as"><h3>Draft only: sign in as</h3>
+      <h2>${DEMO ? "Demo sign-in" : "Sign in"}</h2><p>${DEMO ? "Pick a test user. There is no password, and nothing leaves this browser." : "With your @auf.edu.ph Google account."}</p>
+      <button class="key light" type="button" id="siGo">${DEMO ? "Sign in as this test user" : "Continue with Google"}<svg class="i"><use href="#i-arrow"/></svg></button>
+      <div class="si-as"><h3>${DEMO ? "Test users" : "Draft only: sign in as"}</h3>
         <div role="radiogroup" aria-label="Sign in as">${people().map(([k, n], i) => `<button class="reqrow" type="button" role="radio" aria-checked="${i === signAs}" data-as="${i}"><span class="rd" aria-hidden="true"></span><span><span class="nm">${esc(n)}</span><span class="mt">${ROLES[k]}</span></span><span></span></button>`).join("")}</div></div>
-      <div class="b-gate" role="group" aria-label="Sound"><p>${soundP}</p>${feel.sound || feel.asked ? "" : `<div><button class="ghost light" type="button" data-sgate="on">Turn sound on</button><button class="ghost light" type="button" data-sgate="off">Keep it quiet</button></div>`}</div>
+      ${DEMO ? `<button class="ghost light" type="button" id="demoResetSi">Reset the demo</button>` : ""}<div class="b-gate" role="group" aria-label="Sound"><p>${soundP}</p>${feel.sound || feel.asked ? "" : `<div><button class="ghost light" type="button" data-sgate="on">Turn sound on</button><button class="ghost light" type="button" data-sgate="off">Keep it quiet</button></div>`}</div>
     </div></div>`;
 }
 document.addEventListener("click", (e) => {
@@ -864,6 +866,7 @@ document.addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-as]");
   if (a) { signAs = Number(a.dataset.as); renderSignin(); $(`[data-as="${signAs}"]`).focus(); return; }
+  if (e.target.closest("#demoResetSi")) { if (confirm("Reset the demo?\n\nEvery change made in this browser is removed and the sample data comes back.")) resetDemo(); return; }
   if (e.target.closest("#siGo")) {
     const p = people()[signAs] || people()[0];
     setSession({ role: p[0], name: p[1] });
