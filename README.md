@@ -13,10 +13,10 @@ backend's contract (`contract/v1/`, copied into the frontend when it connects; n
 | Mode | What it uses | How to tell |
 |---|---|---|
 | **Demo** (default) | Sample records and test users kept only in this browser. No account, no network. | A navy band at the top says "Demo mode"; the sign-in screen says "Demo sign-in"; every printed or downloaded paper carries a "DEMO · SAMPLE DATA · NOT A REAL DOCUMENT" mark |
-| **Live** | The backend and real Google sign-in | Not connected yet: a live build shows "Live mode is not connected yet" and loads nothing. It never falls back to demo data. |
+| **Live** | The backend (today: a local Supabase on your computer) | A bar at the top says "Local test server". Events, budget requests and their approvals are saved on the server. With no server address it loads nothing. It never falls back to demo data. |
 
 Choose the mode when building: `VITE_HUB_MODE=demo` (default) or `VITE_HUB_MODE=live`. Any other value loads nothing.
-Demo data uses storage keys starting `sectreas:`; the live adapter will use its own.
+Run the two on different addresses (ports 5173 and 5176), so their browser storage stays apart.
 
 **The demo data** keeps the chapter's name, logos, letterhead and officers as signatories (Sean, Dec 22). Every record
 is fictional: events, amounts, receipts, stores, meetings, attendance, tasks and certificate names. Amounts were changed
@@ -34,6 +34,24 @@ npm run build               # logo check, then the production build in dist/
 
 To **reset the demo** to its starting state: Profile → "Reset the demo", or "Reset the demo" on the sign-in screen.
 It removes every `sectreas:` key and the photo store in this browser, then reloads.
+
+## Live mode on this computer
+
+Needs Docker, the Supabase command-line tool, `psql`, and the backend repository beside this one.
+
+```bash
+cd ../sectreas-hub-backend && supabase start && node scripts/seed-local.mjs   # once per start: test accounts and .env.live.local
+cd ../sectreas-hub-frontend && npm run live                                   # http://localhost:5176
+npm run check:live                                                            # second terminal: draft to approval, and a return
+```
+
+**Connected:** sign-in with three local test accounts, events, budget requests, submit, sign, note, the CSC record,
+return and unsend.
+
+**Not connected yet:** liquidation reports, minutes, certificates, photos, the Budget Tracker's figures and officer
+settings stay in this browser. "Apply my changes and approve" is refused; return with marks instead. The marks
+themselves do not travel back to the Treasurer, only the note. School Google sign-in is not built. Refresh to see
+others' changes, and use one tab at a time.
 
 ## Where things are
 

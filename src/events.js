@@ -1,11 +1,13 @@
 // Events: the chapter's activities, and every document that belongs to each.
 // Front-end draft: saved on this device. The tracker's events are the starting list.
 import { TR } from "./prototype.js";
+import { DEMO } from "./mode.js";
 
 const KEY = "sectreas:events:v1";
 const norm = (s) => String(s || "").toLowerCase().replace(/[“”"’']/g, "").replace(/\s+/g, " ").trim();
 
 function seed() {
+  if (!DEMO) return []; // live mode: only the server's events
   const list = TR.REQS.filter((r) => !r.fromBR).map((r) => ({ id: r.id, name: r.short || r.name, full: r.name, date: r.date || "", venue: r.venue || "" }));
   // the sample budget request in the Treasurer flow
   list.unshift({ id: "hack", name: "Chapter Hackathon 2026", full: "", date: "2026-11-21", venue: "Computer Laboratory" });
@@ -17,7 +19,7 @@ const save = () => { try { localStorage.setItem(KEY, JSON.stringify(DB)); } catc
 export const eventList = () => DB.list;
 export const eventById = (id) => DB.list.find((e) => e.id === id) || null;
 export function addEvent({ name, date, venue, budgetDue }) {
-  const e = { id: "ev" + Date.now().toString(36), name: name.trim(), full: "", date: date || "", venue: (venue || "").trim(), budgetDue: budgetDue || "" };
+  const e = { id: DEMO ? "ev" + Date.now().toString(36) : crypto.randomUUID(), name: name.trim(), full: "", date: date || "", venue: (venue || "").trim(), budgetDue: budgetDue || "" };
   DB.list.push(e); save(); return e;
 }
 export function updateEvent(id, patch) { const e = eventById(id); if (e) { Object.assign(e, patch); save(); } return e; }

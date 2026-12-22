@@ -1,5 +1,5 @@
 import { me } from "./session.js";
-import { DEMO_MARK } from "./mode.js";
+import { DEMO, DEMO_MARK } from "./mode.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
 import { sfx, anim, T, reduced as feelReduced } from "./feel.js";
 import { stampHTML } from "./stamp.js";
@@ -55,6 +55,7 @@ const REQS=[
   {id:"enroll",name:"Course Enrollment",date:"",venue:"",fund:"",ok:false,why:"No approved budget for this event in the tracker yet.",items:[]},
   {id:"tech",name:"Tech Talk Series",date:"",venue:"",fund:"",ok:false,why:"No approved budget for this event in the tracker yet.",items:[]}
 ];
+if(!DEMO)REQS.length=0; /* live mode starts empty */
 /* first semester: SAMPLE receipts (made-up stores, items and invoice numbers). Every amount is fictional (Dec 22: scaled so no figure
    matches the chapter's own sheet); the real purchases are not in the app. */
 const TRACK_RC={"cid": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0001", "Receipt #1", 20.0, 12.0], [0, "Bottled water", "Sample Mart", "SAMPLE-0001", "Receipt #1", 24.0, 10.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0001", "Receipt #1", 4.0, 31.2], [0, "Certificate paper", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 4.0, 40.0], [0, "Envelopes", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 3.0, 4.0], [1, "1st Place", "", "", "", 1.0, 400.0], [1, "2nd Place", "", "", "", 1.0, 240.0], [1, "3rd Place", "", "", "", 1.0, 160.0]], "ga": [[0, "Assorted snacks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 30.0, 16.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 24.0, 14.4], [0, "Bread rolls", "Sample Mart", "SAMPLE-0101", "Receipt #1", 8.0, 22.4]], "booth": [[0, "Textile paint", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 72.0], [0, "Double-sided tape", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 6.0, 20.0], [0, "Specialty paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 60.8], [0, "Sticker paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 28.8], [0, "Styrofoam board", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 120.0], [0, "Cardboard", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 16.8], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 2.0, 159.2]], "lmcert": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0301", "Receipt #1", 60.0, 12.4], [0, "Biscuits (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 20.0, 48.0], [0, "Wafer bars", "Sample Mart", "SAMPLE-0301", "Receipt #1", 10.0, 45.48], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 4.0, 66.32], [0, "Button pins", "Sample Print Shop", "SAMPLE-0302", "Receipt #2", 100.0, 8.0], [0, "Craft board", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 2.0, 40.0], [0, "Craft sticks", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 16.0], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 36.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 5.0, 80.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0304", "Receipt #4", 16.0, 14.4], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 11.0, 23.08]], "lmsem": [[0, "Pastry box (dozen)", "Sample Bakeshop", "SAMPLE-0401", "Receipt #1", 5.0, 256.0], [0, "Bread assortment", "Sample Bakeshop", "SAMPLE-0402", "Receipt #2", 1.0, 420.0], [0, "Vellum board", "Sample Office Supply", "SAMPLE-0403", "Receipt #3", 30.0, 26.32], [0, "Craft board", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 4.0, 48.0], [0, "Cartolina", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 14.0, 8.0], [0, "Meal set", "Sample Fast Food", "SAMPLE-0405", "Receipt #5", 4.0, 106.4]], "enroll": [], "tech": []};
@@ -1136,7 +1137,7 @@ const toDate=v=>v?new Date(v):null;
 function restore(d){
   for(const k in BRS)delete BRS[k];Object.assign(BRS,d.BRS||{});
   for(const r of d.PROV||[]){const i=REQS.findIndex(x=>x.id===r.id);if(i<0)REQS.push(r);else if(!REQS[i].ok)REQS.splice(i,1,r);}
-  if(!d.S.ev)d.S.ev="hack";
+  if(!d.S.ev&&DEMO)d.S.ev="hack";
   syncApproved();
   Object.assign(S,{mode:"filled",open:null,offline:!navigator.onLine,...d.S,submitted:toDate(d.S.submitted)});S.shown=total();syncDetails();renderLedger();
   clearReq();for(const k in LRS)delete LRS[k];

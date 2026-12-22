@@ -5,7 +5,7 @@
 // When it’s ready, the Secretary sends the batch to the AUF-ACM Chair, who approves it (src/review.js).
 import { TR } from "./prototype.js";
 import { me } from "./session.js";
-import { DEMO_MARK } from "./mode.js";
+import { DEMO, DEMO_MARK } from "./mode.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate } from "./review.js";
 
@@ -44,7 +44,7 @@ let DB = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
-  if (!(d && d.v === 1)) d = { v: 1, list: [SAMPLE()], cur: null, step: "list", at: 0 };
+  if (!(d && d.v === 1)) d = { v: 1, list: DEMO ? [SAMPLE()] : [], cur: null, step: "list", at: 0 };
   d.list.forEach((c) => secUpgrade(c, c.id === "c-ga-fac")); // the sample batch was given in October, so it counts as approved
   return d;
 }

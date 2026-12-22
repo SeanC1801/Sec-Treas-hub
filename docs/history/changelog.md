@@ -4,6 +4,12 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 22, 2026: live mode, connected to a local backend
+
+- `src/live/`: sign-in, loading and saving through the backend's contract v1. Events, budget requests and approvals.
+- Live mode starts empty: no sample records. Demo mode is unchanged.
+- `scripts/live-check.mjs` (`npm run check:live`): 23 checks from draft to the CSC's approval, and a return.
+
 ## November 4, 2026: first build
 
 - 9790c8a: Added the design prototype and the design documents (`docs/design/`).

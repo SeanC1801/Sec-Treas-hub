@@ -5,7 +5,7 @@
 import { TR } from "./prototype.js";
 import { openMeeting } from "./meeting.js";
 import { me } from "./session.js";
-import { DEMO_MARK } from "./mode.js";
+import { DEMO, DEMO_MARK } from "./mode.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
 
@@ -57,7 +57,7 @@ let DB = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
-  if (!(d && d.v === 1)) d = { v: 1, roster: ROSTER0.slice(), list: [SAMPLE()], cur: null, step: "list" };
+  if (!(d && d.v === 1)) d = { v: 1, roster: DEMO ? ROSTER0.slice() : [], list: DEMO ? [SAMPLE()] : [], cur: null, step: "list" };
   d.list.forEach((m) => secUpgrade(m, m.final)); // minutes marked final before approvals existed count as approved
   return d;
 }
