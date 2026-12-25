@@ -1,5 +1,5 @@
 /* Which data this build uses. Set at build time with VITE_HUB_MODE:
-   "demo" (the default): fictional records and test users, kept only in this browser; a band and a mark on every paper say so.
+   "demo" (the default): fictional records and test users, kept only in this browser; the sign-in screen, Settings and a mark on every paper say so.
    "live": the backend and real sign-in. Not connected yet, so a live build shows a notice and loads nothing.
    There is never a silent fall back from live to demo, and the two never share storage (demo keys start "sectreas:"). */
 const raw = String(import.meta.env.VITE_HUB_MODE || "demo").trim().toLowerCase();

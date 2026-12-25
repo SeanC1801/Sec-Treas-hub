@@ -3,6 +3,7 @@
 // Secretary: Minutes and Certificates (the AUF-ACM Chair approves them).
 import { TR } from "./prototype.js";
 import { me } from "./session.js";
+import { commentsFor, openCount, maySee, mayComment, addComment, resolveComment, removeComment, restoreComment, anchorOf, paint } from "./comments.js";
 // Nothing is stored here: the lists are worked out from each document's status, so they cannot drift.
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const when = (t) => new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(t));
@@ -62,14 +63,18 @@ function detail(x) {
 const FOLDER = { br: "budget", bp: "budget", lr: "liq", mn: "min", ct: "cert" };
 const MKK = (x) => (x.confirm || x.returned ? "ret" : x.stage === 4 ? "done" : x.stage >= 1 ? "wait" : "prog");
 function row(x, verb, open) {
-  const { d } = x, more = detail(x);
-  const status = x.confirm ? "Changes to confirm" : x.returned ? "Returned" : x.stage === 4 ? "Approved" : WHERE[x.stage];
+  const { d } = x, more = detail(x), notes = openCount(d);
+  const status = x.confirm ? "Changes to confirm" : x.returned ? "Returned" : x.stage === 4 ? "Approved" : WHERE[x.stage] || "Draft";
   if (verb && verb !== "Record" && ON_PAPER.includes(d.kind)) open = "open"; // a document that waits on you opens on the review screen
   // The Bureau: the routing string in the list: one dot per desk, steel up to the desk that has it now
   const desks = d.kind === "br" || d.kind === "lr" ? ["Draft", "Chair", "Adviser", "CSC Treasurer", "CSC"] : null;
   const route = desks ? `<span class="iroute" aria-hidden="true">${desks.map((n, i) => `<i class="${i < x.stage || x.stage === 4 ? "past" : i === x.stage && !x.returned ? "now" : ""}" title="${n}"></i>`).join("")}</span>` : "";
-  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}">${route}<span class="ibt"><span class="iftab" style="--f:var(--f-${FOLDER[d.kind] || "budget"})">${esc(d.type)}</span><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}</span>${verb ? `<span class="ib-vb">${esc(verb)}</span>` : ""}</button>
+  return `<li class="ibrow"><button class="go" type="button" data-${open}="${d.key}">${route}<span class="ibt"><span class="iftab" style="--f:var(--f-${FOLDER[d.kind] || "budget"})">${esc(d.type)}</span><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.meta)}</span>${more ? `<span class="mt">${esc(more)}</span>` : ""}${notes ? `<span class="mt cm-n">${notes} open ${notes === 1 ? "comment" : "comments"}</span>` : ""}</span>${verb ? `<span class="ib-vb">${esc(verb)}</span>` : ""}</button>
     <button class="ibst k-${MKK(x)}" type="button" data-path="${d.key}" aria-label="${esc(status)}. See who signs"><span class="mk ${MKK(x)}" aria-hidden="true"></span>${esc(status)}</button></li>`;
+}
+// one document of a list outside the inbox (the Budget Requests page): the same row, a draft or an old approval included
+export function listRow(d, isReturned, verb = "") {
+  const st = d.st(); return row({ d, st, stage: st.stage, returned: isReturned(st), confirm: st.review?.kind === "confirm" }, verb, "open");
 }
 const grp = (title, items, f) => `<h2 class="lgrp">${esc(title)}<span>${items.length}</span></h2><ul class="ibrows">${items.map(f).join("")}</ul>`;
 const NONE = {
@@ -79,14 +84,14 @@ const NONE = {
   adviser: "Budget requests and liquidation reports appear here once the AUF-ACM Chair has signed them.",
 };
 // one paper sheet: what waits on you (only if anything does), then what is out, then what was approved this month
-export function inboxHTML({ todo, progress, done }, role) {
+export function inboxHTML({ todo, progress, done }, role, more = false) { // more: a message or a comment waits above
   const signer = role === "president" || role === "adviser";
   const open = signer ? "path" : "open"; // a signer looks at where a document is; only its owner opens it from this list
   const mine = todo.filter((g) => g.items.length);
   // The Bureau: what waits on you is a folder of its own (a tab, a steel edge); the rest sits on one soft block
   const n = mine.reduce((a, g) => a + g.items.length, 0);
   const desk = mine.length ? `<section class="sheet inbox-sheet desk-folder"><h2 class="ftab">Waiting on you<span>${n}</span></h2>${mine.length === 1 ? `<ul class="ibrows">${mine[0].items.map((x) => row(x, mine[0].verb, mine[0].open)).join("")}</ul>` : mine.map((g) => grp(g.title, g.items, (x) => row(x, g.verb, g.open))).join("")}</section>` : "";
-  let html = mine.length ? "" : `<p class="lnone"><b>Nothing waits on you${progress.length || done.length ? "." : ", and nothing is out."}</b>${progress.length || done.length ? "Everything below is with someone else, or finished." : NONE[role]}</p>`;
+  let html = mine.length ? "" : `<p class="lnone"><b>${more ? "No document waits on you" : "Nothing waits on you"}${progress.length || done.length ? "." : ", and nothing is out."}</b>${progress.length || done.length ? "Everything below is with someone else, or finished." : NONE[role]}</p>`;
   if (progress.length) html += grp(signer ? "With others" : "Sent, with others", progress, (x) => row(x, "", open));
   if (done.length) html += grp("Approved this month", done, (x) => row(x, "", open));
   return `${desk}${html ? `<section class="sheet inbox-sheet">${html}</section>` : ""}`;
@@ -107,7 +112,8 @@ const lineOf = (path) => (path.includes(".") ? path.slice(0, path.lastIndexOf(".
 
 let A = null, screen = null; // the open adapter, and { mode, picked }
 const box = () => document.querySelector("#review");
-const marks = () => (screen.mode === "mark" ? (A.st.marks?.changes || []) : (A.st.review?.changes || []));
+// what was marked is for the signer who marked it and the officer who fixes it; anyone else just reads the paper
+const marks = () => (screen.mode === "read" && !maySee(A.doc) ? [] : screen.mode === "mark" ? (A.st.marks?.changes || []) : (A.st.review?.changes || []));
 const show = (path, v) => (A.show ? A.show(path, v) : String(v ?? ""));
 function nameOf(path) {
   if (A.names[path]) return A.names[path];
@@ -129,11 +135,13 @@ function applyChanges(changes) {
   ready.filter((c) => c.action === "remove").map((c) => A.line(c.path)).sort((a, b) => b.index - a.index).forEach((l) => l.remove());
 }
 
-export function openReview(adapter) {
+// the adapter's doc is the hub's own entry for the document: comments (src/comments.js) belong to it.
+// o.read: only the paper and its comments, from inside a document. o.comments: start at the comments
+export function openReview(adapter, o = {}) {
   A = adapter;
   const u = me(), st = A.st, signer = (u.role === "president" && st.stage === 1) || (u.role === "adviser" && st.stage === 2);
-  const mode = signer && st.review?.kind !== "confirm" ? "mark" : A.isOwner() && st.review ? "respond" : "read";
-  screen = { mode, picked: null };
+  const mode = o.read ? "read" : signer && st.review?.kind !== "confirm" ? "mark" : A.isOwner() && st.review ? "respond" : "read";
+  screen = { mode, picked: null, read: !!o.read, cm: { panel: !!o.comments, on: null, note: null, choosing: false } };
   let el = box();
   if (!el) {
     el = document.createElement("div"); el.id = "review"; el.className = "rv";
@@ -141,24 +149,30 @@ export function openReview(adapter) {
     document.querySelector("#device").appendChild(el);
     el.addEventListener("click", onClick);
     el.addEventListener("keydown", (e) => {
+      if (cmKey(e)) return;
       if (e.key === "Escape") { if (screen.picked) pick(null); else close(); }
       if (e.key === "Enter" && e.target.matches("[data-rv]")) pick(e.target.dataset.rv);
     });
+    document.addEventListener("selectionchange", () => { clearTimeout(selT); selT = setTimeout(offerComment, 120); });
+    el.addEventListener("pointerdown", (e) => { if (e.target.closest("#cmSel,[data-cmtext]")) e.preventDefault(); }); // keep the words selected
+    el.addEventListener("mousedown", (e) => { if (e.target.closest("#cmSel,[data-cmtext]")) e.preventDefault(); });
   }
   el.dataset.kind = A.kind;
-  el.innerHTML = `<div class="rv-bar surf"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span><button class="icon-btn" type="button" data-rvx aria-label="Close. Your marks are saved"><svg class="i"><use href="#i-x"/></svg></button></div>
-    <div class="rv-scroll"><p class="rv-hint"></p><div class="rv-doc"></div><div class="rv-list"></div></div>
+  el.innerHTML = `<div class="rv-bar surf"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span>${maySee(A.doc) ? `<button class="ghost sm cm-tg" type="button" data-cmpanel aria-controls="cmPanel" aria-expanded="false"></button>` : ""}<button class="icon-btn" type="button" data-rvx aria-label="Close. Your ${screen.read ? "comments" : "marks"} are saved"><svg class="i"><use href="#i-x"/></svg></button></div>
+    <div class="rv-body"><div class="rv-scroll"><p class="rv-hint"></p><div class="rv-doc"></div><div class="rv-list"></div><button class="key sm" type="button" id="cmSel" hidden><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Comment</button></div>
+      ${maySee(A.doc) ? `<aside class="cm" id="cmPanel" aria-labelledby="cmT"></aside>` : ""}</div>
     <div class="rv-edit" hidden></div><div class="rv-foot"></div>`;
   el.hidden = false; behind(true);
   draw();
-  el.querySelector("#rvT").focus();
+  if (o.comments) { const first = commentsFor(A.doc).find((c) => !c.done); if (first) openComment(first.id); else el.querySelector("#cmT")?.focus(); }
+  else el.querySelector("#rvT").focus();
 }
 const behind = (on) => document.querySelectorAll("#device > :not(#review)").forEach((el) => (on ? el.setAttribute("inert", "") : el.removeAttribute("inert")));
 function close() { box().hidden = true; behind(false); screen = null; const done = A.onClose; A = null; if (done) done(); else dispatchEvent(new CustomEvent("hub:home")); }
 
 function draw() {
   const el = box(), list = marks(), who = A.st.review?.by, st = A.st;
-  el.querySelector(".rv-hint").textContent = screen.mode === "mark" ? "Tap any part of the paper to comment on it, change it or remove it."
+  el.querySelector(".rv-hint").textContent = screen.mode === "mark" ? "Tap any part of the paper to mark a change for when you send it back. To comment without sending it back, select the text."
     : screen.mode === "respond" ? `${who} ${st.review.kind === "confirm" ? `${A.kind === "br" ? "signed" : "approved"} with these changes. Confirm them, or edit it yourself.` : "sent this back with these marks."}`
       : st.review?.kind === "confirm" ? `Waiting for the ${A.owner} to confirm the changes.` : "";
   const doc = el.querySelector(".rv-doc");
@@ -182,6 +196,7 @@ function draw() {
       ${c.note ? `<span class="rv-note">“${esc(c.note)}”</span>` : ""}
       ${screen.mode === "respond" && stale(c) ? `<span class="rv-note">You already changed this, so it will be left as it is.</span>` : ""}
       ${screen.mode === "mark" ? `<button class="textbtn danger" type="button" data-rvdel="${esc(c.path)}">Delete this mark</button>` : ""}</li>`).join("")}</ol>` : "";
+  drawComments();
   drawFoot();
 }
 
@@ -226,8 +241,9 @@ function setMark(path, mark) {
 
 function onClick(e) {
   if (e.target.closest("[data-rvx]")) return close();
+  if (cmClick(e)) return;
   const del = e.target.closest("[data-rvdel]"); if (del) return setMark(del.dataset.rvdel, null);
-  const part = e.target.closest(".rv-doc [data-rv]"); if (part) { if (screen.mode === "mark") pick(part.dataset.rv); return; }
+  const part = e.target.closest(".rv-doc [data-rv]"); if (part) { if (screen.mode === "mark" && getSelection().isCollapsed) pick(part.dataset.rv); return; }
   const act = e.target.closest("[data-rvact]")?.dataset.rvact; if (!act) return;
   const u = me(), path = screen.picked, st = A.st;
   if (act === "cancel") return pick(null);
@@ -275,6 +291,105 @@ function onClick(e) {
     const done = A.onEdit; box().hidden = true; behind(false); screen = null; A = null; done(); return;
   }
   close();
+}
+
+/* ---------------- comments beside the paper (src/comments.js): the Chair and the officer in charge only ----------------
+   On a computer they are a column next to the paper; on a phone, a panel the bar's button opens. */
+let selT = 0, pending = null; // the words selected on the paper right now
+const cmDoc = () => box().querySelector(".rv-doc");
+const PASSAGE = "p,li,td,th,h1,h2,h3,.c-title,.c-to,.c-name,.c-sig,.sg,.msig,.lt-to,.lt-thru,.lt-date,.pf-meta>span";
+function drawComments() {
+  const panel = box().querySelector("#cmPanel"); if (!panel) return;
+  const cm = screen.cm, list = commentsFor(A.doc), doc = cmDoc(), lost = new Set();
+  doc.querySelectorAll(".cm-hl").forEach((m) => { const p = m.parentNode; m.replaceWith(...m.childNodes); p.normalize(); });
+  for (const c of list) if (c.anchor && !paint(doc, c.id, c.anchor, `${c.done ? "done" : ""}${cm.on === c.id ? " on" : ""}`.trim())) lost.add(c.id);
+  if (cm.note?.anchor) paint(doc, "new", cm.note.anchor, "on");
+  const open = list.filter((c) => !c.done), done = list.filter((c) => c.done), chair = mayComment(), n = open.length;
+  const other = chair ? `${A.doc.prep}, the ${A.owner} in charge of it,` : `the ${CHAIR}`;
+  const card = (c) => {
+    const on = cm.on === c.id, a = c.anchor;
+    const at = !a ? `<span class="cm-gen">On the whole document</span>` : on ? `<span class="cm-q">${a.before ? `…${esc(a.before)}` : ""}<b>${esc(a.say)}</b>${a.after ? `${esc(a.after)}…` : ""}</span>` : `<span class="cm-q"><b>${esc(a.say.length > 90 ? a.say.slice(0, 90) + "…" : a.say)}</b></span>`;
+    return `<li class="cm-c${c.done ? " done" : ""}${on ? " on" : ""}" data-cmc="${c.id}"><button class="cm-go" type="button" data-cmgo="${c.id}" aria-expanded="${on}"><span class="cm-st">${c.done ? `<svg class="i" aria-hidden="true"><use href="#i-check"/></svg>Resolved` : "Open"}</span>${at}<span class="cm-tx">${esc(c.text)}</span><span class="cm-by">${esc(c.by)}, ${when(c.at)}${c.done ? `<br>Resolved by ${esc(c.done.by)}, ${when(c.done.at)}` : ""}</span></button>
+      ${lost.has(c.id) ? `<p class="cm-lost">The text has changed since, so this passage is no longer marked on the paper.</p>` : ""}
+      <div class="cm-acts"><button class="ghost sm" type="button" data-cmdone="${c.id}">${c.done ? "Reopen" : "Resolve"}</button>${chair ? `<button class="textbtn" type="button" data-cmdel="${c.id}">Delete</button>` : ""}</div></li>`;
+  };
+  const note = cm.note ? `<div class="cm-new field"><label for="cmText">${cm.note.anchor ? "Comment on" : "Comment on the whole document"}</label>${cm.note.anchor ? `<p class="cm-q"><b>${esc(cm.note.anchor.say.length > 160 ? cm.note.anchor.say.slice(0, 160) + "…" : cm.note.anchor.say)}</b></p>` : ""}<textarea class="line-in" id="cmText" rows="3">${esc(cm.note.text || "")}</textarea><div class="cm-acts"><button class="textbtn" type="button" data-cmno>Cancel</button><button class="key sm" type="button" data-cmadd>Add comment</button></div></div>`
+    : cm.choosing ? `<div class="cm-new"><p>Choose a passage on the paper: tap it, or move with the arrow keys and press Enter.</p><div class="cm-acts"><button class="textbtn" type="button" data-cmno>Cancel</button></div></div>`
+      : chair ? `<div class="cm-add"><button class="ghost sm" type="button" data-cmtext>Comment on text</button><button class="ghost sm" type="button" data-cmgen>General comment</button></div>` : "";
+  panel.innerHTML = `<div class="cm-h"><h2 id="cmT" tabindex="-1">Comments</h2><span>${n} open</span></div>
+    <p class="cm-who">Only you and ${esc(other)} can see these. They don’t change the document or its status.</p>${note}
+    ${open.length ? `<ul class="cm-l">${open.map(card).join("")}</ul>` : `<p class="cm-none">${done.length ? "Every comment is resolved." : chair ? "No comments yet. Select text on the paper to comment on it." : "No comments."}</p>`}
+    ${done.length ? `<h3>Resolved<span>${done.length}</span></h3><ul class="cm-l">${done.map(card).join("")}</ul>` : ""}`;
+  panel.classList.toggle("show", cm.panel);
+  const tg = box().querySelector("[data-cmpanel]"); tg.textContent = n ? `Comments (${n})` : "Comments"; tg.setAttribute("aria-expanded", String(cm.panel));
+}
+// a comment opens with the words around it, and the paper moves to them
+function openComment(id, focus = true) {
+  const cm = screen.cm; cm.on = id; cm.panel = true; cm.note = null; drawComments();
+  const calm = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+  cmDoc().querySelector(`[data-cm="${id}"]`)?.scrollIntoView({ block: "center", inline: "nearest", behavior: calm });
+  const b = box().querySelector(`[data-cmgo="${id}"]`); if (focus) b?.focus({ preventScroll: true }); b?.scrollIntoView({ block: "nearest" });
+}
+function compose(anchor) {
+  const cm = screen.cm; stopChoosing(); pick(null); cm.panel = true; cm.on = null; cm.note = { anchor, text: "" }; pending = null; box().querySelector("#cmSel").hidden = true;
+  getSelection().removeAllRanges(); drawComments(); box().querySelector("#cmText").focus();
+}
+// words selected on the paper: a Comment button appears right under them
+function offerComment() {
+  const el = box(), b = el?.querySelector("#cmSel"); if (!b || !A || !screen || !mayComment() || screen.cm.choosing) return;
+  const s = getSelection(), r = s.rangeCount && !s.isCollapsed ? s.getRangeAt(0) : null, doc = cmDoc();
+  const inside = r && doc.contains(r.commonAncestorContainer) ? r : null;
+  pending = inside && anchorOf(doc, inside); b.hidden = !pending; if (!pending) return;
+  const host = el.querySelector(".rv-scroll"), z = host.currentCSSZoom || 1, h = host.getBoundingClientRect(), q = [...inside.getClientRects()].pop() || inside.getBoundingClientRect();
+  const left = (q.right - h.left) / z + host.scrollLeft - b.offsetWidth / 2, top = (q.bottom - h.top) / z + host.scrollTop + 8;
+  b.style.left = Math.max(host.scrollLeft + 8, Math.min(left, host.scrollLeft + host.clientWidth - b.offsetWidth - 8)) + "px";
+  b.style.top = Math.max(host.scrollTop + 8, Math.min(top, host.scrollTop + host.clientHeight - b.offsetHeight - 8)) + "px";
+}
+// without a mouse: the passages of the paper become a list to move through
+function startChoosing() {
+  pick(null); screen.cm.choosing = true; screen.cm.panel = matchMedia("(min-width: 900px)").matches; drawComments();
+  const doc = cmDoc(); doc.classList.add("choosing");
+  const all = [...doc.querySelectorAll(PASSAGE)].filter((n) => n.innerText?.trim() && !n.querySelector(PASSAGE) && !n.closest(".demo-mark,.bstamp"));
+  all.forEach((n) => { n.dataset.cmp = ""; n.tabIndex = -1; n.setAttribute("role", "button"); });
+  const top = box().querySelector(".rv-scroll").getBoundingClientRect().top; (all.find((n) => n.getBoundingClientRect().bottom > top + 40) || all[0])?.focus();
+}
+function stopChoosing() { if (!screen.cm.choosing) return; screen.cm.choosing = false; cmDoc().classList.remove("choosing"); draw(); }
+function choosePassage(n) { const r = document.createRange(); r.selectNodeContents(n); const a = anchorOf(cmDoc(), r); if (a) compose(a); }
+// true when the key was for the comments
+function cmKey(e) {
+  const cm = screen?.cm; if (!cm) return false;
+  if (cm.choosing) {
+    const all = [...cmDoc().querySelectorAll("[data-cmp]")], i = all.indexOf(e.target.closest?.("[data-cmp]"));
+    if (e.key === "Escape") { stopChoosing(); cm.panel = true; drawComments(); box().querySelector("[data-cmtext]")?.focus(); return true; }
+    if (i >= 0 && /^Arrow/.test(e.key)) { e.preventDefault(); all[Math.max(0, Math.min(all.length - 1, i + (/Down|Right/.test(e.key) ? 1 : -1)))].focus(); return true; }
+    if (i >= 0 && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); choosePassage(all[i]); return true; }
+    return i >= 0 && e.key !== "Tab";
+  }
+  if (e.key === "Escape" && cm.note) { cancelNote(); return true; }
+  if (e.key === "Enter" && (e.metaKey || e.ctrlKey) && e.target.id === "cmText") { e.preventDefault(); saveNote(); return true; }
+  return false;
+}
+function cancelNote() { const t = screen.cm.note && !screen.cm.note.anchor; screen.cm.note = null; stopChoosing(); drawComments(); box().querySelector(t ? "[data-cmgen]" : "[data-cmtext]")?.focus(); }
+function saveNote() {
+  const t = box().querySelector("#cmText"), text = t.value.trim(); if (!text) { TR.toast("Write the comment first"); t.focus(); return; }
+  const c = addComment(A.doc, text, screen.cm.note.anchor); screen.cm.note = null; if (!c) return drawComments();
+  openComment(c.id); TR.toast(`Comment added. ${A.doc.prep} can see it`);
+}
+// true when the tap was for the comments
+function cmClick(e) {
+  const q = (s) => e.target.closest(s), cm = screen.cm;
+  if (q("#cmSel")) { if (pending) compose(pending); return true; }
+  if (cm.choosing) { const n = q("[data-cmp]"); if (n) { choosePassage(n); return true; } }
+  const hl = q(".rv-doc .cm-hl"); if (hl && getSelection().isCollapsed) { if (hl.dataset.cm !== "new") openComment(hl.dataset.cm); return true; }
+  if (q("[data-cmpanel]")) { cm.panel = !cm.panel; drawComments(); return true; }
+  if (q("[data-cmtext]")) { if (pending) compose(pending); else startChoosing(); return true; }
+  if (q("[data-cmgen]")) { compose(null); return true; }
+  if (q("[data-cmno]")) { cancelNote(); return true; }
+  if (q("[data-cmadd]")) { saveNote(); return true; }
+  const go = q("[data-cmgo]"); if (go) { if (cm.on === go.dataset.cmgo) { cm.on = null; drawComments(); box().querySelector(`[data-cmgo="${go.dataset.cmgo}"]`).focus(); } else openComment(go.dataset.cmgo); return true; }
+  const dn = q("[data-cmdone]"); if (dn) { const id = dn.dataset.cmdone, was = commentsFor(A.doc).find((c) => c.id === id); if (was) { resolveComment(A.doc, id, !was.done); if (cm.note) cm.note.text = box().querySelector("#cmText").value; drawComments(); box().querySelector(`[data-cmgo="${id}"]`)?.focus(); TR.toast(was.done ? "Comment resolved" : "Comment reopened"); } return true; }
+  const rm = q("[data-cmdel]"); if (rm) { const d = A.doc, was = removeComment(d, rm.dataset.cmdel); if (was) { cm.on = null; drawComments(); box().querySelector("#cmT").focus(); TR.toast("Comment deleted", () => { restoreComment(was); if (A?.doc.key === d.key) drawComments(); }); } return true; }
+  return !!q("#cmPanel");
 }
 
 /* ---------------- the Secretary's documents: the AUF-ACM Chair approves them (no Adviser, no CSC) ---------------- */
@@ -343,8 +458,9 @@ function brLineAt(S, ref) {
   const index = kind === "item" ? list.findIndex((i) => String(i.id) === id) : Number(id);
   return list[index] ? { kind, list, index, obj: list[index] } : null;
 }
-export function brReview(ev, { onEdit, isOwner, onClose }) {
-  TR.openBR(ev);
+// past: an approved request from before the hub (its id), which has no draft of its own
+export function brReview(ev, { onEdit, isOwner, onClose, past }) {
+  if (past) TR.openPastBR(past); else TR.openBR(ev);
   const S = TR.S;
   return {
     kind: "br", type: "Budget request", st: S, names: BR_NAMES, owner: "Treasurer", isOwner, onEdit, onClose,
@@ -372,4 +488,11 @@ export function brReview(ev, { onEdit, isOwner, onClose }) {
     save: () => TR.saved(),
     refresh: () => TR.refreshBR(),
   };
+}
+
+/* ---------------- the Treasurer's Liquidation Report: read here with its comments; it is signed from the "Who signs" panel ---------------- */
+export function lrReview(id, { isOwner, onClose }) {
+  if (TR.L.req?.id !== id) TR.pickReq(id);
+  return { kind: "lr", type: "Liquidation report", st: TR.L, names: {}, owner: "Treasurer", isOwner, onClose, title: () => TR.L.d.name || "Liquidation report",
+    paper: () => `<div class="paper"><div class="paper-in">${TR.lrPaper()}</div></div>`, field: () => null, line: () => null };
 }

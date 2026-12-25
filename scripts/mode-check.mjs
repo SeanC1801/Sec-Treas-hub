@@ -35,14 +35,14 @@ async function check(mode, expect) {
   const url = srv.resolvedUrls.local[0];
   await send("Page.navigate", { url: "about:blank" });
   await send("Page.navigate", { url }); await sleep(2500);
-  const r = await js(`JSON.stringify({ text: document.body.innerText, keys: Object.keys(localStorage).filter(k => k.startsWith("sectreas:")), band: !!document.querySelector(".demo-band") && getComputedStyle(document.querySelector(".demo-band")).display !== "none", users: document.querySelectorAll("[data-as]").length })`).then(JSON.parse);
+  const r = await js(`JSON.stringify({ text: document.body.innerText, keys: Object.keys(localStorage).filter(k => k.startsWith("sectreas:")), band: !!document.querySelector(".demo-band") || /Demo mode:/.test(document.body.innerText), told: /Fictional records/.test(document.querySelector("#signin .demo-note")?.innerText || ""), users: document.querySelectorAll("[data-as]").length })`).then(JSON.parse);
   await js(`localStorage.clear()`);
   await new Promise((res) => srv.httpServer.close(res)); rmSync(outDir, { recursive: true, force: true });
   for (const [label, ok] of expect(r)) { results.push([mode, label, ok]); console.log(`${ok ? "ok  " : "FAIL"} ${mode}: ${label}`); }
 }
-await check("demo", (r) => [["the demo band shows", r.band], ["test users are offered", r.users > 0], ["it says it is a demo sign-in", r.text.includes("Demo sign-in")]]);
+await check("demo", (r) => [["no banner across the top", !r.band], ["the sign-in screen says the records are fictional", r.told], ["test users are offered", r.users > 0], ["it says it is a demo sign-in", r.text.includes("Demo sign-in")]]);
 await check("live", (r) => [["it says live mode is not connected", r.text.includes("Live mode is not connected yet")], ["no test user is offered", r.users === 0],
-  ["no demo storage key was written", r.keys.length === 0], ["no sample record or test user text appears", !/Test Officer|Night Code Sprint|General Assembly|Sample Mart/.test(r.text)], ["no demo band", !r.band]]);
+  ["no demo storage key was written", r.keys.length === 0], ["no sample record or test user text appears", !/Test Officer|Night Code Sprint|General Assembly|Sample Mart/.test(r.text)], ["no demo note", !r.band && !r.told]]);
 await check("banana", (r) => [["an unknown mode loads nothing", r.text.includes("Unknown mode") && r.users === 0 && r.keys.length === 0]]);
 const bad = results.filter((x) => !x[2]).length;
 console.log(bad ? `${bad} mode checks failed.` : "All mode checks passed.");

@@ -1,11 +1,8 @@
-/* demo mode (src/mode.js): a band above the app, part of the page from the first paint, and a mark on every paper.
+/* demo mode (src/mode.js): a mark on every paper. The app says it is a demo on the sign-in screen and in Settings (src/hub.js).
    A live build replaces the whole page (src/mode-gate.js), so none of this shows there. */
-.demo-band{display:flex;align-items:center;justify-content:center;gap:8px;height:28px;padding:0 12px;background:#0A2342;color:#fff;font:500 12px/1.2 Inter,system-ui,sans-serif;text-align:center}
-.stage{height:calc(100dvh - 28px)}
-@media screen and (min-width: 1024px) and (pointer: fine){ .stage{height:calc((100dvh - 28px) / .9)} }
 .demo-mark{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-30deg);white-space:nowrap;font:700 28px/1 Arial,sans-serif;letter-spacing:.08em;color:rgba(29,79,168,.16);border:3px solid rgba(29,79,168,.16);padding:8px 16px;pointer-events:none;z-index:5}
 .pg,.mpg,.cpg{position:relative}
 .live-gate{min-height:100dvh;display:grid;place-items:center;padding:24px;background:#EAF5FD;color:#0A2342;font:500 15px/1.5 Inter,system-ui,sans-serif}
 .live-gate div{max-width:520px;background:#fff;border-radius:16px;padding:24px;box-shadow:0 0 0 1px #D6E6F3}
 .live-gate h1{font-size:20px;margin:0 0 8px}
-@media print{ .demo-band{display:none!important} .stage{height:auto} }
+@media print{ .stage{height:auto} }

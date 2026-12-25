@@ -1,5 +1,5 @@
 // Checks for every screen of the hub (Stage 1: Events, Inbox, the Budget Request and its finished moment;
-// Stage 2: sign in, the event page, Budget Tracker, Profile, Templates and guides, the Liquidation Report,
+// Stage 2: sign in, the event page, Budget Tracker, Settings, Templates and guides, the Liquidation Report,
 // the review screen, Minutes, Meeting mode and Certificates).
 //   node scripts/hub-check.mjs [baseUrl] [outDir] [--stage 1|2]   (default http://localhost:5173, ./.ui-check, every screen)
 // Runs Chrome, Brave or Chromium in headless mode over the DevTools protocol with a throwaway profile:
@@ -113,6 +113,10 @@ const SCREENS = [
   { name: "event-page", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: "cid" }) },
   { name: "tracker", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "tracker", tkView: "glance", evPage: null }) },
   { name: "tracker-sheet", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "tracker", tkView: "sheet", evPage: null }) },
+  { name: "requests", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "br", evPage: null }) },
+  { name: "liquidation-list", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), act: `document.querySelector('#side [data-tool="lr"]')?.click()` },
+  { name: "phone-documents", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), act: `[...document.querySelectorAll("#tbDocs")].find((b) => b.offsetParent)?.click()` },
+  { name: "certs-list-treasurer-as-secretary", setup: SESSION("treasurer", "Test Officer") + UI({ view: "cert", tab: "events", lens: "secretary", evPage: null }) },
   { name: "profile", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "profile", evPage: null }) },
   { name: "guides", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "guides", evPage: null }) },
   { name: "liquidation", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=lr:cid"` },
@@ -444,7 +448,7 @@ const BR = { s: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "e
 const INK = `(()=>{const q=document.querySelector("#qa");if(!q)return;document.querySelector('[data-to="items"]')?.click();q.value="60 packed lunch at 85";q.dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("#entry").requestSubmit();window.__inked=!!document.querySelector(".item.inked");})()`;
 const SEND = `document.querySelector('[data-to="review"]')?.click();setTimeout(()=>document.querySelector("#submitBtn")?.click(),300);setTimeout(()=>document.querySelector("#sendConfirm")?.click(),800)`;
 const runs = {};
-// "reduced" is the device's setting; "profile-reduced" is the hub's own setting in Profile, with the device set to full motion
+// "reduced" is the device's setting; "profile-reduced" is the hub's own choice in Settings, with the device set to full motion
 for (const [motion, media] of [["full", "no-preference"], ["reduced", "reduce"], ["profile-reduced", "no-preference"]]) {
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: media }] });
   await send("Page.navigate", { url: BASE + "/" }); await sleep(300);
@@ -484,7 +488,7 @@ await js("localStorage.clear()"); await send("Page.reload"); await sleep(1000);
 let s0 = await snd();
 report.sound.defaultOff = s0.feel && s0.feel.sound === false;
 if (!report.sound.defaultOff) fail("sound", "sound is not off by default");
-// turn it on in Profile and set the volume, then reload: both must persist
+// turn it on in Settings and set the volume, then reload: both must persist
 await open(SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "profile", evPage: null }));
 await js(`document.querySelector("#fSound").click()`); await sleep(200);
 await js(`(()=>{const v=document.querySelector("#fVol");v.value="0.55";v.dispatchEvent(new Event("input",{bubbles:true}));})()`);

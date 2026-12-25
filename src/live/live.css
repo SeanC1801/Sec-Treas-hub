@@ -4,7 +4,6 @@
 .live-bar.bad{background:#fff;color:#0A2342;border-bottom:3px solid #1D4FA8;font-weight:700}
 .live-bar button{font:inherit;border:1px solid currentColor;background:transparent;color:inherit;border-radius:6px;padding:3px 10px;min-height:28px;cursor:pointer}
 body:has(.live-bar) .stage{height:calc(100dvh - 36px)}
-body:has(.live-bar) .demo-band{display:none}
 @media screen and (min-width:1024px) and (pointer:fine){body:has(.live-bar) .stage{height:calc((100dvh - 36px) / .9)}}
 .live-gate button{display:block;width:100%;margin-top:10px;padding:12px;border:0;border-radius:8px;background:#1D4FA8;color:#fff;font:700 14px Arial,sans-serif;cursor:pointer}
 .live-gate .live-err{font-weight:700}

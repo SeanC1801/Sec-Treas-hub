@@ -1,4 +1,4 @@
-// How the hub moves and sounds. Both are settings in Profile, kept on this device.
+// How the hub moves and sounds. Both are under Settings, kept on this device.
 // Motion: "system" follows the device's reduced-motion setting; "reduced" turns movement into a short fade.
 // Sound: off until the person turns it on. Four moments only (a line inked, a document sent, a document
 // approved, an error), each with a visual twin. The sounds are generated here with Web Audio: original,

@@ -4,6 +4,44 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 26, 2026: the Chair's comments and messages, and a role lock
+
+All of this is demo only: kept in this browser and hidden on screen by role. The server has none of it yet, and live mode does not show it.
+
+- **Comments** (`src/comments.js`, `src/review.js`): the Chair comments on selected text or on the whole document, for Budget Requests, Liquidation Reports, Minutes and Certificates. They sit beside the paper, open with the words around them, and are Open or Resolved. If the text changes, the comment says its passage is gone. Only the Chair and the officer in charge (the name on the document) see them, or any count of them. They never change a document or its status. The marks that go with "Send back" work as before, and are now shown only to the same people.
+- **Role lock** (`src/session.js`): only Test Officer can switch between Treasurer and Secretary. Named accounts keep their role, whatever was saved before. As Secretary, Test Officer no longer acts for the Treasurer.
+- **Messages** (`src/messages.js`): in the Inbox the Chair writes to the Treasurer, the Secretary or both. Typing / lists events and documents; choosing one makes a link. An Urgent button, off to begin with, marks a message urgent; the words are never read for it. The linked event in Events then shows a ! that opens the document until someone in that role acknowledges the message.
+- **The Adviser writes too:** the same composer, "/" links and Urgent button, to the Treasurer, the Secretary or the Chair. What the Chair and the Adviser write to each other is one conversation with Reply; a reply also acknowledges the message it answers. The Adviser still sees no document comments, and is only offered links to documents that have reached them.
+- **Delete a message** (Chair, Adviser, Treasurer, Secretary): offered once it is acknowledged, or for one you sent, once everyone it went to has acknowledged it. It asks first, and removes only your own copy; linked events, documents, comments and approvals stay.
+- Fixed: before anyone signed in, the app recorded "Treasurer" instead of a person as the preparer of the sample budget request, and printed it.
+- `npm run check:notes` tests the comments, the lock and the messages.
+
+## December 26, 2026: no demo banner, and pills on Events
+
+- The full-width "Demo mode" banner is gone from every page, and its height goes back to the app. The app is still demo mode with fictional records. A small Demo note says so on the sign-in screen and in Settings, and every paper keeps its "DEMO · SAMPLE DATA · NOT A REAL DOCUMENT" mark.
+- Events, List and Grid: every document status is a full pill, Approved included, written "Budget · Approved" where the type is not already a column heading. What a document waits for sits with the documents, not under the venue.
+- Grid cards: the name keeps clear of Delete.
+- `scripts/mode-check.mjs` now checks that no banner shows and that the sign-in screen says the records are fictional.
+
+## December 26, 2026: a sidebar that follows your role, and Settings
+
+- Sidebar (`src/hub.js`, `src/soft.css`): shared pages first (Events, Inbox, Budget Tracker), then a tray with the role's own documents, then Templates and guides and Settings, then you. Treasurer: Budget Requests, Liquidation Reports. Secretary: Minutes, Certificates. The Chair and the Adviser have no tray; they open documents from the Inbox.
+- The Treasurer / Secretary switch on Events changes the sidebar at once. The foot says "Working as Secretary" when a Treasurer does.
+- On computers the sidebar now stays beside open documents, as a narrow rail, with the document's kind lit, wherever it was opened from. The document header hides its own logo there, because the sidebar has it.
+- New page: Budget Requests, a list of every request by where it stands, with the Inbox's rows, and the events that have none yet, with the same "Start" as on Events. The other three open the list screens that were already there.
+- Phones: the Secretary has Minutes and Certificates tabs; the Treasurer has a Documents tab that opens the two.
+- Profile is now Settings: "Sound and motion", "Document signatories" (was "Who signs") and the letterhead footer. Every control is kept. The saved key is still `profile`, so nothing stored changes.
+- Fixed: the keyboard's place was lost after the role switch; on phones a passing message could cover the open menu; at 320 px Delete sat on a status tag.
+- `scripts/hub-check.mjs` also opens Budget Requests, the liquidation list, the phone Documents menu, and a Treasurer working as Secretary.
+
+## December 26, 2026: soft depth, one visual system on every screen
+
+- `src/soft.css` (new, loaded after `screens.css`): colours, depth, corners, buttons, fields, status tags and panels for the whole app. Three depths: sunken (fields, tracks), resting (panels, tiles), raised (buttons, the chosen item). Screen only; the printed papers and the logos are not touched.
+- Events: status tags share one size and line up in columns; "Waiting on you" has a navy tab; "Add event" is the main button (`src/hub.js`, a class only).
+- Budget Tracker: Allotted, Spent, Excess and Events are tiles, with Allotted in navy. The drawer, the Chapter sheet and the numbers work as before.
+- Fields have a visible box instead of an underline. The current step is marked in the document's side panel.
+- Fixed: "All events" was hard to read on the sky; Profile fields did not line up; on phones "Sent to the Chair" broke into four lines; at 320 px the Events switches ran off the side; on tablets the sign-in logo covered the title.
+
 ## December 22, 2026: live mode, connected to a local backend
 
 - `src/live/`: sign-in, loading and saving through the backend's contract v1. Events, budget requests and approvals.

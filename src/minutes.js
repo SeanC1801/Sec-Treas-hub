@@ -4,7 +4,7 @@
 // Arial 12, the letterhead's top strip on every page, blue headings, names as mentions.
 import { TR } from "./prototype.js";
 import { openMeeting } from "./meeting.js";
-import { me } from "./session.js";
+import { me, workRole } from "./session.js";
 import { DEMO, DEMO_MARK } from "./mode.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
@@ -51,7 +51,7 @@ const SAMPLE = () => ({
   final: true, updated: Date.parse("2026-09-12T10:00:00"), preparedBy: ORG.secretaries[0],
 });
 const ROSTER0 = MEMBERS.slice();
-const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), start: "", end: "", location: "", present: [], objectives: "", callToOrder: "", topics: [{ title: "", text: "" }], groups: [{ title: "", rows: [] }], reminders: "", adjournment: "", stage: 0, log: [], review: null, marks: null, submitted: null, final: false, updated: Date.now(), preparedBy: me().role === "secretary" || me().name === "Test Officer" ? me().name : null });
+const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), start: "", end: "", location: "", present: [], objectives: "", callToOrder: "", topics: [{ title: "", text: "" }], groups: [{ title: "", rows: [] }], reminders: "", adjournment: "", stage: 0, log: [], review: null, marks: null, submitted: null, final: false, updated: Date.now(), preparedBy: workRole() === "secretary" || me().name === "Test Officer" ? me().name : null });
 
 let DB = load();
 function load() {
@@ -147,6 +147,7 @@ function pagesHTML(m) {
 
 
 /* ---------------- the review screen (src/review.js): the AUF-ACM Chair marks the minutes ---------------- */
+export const curMinutes = () => (DB.step === "list" ? null : cur()?.id) || null; // the minutes on screen (src/hub.js)
 export function minutesReview(id, { onEdit, isOwner, onClose }) {
   const m = DB.list.find((x) => x.id === id);
   const KEYS = { obj: "objectives", rem: "reminders" }, WORD = { obj: "Meeting objective", rem: "Reminder" };
@@ -209,6 +210,7 @@ function go(step) { DB.step = step; openRow = null; save(false); render(); root.
 
 function render() {
   const m = cur(), list = DB.step === "list" || !m;
+  root.dataset.list = list; dispatchEvent(new CustomEvent("hub:where")); // the sidebar follows (src/hub.js)
   const idx = STEPS.findIndex((s) => s[0] === DB.step);
   const title = list ? "Minutes" : `Meeting, ${dShort(m.date)}`;
   const stepsPh = list ? "" : `<nav class="tabs" aria-label="Steps"><div><ol>${STEPS.map(([k, l], i) => `<li><button class="stepbtn" type="button" data-sgo="${k}"${i === idx ? ' aria-current="step"' : ""} data-done="${stepDone(m, k)}">${l === "Preview & print" ? "Preview" : l}</button></li>`).join("")}</ol></div></nav>`;
@@ -220,8 +222,8 @@ function render() {
   root.innerHTML = `
     <header class="topbar surf"><div class="tb-row"><button class="icon-btn" type="button" data-sclose aria-label="Close. Your minutes are saved"><svg class="i"><use href="#i-x"/></svg></button>
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : "Minutes · " + secLabel(m)}</div></div>
-      <span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
-    <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
+      ${list ? "" : `<span data-cmslot="short"></span>`}<span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
+    <div class="layout"><aside class="rail">${rail}${list ? "" : `<span data-cmslot></span>`}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
       <main class="main" id="secMain">${list ? listView() : note(m) + (DB.step !== "review" && m.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, notes: notesView, actions: actionsView }[DB.step](m)}</fieldset>` : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m))}</main></div>
     <div class="dock-wrap"><div class="dock surf">${dockView(m, list)}</div></div>`;
   if (DB.step === "review" && m) $("#mPages").innerHTML = pagesHTML(m);

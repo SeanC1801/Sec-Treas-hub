@@ -12,7 +12,7 @@ backend's contract (`contract/v1/`, copied into the frontend when it connects; n
 
 | Mode | What it uses | How to tell |
 |---|---|---|
-| **Demo** (default) | Sample records and test users kept only in this browser. No account, no network. | A navy band at the top says "Demo mode"; the sign-in screen says "Demo sign-in"; every printed or downloaded paper carries a "DEMO · SAMPLE DATA · NOT A REAL DOCUMENT" mark |
+| **Demo** (default) | Sample records and test users kept only in this browser. No account, no network. | The sign-in screen says "Demo sign-in", and a small Demo note there and in Settings says the records are fictional; every printed or downloaded paper carries a "DEMO · SAMPLE DATA · NOT A REAL DOCUMENT" mark |
 | **Live** | The backend (today: a local Supabase on your computer) | A bar at the top says "Local test server". Events, budget requests and their approvals are saved on the server. With no server address it loads nothing. It never falls back to demo data. |
 
 Choose the mode when building: `VITE_HUB_MODE=demo` (default) or `VITE_HUB_MODE=live`. Any other value loads nothing.
@@ -29,10 +29,11 @@ npm install
 npm run dev                 # demo mode at http://localhost:5173
 npm run check               # browser and layout checks (needs the dev server running; about 25 minutes)
 npm run check:mode          # demo and live builds never mix (builds and serves its own copies)
+npm run check:notes         # the Chair's comments, the Chair's and the Adviser's messages, and who can see or switch what (needs the dev server; about a minute and a half)
 npm run build               # logo check, then the production build in dist/
 ```
 
-To **reset the demo** to its starting state: Profile → "Reset the demo", or "Reset the demo" on the sign-in screen.
+To **reset the demo** to its starting state: Settings → "Reset the demo", or "Reset the demo" on the sign-in screen.
 It removes every `sectreas:` key and the photo store in this browser, then reloads.
 
 ## Live mode on this computer
@@ -73,7 +74,7 @@ Ideas set aside for now, with why they wait. When one is built, it comes off thi
 - **Supabase Queues (pgmq) instead of the outbox table.** Only if the volume of emails and jobs ever outgrows the table.
 
 **Design, v2 The Bureau** (Stage 1 built Dec 20, 2026, amended in round 4 on Dec 21; Stage 2 waits for Sean's review)
-- **The rest of the app on the kit.** Budget Tracker, Profile and Templates and guides are on `src/kit.css`; Events, the Inbox and the document screens are not yet, and the fit check reports (does not fail) their hits until they move.
+- **The rest of the app on the kit.** Budget Tracker, Settings and Templates and guides are on `src/kit.css`; Events, the Inbox and the document screens are not yet, and the fit check reports (does not fail) their hits until they move.
 - **One forward button on the document's early steps.** The dock's "Next" and the form's "Continue" both move forward; removing one needs Sean's OK (the rule on existing features).
 - **The printed letterhead's cyan bars.** The interface has no cyan; the letterhead on the printed paper keeps the chapter's own colours until Sean or the chapter says otherwise.
 - **The routing string on Events rows.** A small route of dots showing which desk has each document, as the Inbox now does. Waits because it adds an element to every row; to try with officers first.

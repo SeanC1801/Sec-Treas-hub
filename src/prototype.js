@@ -1,4 +1,4 @@
-import { me } from "./session.js";
+import { me, getSession, workRole } from "./session.js";
 import { DEMO, DEMO_MARK } from "./mode.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
 import { sfx, anim, T, reduced as feelReduced } from "./feel.js";
@@ -27,7 +27,7 @@ const SAMPLE_PURPOSE="The activity is a one-day coding competition where student
 const blankD=()=>({name:"",date:"",venue:"",participants:"",fund:"Org funds",fundOther:"",allot:"",purpose:"",program:[],cohost:{on:false,partner:"",total:""}});
 const S={items:[],uid:0,open:null,step:"details",stage:0,offline:false,submitted:null,shown:0,mode:"filled",d:blankD()};
 
-/* who the documents come from and go to (from the CSC templates; Profile will own this later) */
+/* who the documents come from and go to (from the CSC templates; Settings holds these) */
 const ORG={short:"ACM",name:"AUF-ACM Student Chapter",
   to:{name:"Wendel B. Lacson",role:"President",org:"CCS-CSC"},
   through:{name:"Alec Ezekiel M. Dela Peña",role:"Treasurer",org:"CCS-CSC"},
@@ -372,6 +372,7 @@ function go(step,o={}){queueMicrotask(persist);
   if(secs.includes("ldetails"))renderReqs();
   if(secs.includes("lproof"))renderProof();
   $("#device").classList.toggle("trk",liq&&step==="tracker");
+  dispatchEvent(new CustomEvent("hub:where")); /* the sidebar follows the open document (src/hub.js) */
   if(secs.includes("ltracker"))renderTracker();
   renderMeta();renderDock();
   if(!o.noFocus){const h=cur.querySelector("[tabindex='-1']");h&&h.focus({preventScroll:true});}
@@ -1114,8 +1115,10 @@ function ensureReq(ev,pre={}){let r=REQS.find(x=>x.id===ev);if(r&&r.ok)return r;
 const BACK={hub:false,label:null}; /* label: where "Back to …" returns, when not Events */
 
 /* who prepared it: the first Treasurer who works on a document signs it */
-function stampPreparer(){const d=D(),u=me();if(d&&!d.preparedBy&&u.role==="treasurer"&&(AREA==="req"||L.req))d.preparedBy=u.name;}
-const prep=d=>(d&&d.preparedBy)||ORG.treasurer;
+/* a person, never the placeholder: before sign-in the app used to record "Treasurer" as the preparer (fixed Dec 26, 2026; browsers that saved it are read as nobody yet) */
+const byWhom=d=>d&&d.preparedBy&&d.preparedBy!=="Treasurer"?d.preparedBy:null;
+function stampPreparer(){const d=D(),u=me();if(d&&!byWhom(d)&&getSession()&&workRole()==="treasurer"&&(AREA==="req"||L.req))d.preparedBy=u.name;}
+const prep=d=>byWhom(d)||ORG.treasurer;
 
 /* status log: who moved a document and when */
 function logStage(doc,to,note){const u=me();doc.updated=Date.now();(doc.log||(doc.log=[])).push({to,at:Date.now(),by:u.name,role:u.role,note:note||""});}
@@ -1197,6 +1200,7 @@ if(qs.get("type")){(AREA==="liq"?$("#lqa"):$("#qa")).value=qs.get("type");(AREA=
 /* the hub shell (src/hub.js) drives the flows through this */
 /* for the review screen (src/review.js): the open request as it prints, and a redraw after its values change */
 const brPaper=()=>{const keep=AREA;AREA="req";const h=paperHTML();AREA=keep;return h;};
+const lrPaper=()=>{const keep=AREA;AREA="liq";const h=lpaperHTML();AREA=keep;return h;};
 const refreshBR=()=>{S.shown=total();syncDetails();renderLedger();saved();};
-export const TR={openPastBR,brPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
+export const TR={openPastBR,brPaper,lrPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
   area:()=>AREA,doc:()=>D(),stampFmt};

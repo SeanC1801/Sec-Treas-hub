@@ -127,7 +127,7 @@ if (SHOTS) for (const [pname, path] of [PAGES[0], PAGES[1], PAGES[3]]) for (cons
   const s = await send("Page.captureScreenshot", { format: "jpeg", quality: 80, captureBeyondViewport: true, clip: { x: 0, y: 0, width: w, height: Math.min(Hh, 16000), scale: 1 } });
   writeFileSync(join(SHOTDIR, `fit-${pname}-${w}.jpg`), Buffer.from(s.data, "base64")); console.log("saved", `fit-${pname}-${w}.jpg`);
 }
-// the app's three kit screens (Budget Tracker, Profile, Templates and guides) are failed like the mockups, with worst-case data;
+// the app's three kit screens (Budget Tracker, Settings, Templates and guides) are failed like the mockups, with worst-case data;
 // the screens not yet on the kit are measured and reported only (--app)
 const SESS = `localStorage.setItem("sectreas:session:v1",JSON.stringify({role:"treasurer",name:"Test Officer"}));`;
 const APPSTRESS = `(async () => {

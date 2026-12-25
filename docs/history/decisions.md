@@ -103,3 +103,19 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
   - The original PNGs stay only as the two downloads on Templates and guides. The logo printed on documents is still part of the chapter's letterhead image. **Decided (Sean, 2026-12-21): keep the letterhead image as it is.** The printed logo stays the chapter's own art and does not become `logo-on-light.svg`.
 - **Demo data keeps the real officers (Sean, 2026-12-22).** In the frontend repository's demo mode the chapter's real officers stay as signatories, test users and the letterhead footer. Every record is fictional: events, amounts, receipts, meetings, attendance, tasks and certificate names. This is a deliberate exception to "no real personal data" for the officers' names only. Asked and confirmed after the split report flagged the conflict.
 - **First live connection runs on a local Supabase (Sean, 2026-12-22).** No account or cost. It covers events, budget requests and approvals first. The frontend's branches on GitHub are `frontend-1` (main as it was) and `frontend-2` (this work); the backend is in a private repository.
+
+## Look (December 26, 2026)
+
+- **Soft depth on every screen (Sean asked for the redesign, 2026-12-26).** From Sean's reference images: a light rim, a soft shadow, sunken tracks with raised keys, small summary tiles with one dark tile. Kept: AUF-ACM blues and white only, page structure, features, sample data, and glass in its three places.
+- Depth has a meaning: sunken takes input, resting holds, raised can be pressed. Corners by role: 4 stamp, 8 field and row, 16 panel, pill for buttons and tags, 28 for the navy panels. Chosen by Claude within the kit's scale; open to change.
+- The sidebar stays one solid navy, because the logo's contrast is checked against it.
+- **The sidebar follows the role (Sean, 2026-12-26).** Each role's documents sit in one lit tray, and the sidebar stays beside open documents on computers so the lit item is always true. Labels are the app's own: "Budget Requests", "Liquidation Reports", "Minutes", "Certificates".
+- **Profile is called Settings, and "Who signs" there is "Document signatories" (Sean, 2026-12-26).** The approval panel on a document still says "Who signs".
+- Budget Requests had no list, only the last request opened, so a list page was added from existing rows and actions. Chosen by Claude as the smallest change; open to change.
+- **No demo banner (Sean, 2026-12-26).** The disclosure is a small note on the sign-in screen and in Settings, with the mark on every paper. Putting this code on GitHub's `main` does not connect it to live data.
+- **Statuses on Events are full pills (Sean, 2026-12-26).** The Inbox, Budget Requests and the document lists keep the squared Approved tag.
+- **Comments are between the Chair and the officer in charge (Sean, 2026-12-26).** In charge means the officer named on the document as its preparer, not everyone with the role, so the other Treasurer or Secretary does not see them. Test Officer sees comments only on documents Test Officer prepared.
+- **Only the Test User switches roles (Sean, 2026-12-26).** Every named account is locked to its listed role.
+- **The Chair marks a message urgent with a button (Sean, 2026-12-26).** Off by default. The app never works it out from words like ASAP; an earlier version the same day did, and was replaced before release. One acknowledgement clears it for that role, not for the other one.
+- **The Adviser has the Chair's messaging, not the Chair's comments (Sean, 2026-12-26).** Messages are signed by whoever is signed in. The Chair does not see what the Adviser sends only to an officer, and the other way round.
+- **Only handled messages can be deleted (Sean, 2026-12-26).** Unread or unacknowledged ones have no Delete. Deleting removes the message from that person's Inbox only, so nobody can erase what another person received.
