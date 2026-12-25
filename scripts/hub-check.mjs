@@ -1,5 +1,5 @@
 // Checks for every screen of the hub (Stage 1: Events, Inbox, the Budget Request and its finished moment;
-// Stage 2: sign in, the event page, Budget Tracker, Profile, Templates and guides, the Liquidation Report,
+// Stage 2: sign in, the event page, Budget Tracker, Settings, Templates and guides, the Liquidation Report,
 // the review screen, Minutes, Meeting mode and Certificates).
 //   node scripts/hub-check.mjs [baseUrl] [outDir] [--stage 1|2]   (default http://localhost:5173, ./.ui-check, every screen)
 // Runs Chrome, Brave or Chromium in headless mode over the DevTools protocol with a throwaway profile:
@@ -7,7 +7,7 @@
 // Exits 1 if any check fails. Screenshots and report.json go to outDir.
 //
 // What it checks
-//   screens  at 375, 1280 and 1440 px: sideways overflow, buttons off screen, buttons still covered after
+//   screens  at 375, 1280 and 1440 px (computers draw the app at 90%): sideways overflow, buttons off screen, buttons still covered after
 //            scrolling to them, targets under 44 px, text under 4.5:1 contrast, text cut off with "…"
 //   alerts   the sample data has a never-sent budget request and a late liquidation report; neither
 //            "never sent", "was due" nor "Needs you" may appear
@@ -20,6 +20,7 @@ import { mkdtempSync, writeFileSync, mkdirSync, existsSync, rmSync, readFileSync
 import { tmpdir } from "node:os";
 import { join, dirname } from "node:path";
 import { fileURLToPath } from "node:url";
+import * as zlibMod from "node:zlib";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
 const ARGS = process.argv.slice(2), STAGE = ARGS.includes("--stage") ? +ARGS[ARGS.indexOf("--stage") + 1] : 0;
@@ -82,17 +83,23 @@ async function open(setup, after) {
 }
 const wait = (ms) => `await new Promise((r) => setTimeout(r, ${ms}));`;
 const SENT = `(async () => { location.hash = "#doc=br:hack"; ${wait(900)}
-  for (let i = 0; i < 6 && document.querySelector("#hdBadge")?.dataset.stage !== "1"; i++) { document.querySelector('[data-to="review"]')?.click(); ${wait(400)} document.querySelector("#submitBtn")?.click(); ${wait(500)} }
+  for (let i = 0; i < 6 && document.querySelector("#hdBadge")?.dataset.stage !== "1"; i++) { document.querySelector('[data-to="review"]')?.click(); ${wait(400)} document.querySelector("#submitBtn")?.click(); ${wait(450)} document.querySelector("#sendConfirm")?.click(); ${wait(500)} }
   if (document.querySelector("#hdBadge")?.dataset.stage !== "1") throw new Error("the sample budget request could not be sent");
   document.querySelector("#homeBtn")?.click(); ${wait(500)} })()`;
+// a busy desk: besides the sent budget request, three liquidation reports are out at different desks
+const BUSY = `(()=>{const k="sectreas:treasurer:v1",d=JSON.parse(localStorage.getItem(k)),now=Date.now(),day=864e5;
+  const out=(id,stage,ago)=>{const r=d.LRS[id];if(!r)return;r.stage=stage;r.submitted=new Date(now-ago*day).toISOString();r.log=[{to:1,at:now-ago*day,by:"Test Officer",role:"treasurer"}];
+    if(stage>=2)r.log.push({to:2,at:now-(ago-1)*day,by:"Test Chair",role:"president"});if(stage>=3)r.log.push({to:3,at:now-(ago-2)*day,by:"Test Adviser",role:"adviser"});};
+  out("cid",2,4);out("ga",3,6);out("booth",1,1);localStorage.setItem(k,JSON.stringify(d));})();`;
 const SCREENS = [
   { name: "events", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }) },
+  { name: "events-grid", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null, evView: "grid" }) },
   { name: "inbox", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "inbox", evPage: null }) },
   { name: "inbox-chair", setup: SESSION("president", "Test Chair") + UI({ view: "hub", tab: "inbox", evPage: null }) },
   { name: "document", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=br:hack"` },
   { name: "document-budget", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=br:hack"`, act: `document.querySelector('[data-to="items"]')?.click()` },
   // busy: the Treasurer sends the sample budget request, then each inbox is looked at
-  { name: "inbox-busy", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "inbox", evPage: null }) },
+  { name: "inbox-busy", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: BUSY + SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "inbox", evPage: null }) + HOLD },
   { name: "inbox-chair-busy", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: SESSION("president", "Test Chair") + UI({ view: "hub", tab: "inbox", evPage: null }) },
   // waiting on you: the Chair returns it with a note; the Treasurer's Events page shows it under "Waiting on you"
   { name: "events-returned", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT,
@@ -100,9 +107,16 @@ const SCREENS = [
     then3: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), expect: "Waiting on you" },
 ].map((s) => ({ ...s, stage: 1 })).concat([
   { name: "signin", setup: `localStorage.removeItem("sectreas:session:v1");` },
+  // the sidebar's logo: opened as a drawer on phones, and collapsed to its rail on computers (Sean, Dec 21: logo on dark)
+  { name: "sidebar-open", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null, sideMin: false }), act: `document.querySelector("#menuBtn")?.click()` },
+  { name: "sidebar-collapsed", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null, sideMin: true }) },
   { name: "event-page", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: "cid" }) },
   { name: "tracker", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "tracker", tkView: "glance", evPage: null }) },
   { name: "tracker-sheet", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "tracker", tkView: "sheet", evPage: null }) },
+  { name: "requests", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "br", evPage: null }) },
+  { name: "liquidation-list", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), act: `document.querySelector('#side [data-tool="lr"]')?.click()` },
+  { name: "phone-documents", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), act: `[...document.querySelectorAll("#tbDocs")].find((b) => b.offsetParent)?.click()` },
+  { name: "certs-list-treasurer-as-secretary", setup: SESSION("treasurer", "Test Officer") + UI({ view: "cert", tab: "events", lens: "secretary", evPage: null }) },
   { name: "profile", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "profile", evPage: null }) },
   { name: "guides", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "guides", evPage: null }) },
   { name: "liquidation", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: `location.hash = "#doc=lr:cid"` },
@@ -116,6 +130,98 @@ const SCREENS = [
   { name: "certs-list", setup: SESSION("secretary", "Test Secretary") + UI({ view: "cert", tab: "events", evPage: null }) },
   { name: "certs", setup: SESSION("secretary", "Test Secretary") + UI({ view: "hub", tab: "events", evPage: null }), after: `location.hash = "#doc=ct:c-ga-fac"` },
 ].map((s) => ({ ...s, stage: 2 })));
+// one type system: every piece of interface text is Inter, weight 400/500/700, at a step of the scale
+// (printed pages keep the chapter's formats: Arial for budget papers, Libre Baskerville for certificates)
+// the logos (Sean, Dec 21): only logo-on-dark.svg / logo-on-light.svg; nothing on or behind them (background, border, shadow,
+// outline, filter, backdrop, blend, mask, opacity), on the image or its wrapper or anything around it that would recolour it
+const LOGO_FILES = { dark: "/assets/logo-on-dark.svg", light: "/assets/logo-on-light.svg" };
+const LOGOCHK = String.raw`(() => {
+  const FILES = ${JSON.stringify(LOGO_FILES)};
+  const imgs = [...document.querySelectorAll("img")].filter((i) => { const src = i.getAttribute("src") || ""; return i.dataset.logo || (!/^(data|blob):/.test(src) && /auf-(acm|ccs)|logo/i.test(src)); });
+  const bad = [], files = new Set(), dark = [];
+  const clear = (s) => /rgba\(.*,\s*0\)|transparent/.test(s.backgroundColor) && s.backgroundImage === "none";
+  for (const i of imgs) {
+    const src = (i.getAttribute("src") || "").split("#")[0]; files.add(src);
+    if (!Object.values(FILES).includes(src)) bad.push("another file: " + src);
+    if (i.dataset.logo && FILES[i.dataset.logo] !== src) bad.push(i.dataset.logo + " logo drawn from " + src);
+    for (const el of [i, i.closest(".logos")].filter(Boolean)) { const s = getComputedStyle(el), who = el === i ? "the logo" : "its wrapper";
+      if (!clear(s)) bad.push("a background on " + who + ": " + s.backgroundColor + " " + s.backgroundImage.slice(0, 40));
+      if (["Top", "Right", "Bottom", "Left"].some((k) => parseFloat(s["border" + k + "Width"]) > 0 && s["border" + k + "Style"] !== "none")) bad.push("a border on " + who);
+      if (s.boxShadow !== "none") bad.push("a box-shadow on " + who + ": " + s.boxShadow);
+      if (s.outlineStyle !== "none" && parseFloat(s.outlineWidth) > 0 && document.activeElement !== el) bad.push("an outline on " + who);
+      if (s.backdropFilter && s.backdropFilter !== "none") bad.push("a backdrop-filter on " + who);
+      if (+s.opacity < 1) bad.push("opacity " + s.opacity + " on " + who); }
+    for (let e = i; e && e !== document.documentElement; e = e.parentElement) { const s = getComputedStyle(e);
+      if (s.filter !== "none") { bad.push((e === i ? "a filter on the logo: " : "a filter around the logo (" + (e.id || e.className) + "): ") + s.filter); break; }
+      if (s.mixBlendMode !== "normal") { bad.push("blend " + s.mixBlendMode + " on " + (e.id || e.className)); break; }
+      if (s.maskImage && s.maskImage !== "none" || s.webkitMaskImage && s.webkitMaskImage !== "none") { bad.push("a mask on " + (e.id || e.className)); break; } }
+    const r = i.getBoundingClientRect();
+    // measured only when it is on screen and on top (a closed phone drawer is off screen; a review sheet's scrim covers the sidebar)
+    const top = r.width > 2 && r.height > 2 && r.left >= 0 && r.top >= 0 && r.right <= innerWidth && r.bottom <= innerHeight && document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2) === i;
+    if (i.dataset.logo === "dark" && top) dark.push({ x: r.left, y: r.top, width: r.width, height: r.height });
+  }
+  return { n: imgs.length, files: [...files], bad: [...new Set(bad)], dark };
+})()`;
+// what is actually behind a dark-surface logo: the screen under it with the logos hidden, every pixel against the file's colours
+const DARK_FILLS = [...readFileSync(join(ROOT, "public" + LOGO_FILES.dark), "utf8").matchAll(/fill="(#[0-9a-fA-F]{6})"/g)].map((m) => m[1]).filter((c, k, a) => a.indexOf(c) === k);
+function pngPixels(buf) { // a small PNG reader for Chromium's screenshots: 8-bit RGB or RGBA, not interlaced
+  const { inflateSync } = zlibMod; let p = 8, w = 0, h = 0, ct = 0; const idat = [];
+  while (p < buf.length) { const len = buf.readUInt32BE(p), type = buf.toString("ascii", p + 4, p + 8), d = buf.subarray(p + 8, p + 8 + len);
+    if (type === "IHDR") { w = d.readUInt32BE(0); h = d.readUInt32BE(4); ct = d[9]; } else if (type === "IDAT") idat.push(d); else if (type === "IEND") break; p += 12 + len; }
+  const bpp = ct === 6 ? 4 : 3, raw = inflateSync(Buffer.concat(idat)), stride = w * bpp, out = Buffer.alloc(h * stride);
+  for (let y = 0; y < h; y++) { const f = raw[y * (stride + 1)], src = raw.subarray(y * (stride + 1) + 1, (y + 1) * (stride + 1));
+    for (let x = 0; x < stride; x++) { const a = x >= bpp ? out[y * stride + x - bpp] : 0, b = y ? out[(y - 1) * stride + x] : 0, c = x >= bpp && y ? out[(y - 1) * stride + x - bpp] : 0;
+      const pa = Math.abs(b - c), pb = Math.abs(a - c), pc = Math.abs(a + b - 2 * c), pr = pa <= pb && pa <= pc ? a : pb <= pc ? b : c;
+      out[y * stride + x] = (src[x] + [0, a, b, (a + b) >> 1, pr][f]) & 255; } }
+  return { w, h, bpp, px: out };
+}
+const lumOf = (r, g, b) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
+async function darkContrast(rects) {
+  if (!rects.length) return null;
+  await js(`document.querySelectorAll('img[data-logo]').forEach((i) => i.style.setProperty("visibility", "hidden", "important"))`); await sleep(60);
+  let worst = Infinity, at = "";
+  for (const r of rects) {
+    const shot = await send("Page.captureScreenshot", { format: "png", clip: { ...r, scale: 1 } }), { w, h, bpp, px } = pngPixels(Buffer.from(shot.data, "base64"));
+    for (const c of DARK_FILLS) { const L = lumOf(parseInt(c.slice(1, 3), 16), parseInt(c.slice(3, 5), 16), parseInt(c.slice(5, 7), 16));
+      for (let k = 0; k < w * h; k++) { const o = k * bpp, B = lumOf(px[o], px[o + 1], px[o + 2]), cr = (Math.max(L, B) + 0.05) / (Math.min(L, B) + 0.05);
+        if (cr < worst) { worst = cr; at = `${c} on rgb(${px[o]}, ${px[o + 1]}, ${px[o + 2]})`; } } }
+  }
+  await js(`document.querySelectorAll('img[data-logo]').forEach((i) => i.style.removeProperty("visibility"))`);
+  return { worst: Math.round(worst * 100) / 100, at };
+}
+const TYPE = String.raw`(() => {
+  const root = getComputedStyle(document.documentElement), rem = parseFloat(root.fontSize), px = (v) => (/rem\s*$/.test(v) ? parseFloat(v) * rem : parseFloat(v)); // the kit's sizes are in rem
+  const fixed = ["--fs-xs", "--fs-sm", "--fs-body", "--fs-md", "--fs-lg", "--fs-xl"].map((k) => px(root.getPropertyValue(k)));
+  const okSize = (v) => fixed.some((f) => Math.abs(f - v) < 0.06) || (v >= 35.9 && v <= 52.1) || (v >= 47.9 && v <= 99.1);
+  const bad = { family: [], weight: [], size: [] }, seen = new Set();
+  const DOC = ".paper,.pg,.mpg,.mpaper,#printArea,.c-in,.cert-page,[aria-hidden=true]";
+  const tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 2) });
+  for (let n; (n = tw.nextNode());) {
+    const el = n.parentElement; if (!el || seen.has(el) || el.closest(DOC) || el.closest("script,style,noscript,title,.sr")) continue; seen.add(el); // screen-reader-only text is never seen
+    const s = getComputedStyle(el); if (s.display === "none" || s.visibility === "hidden") continue;
+    const r = el.getBoundingClientRect(); if (!(r.width > 0 && r.height > 0)) continue;
+    const name = el.tagName.toLowerCase() + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/)[0] : "") + " '" + n.nodeValue.trim().slice(0, 24) + "'";
+    const fam = s.fontFamily.split(",")[0].trim().replace(/["']/g, "");
+    if (!/^(Inter|Inter Fallback)$/.test(fam) && !(el.closest("svg") && /^S$/.test(fam))) bad.family.push(name + " " + fam);
+    if (!["400", "500", "700"].includes(s.fontWeight)) bad.weight.push(name + " " + s.fontWeight);
+    if (!okSize(px(s.fontSize))) bad.size.push(name + " " + s.fontSize);
+  }
+  // text drawn inside interface SVGs must name Inter too
+  document.querySelectorAll("svg text").forEach((t) => { if (t.closest(DOC)) return; const f = (t.getAttribute("font-family") || getComputedStyle(t).fontFamily).split(",")[0].replace(/["']/g, "").trim(); if (!/^(Inter|S)$/.test(f)) bad.family.push("svg text " + f); });
+  for (const k in bad) bad[k] = [...new Set(bad[k])];
+  return bad;
+})()`;
+// glass belongs to three controls only: (a) the document dock, (b) the Events switches, (c) the phone slip
+const GLASS = String.raw`(() => {
+  const ok = '#dock.glass, .seg.glass[aria-label="View"], .seg.glass[aria-label="Work as"], .slip.glass';
+  const all = [...document.querySelectorAll(".glass")], vis = all.filter((g) => { const r = g.getBoundingClientRect(), s = getComputedStyle(g); return r.width && r.height && r.bottom > 0 && r.top < innerHeight && s.visibility !== "hidden" && +s.opacity > 0 && !g.closest("[hidden]"); });
+  const name = (g) => g.tagName.toLowerCase() + (g.id ? "#" + g.id : "") + "." + [...g.classList].join(".");
+  // tune() measures each surface's worst label against what is behind it; refraction plays no part in that number
+  return { onScreen: vis.length, stray: all.filter((g) => !g.matches(ok)).map(name), nested: all.filter((g) => g.parentElement?.closest(".glass")).map(name),
+    illegible: vis.filter((g) => g.dataset.worst && +g.dataset.worst < 4.5).map((g) => name(g) + " " + g.dataset.worst) };
+})()`;
+// a word whose letters sit on more than one line was split mid-word
+const BROKEN = `(()=>{const bad=[];document.querySelectorAll(".lnm .nm,.evg-t .nm,.ibt .nm").forEach((el)=>{for(const t of el.childNodes){if(t.nodeType!==3)continue;const re=/\\S+/g;let m;while((m=re.exec(t.data))){const r=document.createRange();r.setStart(t,m.index);r.setEnd(t,m.index+m[0].length);const tops=new Set([...r.getClientRects()].filter((x)=>x.width>0).map((x)=>Math.round(x.top)));if(tops.size>1)bad.push(m[0]);}}});return [...new Set(bad)];})()`;
 const WIDTHS = [[375, 812, true], [1280, 800, false], [1440, 900, false]];
 
 /* ---------------- 1. screens ---------------- */
@@ -123,6 +229,9 @@ const SCAN = String.raw`(async () => {
   const out = { overflowX: false, offscreen: [], truncated: [], covered: [], small: [], contrast: [] };
   const W = innerWidth, H = innerHeight;
   out.overflowX = document.documentElement.scrollWidth > W + 1;
+  // on a computer the app's stage is drawn at 90% (like browser zoom); targets are measured in the app's own px, as the
+  // 44 px rule counts CSS px, and the screen size is noted in the report
+  const dev = document.querySelector("#device"), Z = dev ? (dev.getBoundingClientRect().width / dev.offsetWidth || 1) : 1; out.scale = Math.round(Z * 100) / 100;
   // visible: rendered, not transparent, and not clipped shut by an ancestor (a closed editor, a collapsed section)
   const vis = (el) => {
     const s = getComputedStyle(el); if (s.visibility === "hidden" || s.display === "none" || +s.opacity === 0) return false;
@@ -138,7 +247,8 @@ const SCAN = String.raw`(async () => {
   const scope = modal || document;
   const label = (el) => (el.id ? "#" + el.id : el.tagName.toLowerCase() + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "")) + " '" + (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().slice(0, 40).replace(/\s+/g, " ") + "'";
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
-  const covered = (el) => { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > H || r.left < 0 || r.right > W) return null; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return t && t !== el && !el.contains(t) && !t.contains(el) ? t : null; };
+  const drawerOpen = !!document.querySelector(".side-scrim:not([hidden])") && innerWidth < 960;
+  const covered = (el) => { const r = el.getBoundingClientRect(); if (r.top < 0 || r.bottom > H || r.left < 0 || r.right > W) return null; const t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); if (t && drawerOpen && t.closest("#side,.side-scrim") && !el.closest("#side")) return null; /* the open phone drawer is meant to cover the page */ return t && t !== el && !el.contains(t) && !t.contains(el) ? t : null; };
   const hits = [...scope.querySelectorAll("a[href],button,input:not([type=hidden]),select,textarea,[role=button],[role=tab],[role=radio],[role=switch],[tabindex]:not([tabindex='-1'])")].filter(vis);
   for (const el of hits) {
     const r = el.getBoundingClientRect();
@@ -151,8 +261,8 @@ const SCAN = String.raw`(async () => {
     const inline = (el.tagName === "A" && getComputedStyle(el).display === "inline") || !!el.closest(".rv-doc [data-rv]");
     // a checkbox or radio inside its label is tapped through the whole label
     const lab = /^(checkbox|radio)$/.test(el.type || "") && el.closest("label"), lr = lab && lab.getBoundingClientRect();
-    if (lab && lr.width >= 44 && lr.height >= 44) continue;
-    if (!inline && (r.width < 44 || r.height < 44)) out.small.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
+    if (lab && lr.width / Z >= 43.5 && lr.height / Z >= 43.5) continue;
+    if (!inline && (r.width / Z < 43.5 || r.height / Z < 43.5)) out.small.push(label(el) + " " + Math.round(r.width) + "x" + Math.round(r.height));
   }
   scope.querySelectorAll("*").forEach((el) => { const s = getComputedStyle(el); if (s.textOverflow === "ellipsis" && el.scrollWidth > el.clientWidth + 1 && vis(el)) out.truncated.push(label(el)); });
   scrollTo(0, 0); document.querySelectorAll("#hub,#app,.main").forEach((m) => (m.scrollTop = 0));
@@ -191,11 +301,31 @@ for (const [w, h, mobile] of WIDTHS) {
     const n = (r.overflowX ? 1 : 0) + r.offscreen.length + r.covered.length + r.small.length + r.contrast.length + r.truncated.length;
     report.screens[`${sc.name}@${w}`] = { file, defects: n, ...r };
     if (n) fail("screens", `${sc.name}@${w}: ${n} defects (see report.json)`);
-    console.log(`${n ? "FAIL" : "ok  "} screen ${sc.name}@${w}  overflow=${r.overflowX} offscreen=${r.offscreen.length} covered=${r.covered.length} small=${r.small.length} contrast=${r.contrast.length} truncated=${r.truncated.length}`);
+    console.log(`${n ? "FAIL" : "ok  "} screen ${sc.name}@${w}  overflow=${r.overflowX} offscreen=${r.offscreen.length} covered=${r.covered.length} small=${r.small.length} contrast=${r.contrast.length} truncated=${r.truncated.length}${r.scale !== 1 ? ` drawn at ${r.scale * 100}%` : ""}`);
+    const gl = await js(GLASS), gn = gl.stray.length + gl.nested.length + (gl.onScreen > 3 ? 1 : 0) + gl.illegible.length;
+    report.screens[`${sc.name}@${w}`].glass = gl;
+    if (gn) fail("glass", `${sc.name}@${w}: ${JSON.stringify(gl)}`);
+    if (gl.onScreen || gn) console.log(`${gn ? "FAIL" : "ok  "} glass ${sc.name}@${w}: ${gl.onScreen} on screen (max 3), outside (a)(b)(c) ${gl.stray.length}, nested ${gl.nested.length}, labels under 4.5:1 ${gl.illegible.length}`);
+    // the logos: one file each, never recoloured (no filter, blend or mask on the logo or anything around it), on a white plate (Sean, Dec 21)
+    const lg = await js(LOGOCHK), ct = await darkContrast(lg.dark), low = ct && ct.worst < 4.5;
+    report.screens[`${sc.name}@${w}`].logo = { ...lg, contrast: ct };
+    if (lg.bad.length || low) fail("logo", `${sc.name}@${w}: ${JSON.stringify({ bad: lg.bad, contrast: ct })}`);
+    if (lg.n) console.log(`${lg.bad.length || low ? "FAIL" : "ok  "} logo ${sc.name}@${w}: ${lg.n} from ${lg.files.map((f) => f.split("/").pop()).join(", ")}${lg.bad.length ? ", " + lg.bad.slice(0, 3).join("; ") : ", nothing on or behind them"}${ct ? `; on the sidebar, worst ${ct.worst}:1 (${ct.at})` : ""}`);
+    const ty = await js(TYPE), tn = ty.family.length + ty.weight.length + ty.size.length;
+    report.screens[`${sc.name}@${w}`].type = ty;
+    if (tn) fail("type", `${sc.name}@${w}: ${tn} off the type system (see report.json)`);
+    console.log(`${tn ? "FAIL" : "ok  "} type ${sc.name}@${w}: family ${ty.family.length}, weight ${ty.weight.length}, size ${ty.size.length}${tn ? " e.g. " + [...ty.family, ...ty.weight, ...ty.size].slice(0, 3).join("; ") : ""}`);
+    // event names wrap between words only: "Hackathon" must never split across lines
+    if (/^events/.test(sc.name)) {
+      const broken = await js(BROKEN);
+      report.screens[`${sc.name}@${w}`].brokenWords = broken;
+      if (broken.length) fail("screens", `${sc.name}@${w}: words split across lines: ${broken.join(", ")}`);
+      console.log(`${broken.length ? "FAIL" : "ok  "} words ${sc.name}@${w}: ${broken.length ? "split: " + broken.join(", ") : "no name splits mid-word"}`);
+    }
     if (sc.name === "events") {
       const text = await js("document.body.innerText");
       const bad = ["never sent", "was due", "Needs you"].filter((t) => text.toLowerCase().includes(t.toLowerCase()));
-      const seeded = ["ACM-AUF Hackathon 2026", "Code in the Dark"].every((t) => text.includes(t));
+      const seeded = ["Chapter Hackathon 2026", "Night Code Sprint"].every((t) => text.includes(t));
       report.alerts[`events@${w}`] = { seeded, found: bad };
       if (!seeded) fail("alerts", `the sample events with the never-sent and late documents are missing at ${w}`);
       if (bad.length) fail("alerts", `found ${bad.join(", ")} at ${w}`);
@@ -205,6 +335,98 @@ for (const [w, h, mobile] of WIDTHS) {
 }
 await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
 await send("Emulation.setTouchEmulationEnabled", { enabled: false });
+
+{ // the source: no interface font but Inter (Arial for budget papers and Libre Baskerville for certificates are the printed formats)
+  const { readdirSync } = await import("node:fs");
+  const files = [join(ROOT, "index.html"), ...readdirSync(join(ROOT, "src")).filter((f) => /\.(css|js)$/.test(f)).map((f) => join(ROOT, "src", f))];
+  const other = files.flatMap((f) => [...readFileSync(f, "utf8").matchAll(/Montserrat|IBM Plex|Bricolage|Familjen|Unbounded|Newsreader|Geist/g)].map(() => f.split("/").pop()));
+  report.typeSource = [...new Set(other)];
+  if (other.length) fail("type", "another font family is named in " + report.typeSource.join(", "));
+  console.log(`${other.length ? "FAIL" : "ok  "} type source: ${other.length ? "other families named in " + report.typeSource.join(", ") : "Inter only in the interface code"}`);
+}
+
+{ // no cyan in the interface (Sean, round 4): the letterhead's own bars on the printed paper are the chapter's format (styles.css --doc-*)
+  const { readdirSync } = await import("node:fs");
+  const css = readdirSync(join(ROOT, "src")).filter((f) => f.endsWith(".css")).flatMap((f) => readFileSync(join(ROOT, "src", f), "utf8").split("\n").map((l, i) => [f, i + 1, l]));
+  const cyan = css.filter(([, , l]) => /#(00B4D8|5CE1E6|0CC0DF|1F7A75)\b|--b-cyan/i.test(l) && !/--doc-|var\(--doc-cyan\)/.test(l)).map(([f, i]) => `${f}:${i}`);
+  report.cyan = cyan;
+  if (cyan.length) fail("colour", "cyan in the interface: " + cyan.join(", "));
+  console.log(`${cyan.length ? "FAIL" : "ok  "} colour: ${cyan.length ? "cyan at " + cyan.join(", ") : "no cyan in the interface"}`);
+}
+
+/* ---------------- 1b. features that must never disappear ---------------- */
+// Events keeps both views: a List / Grid switch that works and is remembered across a reload (no HOLD here: the app saves its own choice)
+if (!STAGE || STAGE === 1) {
+  await send("Page.navigate", { url: BASE + "/" }); await sleep(300);
+  await js(FRESH + SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null })); await send("Page.reload"); await sleep(1200);
+  const sw = await js(`(()=>{const g=document.querySelector('#evView [data-evview="grid"]'),l=document.querySelector('#evView [data-evview="list"]');return {grid:!!g,list:!!l}})()`);
+  await js(`document.querySelector('#evView [data-evview="grid"]')?.click()`); await sleep(400);
+  const gridShown = await js(`!!document.querySelector(".evg-list .evg")`);
+  await send("Page.reload"); await sleep(1200);
+  const remembered = await js(`!!document.querySelector(".evg-list .evg") && document.querySelector('#evView [data-evview="grid"]')?.getAttribute("aria-checked")==="true"`);
+  await js(`document.querySelector('#evView [data-evview="list"]')?.click()`); await sleep(400);
+  const listBack = await js(`!!document.querySelector(".lrows .lgo")`);
+  report.features = { viewSwitch: sw, gridShown, remembered, listBack };
+  const ok = sw.grid && sw.list && gridShown && remembered && listBack;
+  if (!ok) fail("features", `the Events view switch is missing or broken: ${JSON.stringify(report.features)}`);
+  console.log(`${ok ? "ok  " : "FAIL"} features Events view switch: List and Grid present=${sw.list && sw.grid}, grid shows cards=${gridShown}, remembered after reload=${remembered}, list comes back=${listBack}`);
+}
+
+/* ---------------- 1c. glass: the three controls work ---------------- */
+if (!STAGE || STAGE === 1) {
+  const BRc = { s: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), a: `location.hash = "#doc=br:hack"` };
+  // (a) Send asks first: the pill splits into Cancel / Send; Cancel merges it back; nothing is sent
+  await open(BRc.s, BRc.a); await js(`document.querySelector('[data-to="review"]')?.click()`); await sleep(700);
+  await js(`document.querySelector("#submitBtn")?.click()`); await sleep(600);
+  const asked = await js(`({ pair: !document.querySelector(".g-pair").inert, focus: document.activeElement?.id, stage: document.querySelector("#hdBadge")?.dataset.stage })`);
+  await js(`document.querySelector("#sendCancel")?.click()`); await sleep(600);
+  const back = await js(`({ one: !document.querySelector(".g-one").inert, focus: document.activeElement?.id, stage: document.querySelector("#hdBadge")?.dataset.stage })`);
+  // refraction off: every label must still pass (legibility never depends on Chromium's refraction)
+  const noRefr = await js(`(async () => { document.documentElement.classList.remove("g-refract"); await new Promise((r) => setTimeout(r, 120)); const d = document.querySelector("#dock"); return { tint: d.dataset.tint, worst: +d.dataset.worst }; })()`);
+  const okA = asked.pair && asked.focus === "sendCancel" && asked.stage === "0" && back.one && back.focus === "submitBtn" && back.stage === "0" && noRefr.worst >= 4.5;
+  report.glass = { confirm: { asked, back, noRefraction: noRefr } };
+  if (!okA) fail("glass", `the Send confirm step: ${JSON.stringify(report.glass.confirm)}`);
+  console.log(`${okA ? "ok  " : "FAIL"} glass (a) Send asks first: Cancel / Send shown=${asked.pair}, focus=${asked.focus}, Cancel restores=${back.one}, nothing sent=${back.stage === "0"}, labels without refraction ≥ ${noRefr.worst}:1`);
+  // (c) phones: the slip folds and unfolds; frame times on a 4× slower CPU, three runs each (the first run warms up)
+  await send("Emulation.setDeviceMetricsOverride", { width: 375, height: 812, deviceScaleFactor: 1, mobile: true });
+  await open(BRc.s, BRc.a); await sleep(400);
+  const slipOn = await js(`!!document.querySelector("#gSlip.on .slip.glass")`);
+  await send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const MEAS = (open) => `new Promise((res) => { const g = document.querySelector("#gSlip .g-grab"); const d = []; let last = performance.now(); const t0 = last;
+    g.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true, clientY: 500, pointerId: 1 })); g.dispatchEvent(new PointerEvent("pointerup", { bubbles: true, clientY: 500, pointerId: 1 }));
+    (function f(n) { d.push(n - last); last = n; if (n - t0 < 440) requestAnimationFrame(f); else { d.shift(); res({ expanded: g.getAttribute("aria-expanded"), frames: d.length, slow: d.filter((x) => x > 20).length, worst: +Math.max(...d).toFixed(1) }); } })(last); })`;
+  const runs = [];
+  for (let i = 0; i < 3; i++) { runs.push(["unfold", await js(MEAS(true))]); await sleep(300); runs.push(["fold", await js(MEAS(false))]); await sleep(300); }
+  await send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  await send("Emulation.setDeviceMetricsOverride", { width: 1280, height: 800, deviceScaleFactor: 1, mobile: false });
+  const after = runs.slice(2), okC = slipOn && runs.every(([k, r], i) => r.expanded === String(k === "unfold")) && after.every(([, r]) => r.slow <= 1);
+  report.glass.slip = { slipOn, runs };
+  if (!okC) fail("glass", `the phone slip: ${JSON.stringify(report.glass.slip)}`);
+  console.log(`${okC ? "ok  " : "FAIL"} glass (c) phone slip on=${slipOn}; 4× CPU slow frames per morph (first run, then the rest): ${runs.map(([k, r]) => k + " " + r.slow).join(", ")}; worst ${Math.max(...runs.map(([, r]) => r.worst))} ms`);
+}
+/* ---------------- 1d. 3D: opening a document on a 4× slower CPU (three runs; the first warms up) ---------------- */
+if (!STAGE || STAGE === 1) {
+  await open(SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }));
+  await send("Emulation.setCPUThrottlingRate", { rate: 4 });
+  const OPEN = `new Promise((res) => { const d = []; let last = performance.now(); const t0 = last; location.hash = "#doc=br:hack";
+    (function f(n) { d.push(n - last); last = n; if (n - t0 < 600) requestAnimationFrame(f); else { d.shift(); res({ view: document.querySelector("#device").dataset.view, cover: true, frames: d.length, slow: d.filter((x) => x > 20).length, worst: +Math.max(...d).toFixed(1) }); } })(last); })`;
+  const CLOSE = `(async () => { document.querySelector("[data-close-flow]")?.click(); await new Promise((r) => setTimeout(r, 500)); location.hash = ""; await new Promise((r) => setTimeout(r, 300)); return document.querySelector("#device").dataset.view; })()`;
+  const opens = []; for (let i = 0; i < 3; i++) { opens.push(await js(OPEN)); await sleep(300); await js(CLOSE); await sleep(300); }
+  await send("Emulation.setCPUThrottlingRate", { rate: 1 });
+  const ok3 = opens.every((o) => o.view === "flow") && opens.slice(1).every((o) => o.slow <= 1);
+  report.depth = { open: opens };
+  if (!ok3) fail("3d", `opening a document on a 4× slower CPU: ${JSON.stringify(opens)}`);
+  console.log(`${ok3 ? "ok  " : "FAIL"} 3D open a document, 4× CPU: slow frames ${opens.map((o) => o.slow).join(" / ")} (first run warms up), worst ${Math.max(...opens.map((o) => o.worst))} ms`);
+}
+{ // the source: .glass is written only for (a), (b) and (c)
+  const { readdirSync } = await import("node:fs");
+  const files = [join(ROOT, "index.html"), ...readdirSync(join(ROOT, "src")).filter((f) => f.endsWith(".js")).map((f) => join(ROOT, "src", f))];
+  const hits = files.flatMap((f) => readFileSync(f, "utf8").split("\n").flatMap((l, i) => [...l.matchAll(/class="([^"]*)"/g)].filter((m) => /(^|\s)glass(\s|$)/.test(m[1])).map((m) => [f.split("/").pop() + ":" + (i + 1), m[1], l])));
+  const bad = hits.filter(([, c, l]) => !(/\bseg\b/.test(c) || /\bslip\b/.test(c) || (/\bdock\b/.test(c) && /id="dock"/.test(l)))).map(([w, c]) => `${w} "${c}"`);
+  report.glassSource = { uses: hits.map(([w]) => w), bad };
+  if (bad.length) fail("glass", "glass outside (a)(b)(c): " + bad.join(", "));
+  console.log(`${bad.length ? "FAIL" : "ok  "} glass source: ${hits.length} uses, all in (a) the dock, (b) the switches, (c) the slip${bad.length ? "; outside: " + bad.join(", ") : ""}`);
+}
 
 /* ---------------- 2. motion ---------------- */
 // record every animation and CSS transition that runs, plus layout shifts and frame times
@@ -224,9 +446,9 @@ async function moment(name, setup, trigger, waitMs = 1100, proof = "true") { // 
 }
 const BR = { s: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), a: `location.hash = "#doc=br:hack"` };
 const INK = `(()=>{const q=document.querySelector("#qa");if(!q)return;document.querySelector('[data-to="items"]')?.click();q.value="60 packed lunch at 85";q.dispatchEvent(new Event("input",{bubbles:true}));document.querySelector("#entry").requestSubmit();window.__inked=!!document.querySelector(".item.inked");})()`;
-const SEND = `document.querySelector('[data-to="review"]')?.click();setTimeout(()=>document.querySelector("#submitBtn")?.click(),300)`;
+const SEND = `document.querySelector('[data-to="review"]')?.click();setTimeout(()=>document.querySelector("#submitBtn")?.click(),300);setTimeout(()=>document.querySelector("#sendConfirm")?.click(),800)`;
 const runs = {};
-// "reduced" is the device's setting; "profile-reduced" is the hub's own setting in Profile, with the device set to full motion
+// "reduced" is the device's setting; "profile-reduced" is the hub's own choice in Settings, with the device set to full motion
 for (const [motion, media] of [["full", "no-preference"], ["reduced", "reduce"], ["profile-reduced", "no-preference"]]) {
   await send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: media }] });
   await send("Page.navigate", { url: BASE + "/" }); await sleep(300);
@@ -266,7 +488,7 @@ await js("localStorage.clear()"); await send("Page.reload"); await sleep(1000);
 let s0 = await snd();
 report.sound.defaultOff = s0.feel && s0.feel.sound === false;
 if (!report.sound.defaultOff) fail("sound", "sound is not off by default");
-// turn it on in Profile and set the volume, then reload: both must persist
+// turn it on in Settings and set the volume, then reload: both must persist
 await open(SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "profile", evPage: null }));
 await js(`document.querySelector("#fSound").click()`); await sleep(200);
 await js(`(()=>{const v=document.querySelector("#fVol");v.value="0.55";v.dispatchEvent(new Event("input",{bubbles:true}));})()`);

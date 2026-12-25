@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direction 2: The Bureau · SecTreas Hub v2</title>
+<link rel="preload" href="fonts/unbounded.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Unbounded";src:url(fonts/unbounded.woff2) format("woff2");font-weight:200 900;font-display:swap}
+@font-face{font-family:"Familjen Grotesk";src:url(fonts/familjen.woff2) format("woff2");font-weight:400 700;font-display:swap}
+</style>
+</head>
+<body class="mock">
+<div id="ctl"></div>
+<header class="top">
+  <p><b>Direction 2 of 3</b> · SecTreas Hub v2 · blue and white only</p>
+  <h1>The Bureau: folders and a routing string</h1>
+  <p>Every kind of document has its own blue folder, and a cyan routing string carries it from desk to desk. The sky is a flat AUF-ACM blue with white clouds; when the last signature lands, the office goes to evening and one white lamp lights the paper.</p>
+</header>
+<main id="frames"></main>
+<section class="spec" id="spec"></section>
+
+<script type="module">
+import { DATA, DOCS, WORD, esc, mount, anim, ambient, play, inkLine, line, T, contrast, prefs, pauseKey } from "./shared.js";
+
+const C = { navy: "#0A2342", ink: "#0B2A4A", ink2: "#3D5A78", pencil: "#56718F", brand: "#62B6F2", cyan: "#00B4D8", cyanInk: "#00708A", pale: "#EAF5FD", mist: "#D3EAFA", rule: "#DCE8F3", railText: "#BFD9F2" };
+const FOLDER = { Budget: C.brand, Liquidation: "#8ACBF5", Minutes: "#B5DDF8", Certificates: "#D8EDFB" };
+
+/* marks: one folder shape, 24-unit box, 2-unit grid, 2 stroke, always navy, always beside the word */
+const F = "M4 8V6.5A1.5 1.5 0 0 1 5.5 5H9l2 2h7.5A1.5 1.5 0 0 1 20 8.5V18a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z";
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="b-todo" viewBox="0 0 24 24"><path d="${F}" fill="none" stroke="currentColor" stroke-width="2" stroke-dasharray="2.6 2.6" stroke-linejoin="round"/></symbol>
+<symbol id="b-prog" viewBox="0 0 24 24"><path d="${F}" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M4 13h16v5a1.5 1.5 0 0 1-1.5 1.5h-13A1.5 1.5 0 0 1 4 18Z" fill="currentColor"/></symbol>
+<symbol id="b-wait" viewBox="0 0 24 24"><path d="${F}" fill="currentColor"/><path d="M8 13.2h7.5M13 10.6l2.6 2.6-2.6 2.6" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="b-done" viewBox="0 0 24 24"><g transform="rotate(-8 12 12)" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2.5"/><path d="M8.2 12.3l2.6 2.6 5-5.6"/></g></symbol>
+<symbol id="b-ret" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="${F}"/><path d="M15.5 11.2H10.4a2.1 2.1 0 0 0 0 4.2h4M12.5 13.6l2 1.8-2 1.8"/></g></symbol>
+<filter id="b-soft" x="-30%" y="-30%" width="160%" height="160%"><feGaussianBlur stdDeviation="22"/></filter>
+<filter id="b-grain"><feTurbulence type="fractalNoise" baseFrequency=".85" numOctaves="2" seed="5"/><feColorMatrix values="0 0 0 0 0  0 0 0 0 .1  0 0 0 0 .25  0 0 0 .07 0"/></filter>
+</defs></svg>`;
+document.body.insertAdjacentHTML("afterbegin", SPRITE);
+const mk = (st, s = 16, col = C.ink) => `<svg class="mk" width="${s}" height="${s}" style="color:${col}" aria-hidden="true"><use href="#b-${st}"/></svg>`;
+const mkw = (st) => `<span class="mkw">${mk(st)}<span>${WORD[st]}</span></span>`;
+const typeOf = (kind) => kind.startsWith("Budget") ? "Budget" : kind.startsWith("Liquidation") ? "Liquidation" : kind.startsWith("Minutes") ? "Minutes" : "Certificates";
+const ftag = (kind) => `<span class="ftag" style="--f:${FOLDER[typeOf(kind)]}">${kind}</span>`;
+
+/* the new sky: a flat poster sky, generated as SVG (an AUF-ACM blue field, white clouds built from circles) */
+function cloud(cx, cy, s, seed) {
+  const r = (i) => Math.sin(seed * 9.1 + i * 3.7) * 0.5 + 0.5;
+  return `<g>${Array.from({ length: 5 }, (_, i) => `<circle cx="${cx + (i - 2) * 34 * s}" cy="${cy - (8 + r(i) * 26) * s}" r="${(26 + r(i) * 22) * s}"/>`).join("")}<rect x="${cx - 100 * s}" y="${cy - 30 * s}" width="${200 * s}" height="${30 * s}" rx="${15 * s}"/></g>`;
+}
+const CLOUDS = `<svg class="clouds" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><g fill="#fff" opacity=".75" filter="url(#b-soft)">${cloud(560, 170, 1, 1)}${cloud(1080, 110, .75, 2)}${cloud(860, 330, .5, 3)}${cloud(1180, 520, 1.1, 5)}${cloud(420, 610, .6, 4)}</g></svg>`;
+const sky = () => `<div class="sky"><div class="sky-day"></div><div class="sky-night"></div>${CLOUDS}<svg class="grain" aria-hidden="true"><rect width="100%" height="100%" filter="url(#b-grain)"/></svg></div>`;
+
+/* the liked shell: a navy sidebar that floats beside a white sheet over the sky; here its items are folder tabs */
+const NAV = ["Events", "Inbox", "Budget Tracker", "Profile"];
+const rail = (on) => `<aside class="rail"><div class="wm">sectreas<span>hub</span></div><nav aria-label="Main">${NAV.map((n) => `<a ${n === on ? 'aria-current="page"' : ""}>${n}${n === "Inbox" ? "<b>1</b>" : ""}</a>`).join("")}</nav><div class="me"><b>Test Officer</b><span>Treasurer</span></div></aside>`;
+const tabs = (on) => `<nav class="tabs" aria-label="Main">${NAV.map((n) => `<a ${n === on ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`;
+
+function landing(phone) {
+  const string = `<svg class="string" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><path d="M6 30 C 30 30, 30 64, 50 64 S 74 96, 96 96" fill="none" stroke="${C.cyan}" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>`;
+  return `<div class="B land ${phone ? "ph" : ""}">${sky()}
+    <div class="gridlines" aria-hidden="true"></div>
+    <aside class="rail sign"><div class="wm">sectreas<span>hub</span></div>
+      <div class="sign-body"><p class="kick">AUF-ACM Student Chapter · Treasurer and Secretary</p><h1>Sign in</h1><p>Budget requests, liquidation reports, minutes and certificates, each in its own folder until the last signature.</p>
+        <button type="button" class="key light">Continue with Google</button><p class="small">Use your @auf.edu.ph account.</p></div>
+      <div class="gate" role="group" aria-label="Sound"><p><b>Sound is off.</b> Paper, string and stamp sounds at five moments. Nothing plays until you choose.</p><div><button type="button" class="ghost light" data-gate="on">Turn sound on</button><button type="button" class="ghost light" data-gate="off">Keep it quiet</button></div></div></aside>
+    ${phone ? "" : `<section class="cabinet" aria-label="What the hub looks like">${string}
+      ${["Budget request", "Liquidation report", "Minutes", "Certificates"].map((k, i) => `<div class="fold f${i}" style="--f:${FOLDER[typeOf(k)]}"><span class="tab">${k}</span><p>${["General Assembly · ₱8,450.00", "Code in the Dark · ₱3,980.00", "General Assembly · Jan 16", "Hackathon 2026 · 60 names"][i]}</p><p class="st">${mkw(["wait", "ret", "todo", "done"][i])}</p></div>`).join("")}
+    </section>`}
+    <button type="button" class="snd" aria-pressed="${prefs.sound}"><span class="lt"></span>${prefs.sound ? "Sound on" : "Sound off"}</button>${pauseKey()}
+  </div>`;
+}
+
+function events(phone) {
+  const row = (e) => `<li class="ev"><span class="ev-d"><b>${e.date ? e.date.split(" ")[1] : "·"}</b><small>${e.date ? e.date.split(" ")[0] + " " + e.year : "No date"}</small></span>
+    <span class="ev-n"><b>${esc(e.name)}</b><small>${[e.venue || "No venue yet", e.rel].filter(Boolean).join(" · ")}</small></span>
+    ${phone ? `<span class="ev-m">${DOCS.filter((d) => e.docs[d]).map((d) => `<span class="mdoc" style="--f:${FOLDER[d]}" title="${d}: ${WORD[e.docs[d]]}">${mk(e.docs[d])}<span class="vh">${d}: ${WORD[e.docs[d]]}</span></span>`).join("")}</span>` : DOCS.map((d) => `<span class="ev-c">${e.docs[d] ? mkw(e.docs[d]) : ""}</span>`).join("")}</li>`;
+  const w = DATA.waiting[0];
+  return `<div class="B app ${phone ? "ph" : ""}">${sky()}${phone ? tabs("Events") : rail("Events")}
+    <div class="sheet">
+      <div class="pg-h"><h1>Events</h1>${phone ? "" : `<div class="pg-acts"><input placeholder="Search events" aria-label="Search events"><button type="button" class="key">New event</button></div>`}</div>
+      <section class="desk"><span class="tab">On your desk</span><div class="it-row">${mkw(w.st)}${ftag(w.kind)}<span><b>${w.ev}</b><small>${w.note}</small></span><button type="button" class="key">Open</button></div></section>
+      ${phone ? "" : `<div class="cols"><span>Date</span><span>Activity</span>${DOCS.map((d) => `<span><i class="fdot" style="--f:${FOLDER[d]}"></i>${d}</span>`).join("")}</div>`}
+      ${["Coming up", "Past", "Not scheduled yet"].map((g) => { const evs = DATA.events.filter((e) => e.group === g); return evs.length ? `<section class="grp"><h3>${g} <span>${evs.length}</span></h3><ul>${evs.map(row).join("")}</ul></section>` : ""; }).join("")}
+    </div>
+  </div>`;
+}
+
+function inbox(phone) {
+  const row = (x, act) => `<li class="ib">${mkw(x.st)}${ftag(x.kind)}<span class="ib-t"><b>${x.ev}</b><small>${x.note}</small></span><b class="num">${x.amt || ""}</b>${act ? `<button type="button" class="key">${act}</button>` : "<span></span>"}</li>`;
+  return `<div class="B app ${phone ? "ph" : ""}">${sky()}${phone ? tabs("Inbox") : rail("Inbox")}
+    <div class="sheet">
+      <div class="pg-h"><h1>Inbox</h1></div>
+      <section class="tray tray-in"><h2>In tray <span>Waiting on you · 1</span></h2><ul>${DATA.waiting.map((x) => row(x, "Open")).join("")}</ul></section>
+      <section class="tray"><h2>Out tray <span>With others · 2</span></h2><ul>${DATA.sent.map((x) => row(x)).join("")}</ul></section>
+      <section class="tray"><h2>Filed <span>Approved this month · 2</span></h2><ul>${DATA.filed.map((x) => row(x)).join("")}</ul></section>
+    </div>
+  </div>`;
+}
+
+function doc(phone) {
+  const d = DATA.doc;
+  const rows = d.lines.map((l) => `<tr><td>${line(esc(l[1]))}<small>${line(esc(l[2]))}</small></td><td>${l[0]}</td><td class="num">${line(l[3])}</td></tr>`).join("");
+  return `<div class="B docv ${phone ? "ph" : ""}" data-stage="0">${sky()}<div class="lamp" aria-hidden="true"></div>
+    <aside class="rail slip"><a class="back">Events</a><p class="kick">Routing slip · ${d.no}</p><h1>${d.ev}</h1><p class="slip-sub">${d.kind}<br>${d.date}</p>
+      <ol class="route"><svg class="route-str" viewBox="0 0 10 100" preserveAspectRatio="none" aria-hidden="true"><path d="M5 0 V100" stroke="${C.cyan}" stroke-width="3" fill="none" class="str-bg"/><path d="M5 0 V100" stroke="${C.cyan}" stroke-width="3" fill="none" class="str-fg"/></svg>
+        ${d.chain.map((n, i) => `<li class="desk-s"><i></i><b>${n}</b><small>${i ? "Waiting" : "Drafting"}</small></li>`).join("")}</ol>
+      <p class="status" aria-live="polite">Draft. Still in pencil.</p>
+      <div class="done-note" role="status">${pauseKey()}<h2>Approved. Filed Dec 20.</h2><p>All four signatures are on it. You can start buying; keep the receipts for the liquidation report.</p><div><button type="button" class="key light">Download the PDF</button><button type="button" class="ghost light">Back to Events</button></div></div></aside>
+    <div class="folder" style="--f:${FOLDER.Budget}"><span class="tab">Budget request</span>
+      <article class="paper"><header><p>AUF-ACM Student Chapter · College of Computer Studies</p><h2>Budget request</h2><p>${d.ev} · ${d.venue}</p></header>
+        <table class="led"><thead><tr><th>Item</th><th>For</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td></td><td class="num">${line(d.total)}</td></tr></tfoot></table>
+        <div class="sig">${d.chain.map((n) => `<span>${n}</span>`).join("")}</div>
+        <div class="seal" aria-hidden="true">APPROVED<small>CSC · DEC 20 2026</small></div>
+        <div class="glow" aria-hidden="true">${Array.from({ length: 8 }, (_, i) => `<i style="--i:${i}"></i>`).join("")}</div>
+      </article>
+      <div class="dock"><span><small>Total</small><b class="num">${d.total}</b></span><button type="button" class="key" data-k>Send to the AUF-ACM Chair</button><span class="sent">Sent to the AUF-ACM Chair <button type="button" class="ghost light">Unsend</button></span><span class="filed">Filed · approved by the CSC</span></div>
+    </div>
+  </div>`;
+}
+
+const draw = (key, { phone }) => ({ landing, events, inbox, doc }[key](phone));
+
+/* ---------------- moments ---------------- */
+const $ = (s, q) => s.querySelector(q), $$ = (s, q) => [...s.querySelectorAll(q)];
+const press = (k) => k && anim(k, [{ transform: "translateY(1px)" }, { transform: "none" }], { dur: T.instant });
+function sign(scr, i) { const box = $$(scr, ".sig span")[i]; if (!box || box.querySelector(".sigmk")) return; const m = document.createElement("i"); m.className = "sigmk"; m.innerHTML = mk("done", 26); box.append(m); stamp(m); }
+const stamp = (el) => anim(el, [{ opacity: 0, transform: "scale(1.45) rotate(-14deg)" }, { opacity: 1, transform: "scale(.97) rotate(-6deg)", offset: .7 }, { opacity: 1, transform: "rotate(-6deg)" }], { dur: T.stamp });
+const give = (scr) => anim($(scr, ".paper"), [{ transform: "none" }, { transform: "translateY(1.5px)", offset: .75 }, { transform: "none" }], { dur: T.stamp });
+function pull(scr, i, words) {
+  const fg = $(scr, ".str-fg"), to = i / (DATA.doc.chain.length - 1), from = +(fg.dataset.at || 0);
+  fg.dataset.at = to; fg.style.transformOrigin = "50% 0"; fg.style.transformBox = "fill-box"; fg.style.transform = `scaleY(${to || 0.0001})`;
+  anim(fg, [{ transform: `scaleY(${from || 0.0001})` }, { transform: `scaleY(${to || 0.0001})` }], { dur: T.slow });
+  $$(scr, ".desk-s").forEach((s, k) => { s.classList.toggle("past", k < i); s.classList.toggle("now", k === i); $(s, "small").textContent = k < i ? "Signed" : k === i ? (k ? "On this desk" : "Drafting") : "Waiting"; });
+  $(scr, ".status").textContent = words;
+}
+const moments = {
+  async intro(scr) {
+    if (!$(scr, ".land")) return;
+    anim($(scr, ".clouds"), [{ opacity: 0, transform: "translateY(14px)" }, { opacity: 1, transform: "none" }], { dur: T.slow });
+    anim($(scr, ".rail"), [{ opacity: 0, transform: "translateX(-40px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 60 });
+    $$(scr, ".sign-body > *").forEach((w, i) => anim(w, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { dur: T.fast, delay: 180 + i * 50 }));
+    $$(scr, ".fold").forEach((f, i) => anim(f, [{ opacity: 0, transform: "translateY(60px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 220 + i * 70 }));
+    const st = $(scr, ".string"); if (st) anim(st, [{ opacity: 0 }, { opacity: 1 }], { dur: T.slow, delay: 520 });
+    scr._stop?.(); const stops = [ambient($(scr, ".clouds"), [{ transform: "translateX(-1.5%)" }, { transform: "translateX(1.5%)" }], 30000)]; scr._stop = () => stops.forEach((f) => f());
+  },
+  async enter(scr) { const b = $(scr, ".snd"); b.lastChild.textContent = prefs.sound ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", prefs.sound); if (prefs.sound) play("open"); const g = $(scr, ".gate"); g.innerHTML = `<p>${prefs.sound ? "Sound is on. The switch at the top right turns it off." : "Sound stays off. Profile can turn it on."}</p>`; anim(g, [{ opacity: 0 }, { opacity: 1 }], { dur: T.fast }); },
+  async ink(scr) { const k = $(scr, "[data-k]"); press(k); play("ink"); const ls = $$(scr, ".paper .ln"); ls.forEach((l, i) => inkLine(l, i * 40)); await new Promise((r) => setTimeout(r, ls.length * 40 + T.slow)); $(scr, ".status").textContent = "Every line is filled in. Ready to send."; },
+  async send(scr) {
+    const v = $(scr, ".docv"); if (!$(scr, ".ln.inked")) await moments.ink(scr);
+    const k = $(scr, "[data-k]"); press(k); play("send");
+    await anim($(scr, ".folder"), [{ transform: "none" }, { transform: "translateX(16px)" }, { transform: "none" }], { dur: T.slow });
+    pull(scr, 1, "On the AUF-ACM Chair's desk since 2:14 PM."); v.dataset.stage = 1; v.classList.add("is-sent"); sign(scr, 0);
+  },
+  async approve(scr) {
+    const v = $(scr, ".docv"); if (+v.dataset.stage < 1) await moments.send(scr);
+    const st = +v.dataset.stage + 1; if (st > 3) return moments.finish(scr); v.dataset.stage = st;
+    sign(scr, st - 1); play("approve"); give(scr);
+    pull(scr, st, `${DATA.doc.chain[st - 1]} signed. On the ${DATA.doc.chain[st]}'s desk.`);
+  },
+  async finish(scr) {
+    const v = $(scr, ".docv"); while (+v.dataset.stage < 3) await moments.approve(scr);
+    v.dataset.stage = 4; v.classList.add("finished"); play("finish");
+    const s = $(scr, ".seal"); s.style.visibility = "visible"; stamp(s); give(scr);
+    sign(scr, 3); pull(scr, 3, "Every desk has signed."); $$(scr, ".desk-s").forEach((x) => { x.classList.add("past"); $(x, "small").textContent = "Signed"; });
+    await new Promise((r) => setTimeout(r, 240));
+    anim($(scr, ".sky-night"), [{ opacity: 0 }, { opacity: 1 }], { dur: T.light }); anim($(scr, ".clouds"), [{ opacity: 1 }, { opacity: .12 }], { dur: T.light });
+    anim($(scr, ".lamp"), [{ opacity: 0 }, { opacity: 1 }], { dur: T.light });
+    const dn = $(scr, ".done-note"); dn.style.visibility = "visible"; anim(dn, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 140 });
+    scr._stop?.(); const stops = [ambient($(scr, ".lamp"), [{ transform: "translateX(-1%)" }, { transform: "translateX(1%)" }], 14000)]; scr._stop = () => stops.forEach((f) => f());
+  },
+  async reset(scr) { scr._stop?.(); window.__dir.paint("doc"); },
+};
+
+/* ---------------- styles ---------------- */
+const css = `
+.B *,.B *::before,.B *::after{box-sizing:border-box}
+.B{position:absolute;inset:0;font-family:"Familjen Grotesk",sans-serif;color:${C.ink};font-size:15.5px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+.B .num,.B table{font-variant-numeric:tabular-nums}
+.B button,.B input{font:inherit}.B button{cursor:pointer}
+.B h1,.B h2,.B .wm,.B .ev-d b{font-family:"Unbounded",sans-serif}
+.B .key{font-weight:700;min-height:44px;padding:0 18px;border-radius:10px;border:0;background:${C.navy};color:#fff}
+.B .key.light{background:#fff;color:${C.navy}}
+.B .ghost{font-weight:700;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid ${C.ink};background:transparent;color:${C.ink}}.B .ghost.light{border-color:#ffffffb0;color:#fff}
+.B .kick{margin:0;font-size:13px;font-weight:700;color:${C.brand}}
+.B .small{font-size:13px}
+.B .mk{flex:none;display:block}
+.B .mkw{display:inline-flex;align-items:center;gap:6px;font-weight:600;font-size:14px;white-space:nowrap}
+.B .ln .pen{color:${C.pencil};text-decoration:underline dotted ${C.pencil}88;text-underline-offset:4px}
+.B .ftag{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.B .ftag::before,.B .fdot{content:"";display:inline-block;width:16px;height:12px;background:var(--f);border-radius:2px;box-shadow:0 0 0 1.5px ${C.ink} inset;clip-path:polygon(0 20%,40% 20%,52% 0,100% 0,100% 100%,0 100%)}
+.B .fdot{margin-right:6px;vertical-align:-1px}
+.B .tab{position:absolute;top:-30px;left:0;height:32px;padding:0 16px;display:flex;align-items:center;font-weight:700;font-size:13px;background:var(--f);border-radius:12px 12px 0 0}
+/* sky */
+.B .sky{position:absolute;inset:0;overflow:hidden}
+.B .sky-day{position:absolute;inset:0;background:${C.brand}}
+.B .sky-night{position:absolute;inset:0;opacity:0;background:radial-gradient(80% 70% at 65% 20%,#123A6E 0%,${C.navy} 60%,#061A33 100%)}
+.B .clouds{position:absolute;inset:0;width:100%;height:100%}
+.B .grain{position:absolute;inset:0;width:100%;height:100%}
+.B .gridlines{position:absolute;inset:0;background-image:linear-gradient(90deg,#ffffff40 1px,transparent 1px),linear-gradient(#ffffff40 1px,transparent 1px);background-size:64px 64px;background-position:16px 16px}
+/* shell */
+.B .rail{position:absolute;z-index:2;left:16px;top:16px;bottom:16px;width:236px;background:${C.navy};color:#fff;border-radius:28px;padding:26px 16px;display:flex;flex-direction:column;box-shadow:8px 16px 40px -18px rgba(6,26,51,.6)}
+.B .wm{font-weight:800;font-size:18px;color:#fff;margin:0 10px 26px}.B .wm span{font-weight:300;margin-left:5px}
+.B .rail nav{display:flex;flex-direction:column;gap:6px}
+.B .rail nav a{position:relative;display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;border-radius:4px 12px 12px 12px;color:${C.railText};font-weight:600;font-size:15.5px;background:#ffffff0d}
+.B .rail nav a[aria-current]{background:${C.brand};color:${C.navy};font-weight:700}
+.B .rail nav a b{background:#fff;color:${C.navy};min-width:22px;height:22px;border-radius:6px;display:grid;place-items:center;font-size:12px}
+.B .me{margin-top:auto;padding:12px 14px 0;border-top:1px solid #ffffff22;display:flex;flex-direction:column;font-size:13px;color:${C.railText}}.B .me b{color:#fff;font-size:14px}
+.B .sheet{position:absolute;z-index:2;left:268px;right:16px;top:16px;bottom:0;background:#fff;border-radius:28px 28px 0 0;padding:32px 42px;overflow:hidden}
+.B .pg-h{display:flex;justify-content:space-between;align-items:center;margin-bottom:36px}
+.B .pg-h h1{font-size:40px;font-weight:700;margin:0;letter-spacing:-.02em}
+.B .pg-acts{display:flex;gap:10px}.B .pg-acts input{min-height:44px;width:240px;border:2px solid ${C.rule};border-radius:10px;padding:0 14px}
+.B .desk{position:relative;--f:${C.cyan};background:${C.pale};border-radius:0 18px 18px 18px;padding:14px 18px;margin:0 0 26px;box-shadow:0 0 0 2px ${C.cyan} inset}
+.B .desk .tab{color:${C.navy}}
+.B .it-row{display:grid;grid-template-columns:auto auto 1fr auto;gap:18px;align-items:center}.B .it-row b{display:block}.B .it-row small{color:${C.ink2};font-size:13.5px}
+.B .cols,.B .ev{display:grid;grid-template-columns:88px 1.7fr repeat(4,1fr);gap:12px;align-items:center}
+.B .cols{font-size:12.5px;font-weight:700;padding-bottom:8px;border-bottom:2px solid ${C.ink}}
+.B .grp h3{font-size:14px;font-weight:700;margin:16px 0 4px}.B .grp h3 span{font-weight:400;color:${C.ink2}}
+.B .grp ul{list-style:none;margin:0;padding:0}
+.B .ev{min-height:58px;border-bottom:1px solid ${C.rule}}
+.B .ev-d b{font-size:22px;line-height:1;display:block;font-weight:600}.B .ev-d small{font-size:12px;color:${C.ink2}}
+.B .ev-n b{display:block;font-size:16px}.B .ev-n small{color:${C.ink2};font-size:13px}
+.B .ev-m{display:flex;gap:4px}.B .mdoc{display:grid;place-items:center;width:28px;height:28px;border-radius:6px;background:var(--f)}
+.B.ph .tabs{position:absolute;z-index:3;left:10px;right:10px;top:10px;display:flex;gap:4px;background:${C.navy};border-radius:18px;padding:5px}
+.B.ph .tabs a{flex:1;min-height:44px;display:grid;place-items:center;color:${C.railText};font-size:12.5px;font-weight:600;border-radius:4px 12px 12px 12px;text-align:center;line-height:1.1}
+.B.ph .tabs a[aria-current]{background:${C.brand};color:${C.navy}}
+.B.ph .sheet{left:0;right:0;top:70px;padding:24px 16px;border-radius:24px 24px 0 0}.B.ph .pg-h h1{font-size:28px}
+.B.ph .it-row{grid-template-columns:1fr auto;gap:6px 10px}.B.ph .it-row .mkw,.B.ph .it-row .ftag{grid-column:1}.B.ph .it-row .key{grid-row:1/4;grid-column:2}
+.B.ph .ev{grid-template-columns:56px 1fr auto}.B.ph .ev-d b{font-size:18px}
+/* landing */
+.B .rail.sign{width:400px;padding:30px 30px 26px}.B .rail.sign .wm{margin:0 0 auto}
+.B .sign-body h1{font-size:30px;line-height:1.12;font-weight:700;margin:10px 0 14px;letter-spacing:-.01em}
+.B .sign-body p{color:${C.railText};margin:0 0 20px;font-size:15.5px}.B .sign-body .small{margin:10px 0 0}
+.B .gate{margin-top:28px;border-top:1px solid #ffffff22;padding-top:14px}.B .gate p{font-size:13.5px;margin:0 0 10px;color:${C.railText}}.B .gate p b{color:#fff}.B .gate div{display:flex;gap:8px;flex-wrap:wrap}
+.B .cabinet{position:absolute;z-index:2;left:500px;right:64px;top:176px;bottom:72px;display:grid;grid-template-columns:repeat(2,1fr);grid-template-rows:repeat(2,1fr);gap:56px 28px}
+.B .string{position:absolute;inset:-20px;width:calc(100% + 40px);height:calc(100% + 40px);z-index:0;pointer-events:none}
+.B .fold{z-index:1}
+.B .fold{position:relative;background:var(--f);border-radius:0 18px 18px 18px;padding:18px 20px;box-shadow:6px 12px 30px -16px rgba(6,26,51,.5)}
+.B .fold p{margin:0 0 8px;font-weight:600}.B .fold .st{margin-top:auto}
+.B .f3{box-shadow:0 0 0 1.5px ${C.ink}22 inset,6px 12px 30px -16px rgba(6,26,51,.5)}
+.B .snd{position:absolute;z-index:3;right:28px;top:26px;display:flex;align-items:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:2px solid ${C.navy};background:#fff;color:${C.navy};font-weight:700}
+.B .lt{width:10px;height:10px;border-radius:50%;background:${C.rule}}.B .snd[aria-pressed=true] .lt{background:${C.cyan}}
+.B.land.ph .rail.sign{left:10px;right:10px;top:70px;bottom:10px;width:auto;padding:24px 22px}.B.land.ph .sign-body h1{font-size:26px}.B.land.ph .snd{right:14px;top:14px}.B.land.ph .gridlines{display:none}
+/* inbox */
+.B .tray{margin-bottom:18px}.B .tray h2{font-size:15px;font-weight:700;margin:0;padding-bottom:8px;border-bottom:2px solid ${C.ink};display:flex;gap:12px;align-items:baseline}.B .tray h2 span{font:500 13px "Familjen Grotesk",sans-serif;color:${C.ink2}}
+.B .tray ul{list-style:none;margin:0;padding:0}
+.B .ib{display:grid;grid-template-columns:120px 170px 1fr 110px 90px;gap:14px;align-items:center;min-height:62px;border-bottom:1px solid ${C.rule}}
+.B .ib-t b{display:block}.B .ib-t small{color:${C.ink2};font-size:13px}.B .ib .num{text-align:right}
+.B .tray-in{background:${C.pale};border-radius:18px;padding:12px 16px 2px;box-shadow:0 0 0 2px ${C.cyan} inset}.B .tray-in .ib{border:0}
+.B.ph .ib{grid-template-columns:1fr auto;gap:4px 10px;padding:8px 0}.B.ph .ib .mkw,.B.ph .ib .ftag,.B.ph .ib-t{grid-column:1}.B.ph .ib .num{grid-column:2;grid-row:1}.B.ph .ib .key{grid-column:2;grid-row:2/4}
+/* document */
+.B .slip{width:320px;padding:24px 24px 22px}
+.B .back{color:${C.railText};font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;margin:-10px 0 10px}
+.B .back::before{content:"";width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:10px}
+.B .slip h1{font-size:30px;line-height:1.1;font-weight:700;margin:8px 0 6px}
+.B .slip-sub{margin:0 0 24px;font-size:14px;color:${C.railText}}
+.B .route{position:relative;list-style:none;margin:0;padding:0 0 0 36px}
+.B .route-str{position:absolute;left:8px;top:12px;width:10px;height:calc(100% - 58px);overflow:visible}
+.B .str-bg{opacity:.3}.B .str-fg{transform:scaleY(.0001)}
+.B .desk-s{position:relative;min-height:58px}
+.B .desk-s i{position:absolute;left:-36px;top:2px;width:26px;height:26px;border-radius:4px 8px 8px 8px;background:${C.navy};box-shadow:0 0 0 2px ${C.railText} inset}
+.B .desk-s.past i{background:${C.cyan};box-shadow:none}.B .desk-s.now i{background:#fff;box-shadow:none}
+.B .desk-s b{display:block;font-size:15.5px}.B .desk-s small{font-size:13px;color:${C.railText}}
+.B .status{margin:6px 0 0;font-weight:600;font-size:14px}
+.B .done-note{visibility:hidden;margin-top:auto;border-top:1px solid #ffffff2a;padding-top:16px}
+.B .done-note h2{font-size:19px;margin:0 0 6px}.B .done-note p{margin:0 0 12px;font-size:14px;color:${C.railText}}.B .done-note div{display:flex;gap:8px;flex-wrap:wrap}
+.B.finished .status{display:none}
+.B .folder{position:absolute;z-index:2;left:368px;right:16px;top:52px;bottom:0;background:var(--f);border-radius:0 26px 0 0;padding:16px 16px 0}
+.B .folder>.tab{top:-32px}
+.B .paper{position:relative;background:#fff;height:100%;border-radius:6px 6px 0 0;padding:34px 46px 120px;overflow:hidden;font-family:Arial,"Helvetica Neue",sans-serif;font-size:15px}.B .paper h2{font-family:Arial,"Helvetica Neue",sans-serif}
+.B .paper header p{margin:0;font-size:13px;color:${C.ink2}}.B .paper header h2{font-size:28px;margin:6px 0 2px;font-weight:700}
+.B .led{width:100%;border-collapse:collapse;margin-top:20px}
+.B .led th{font-size:12.5px;text-align:left;padding:6px 8px;border-bottom:2px solid ${C.ink}}
+.B .led td{padding:7px 8px;border-bottom:1px solid ${C.rule};vertical-align:top}.B .led td small{display:block;font-size:13px;color:${C.ink2}}
+.B .led .num{text-align:right;width:110px}.B .led tfoot td{font-weight:700;font-size:18px;border:0;border-top:3px double ${C.ink}}
+.B .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px;font-size:13px;font-weight:600}
+.B .sig span{position:relative;border-top:1.5px solid ${C.ink};padding-top:6px;min-height:50px}.B .sigmk{position:absolute;right:4px;top:6px}
+.B .seal{visibility:hidden;position:absolute;right:46px;top:26px;transform:rotate(-6deg);border:4px solid ${C.navy};color:${C.navy};padding:10px 20px;border-radius:6px;font:800 34px/1.1 "Unbounded",sans-serif;letter-spacing:.04em;text-align:center;mix-blend-mode:multiply}
+.B .seal small{display:block;font:700 12px "Familjen Grotesk",sans-serif;letter-spacing:.14em}
+.B .lamp{position:absolute;z-index:3;inset:0;opacity:0;pointer-events:none;background:radial-gradient(34% 50% at 64% 46%,rgba(255,255,255,.22),rgba(255,255,255,0) 70%)}
+.B .glow{position:absolute;inset:0;opacity:0;pointer-events:none}
+.B .glow i{position:absolute;width:5px;height:5px;border-radius:50%;background:${C.brand};box-shadow:0 0 10px 3px ${C.brand}aa;left:calc(30% + var(--i) * 8%);top:calc(25% + (var(--i) * 53 % 55) * 1%)}
+.B .dock{position:absolute;left:30px;right:30px;bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:${C.navy};color:#fff;border-radius:14px;padding:10px 10px 10px 20px}
+.B .dock small{display:block;font-size:12px;color:${C.railText}}.B .dock b{font-size:22px}
+.B .dock .key{background:${C.brand};color:${C.navy}}
+.B .dock .sent{display:none;align-items:center;gap:12px;font-weight:700}.B.is-sent .dock .key{display:none}.B.is-sent:not(.finished) .dock .sent{display:flex}
+.B .rail{box-shadow:8px 16px 40px -18px rgba(6,26,51,.6),0 0 0 1px #ffffff2e}
+.B .done-note .pause-key{position:static;margin-bottom:12px}.B.land .pause-key{right:28px;top:84px}
+.B .dock .filed{display:none;font-weight:700;padding-right:10px}.B.finished .dock .key{display:none}.B.finished .dock .filed{display:block}
+.B.docv.ph .slip{left:10px;right:10px;top:10px;bottom:auto;width:auto;padding:14px 18px;border-radius:22px}.B.docv.ph .back,.B.docv.ph .slip-sub{display:none}.B.docv.ph .slip h1{font-size:22px;margin:2px 0 10px}
+.B.docv.ph .route{display:flex;padding:0;gap:6px}.B.docv.ph .route-str{display:none}.B.docv.ph .desk-s{flex:1;min-height:0;padding-top:30px}.B.docv.ph .desk-s i{left:0;top:0;width:22px;height:22px}.B.docv.ph .desk-s b{font-size:12px;line-height:1.15}.B.docv.ph .desk-s small{font-size:12px}
+.B.docv.ph .status{font-size:13px;margin-top:8px}
+.B.docv.ph .folder{left:6px;right:6px;top:296px;padding:12px 10px 0;border-radius:0 18px 0 0}.B.docv.ph .paper{padding:22px 18px 110px;font-size:14px}.B.docv.ph .paper header{padding-right:110px}.B.docv.ph .sig{grid-template-columns:1fr 1fr}.B.docv.ph .paper header h2{font-size:22px}.B.docv.ph .led td:nth-child(2),.B.docv.ph .led th:nth-child(2){display:none}
+.B.docv.ph .seal{font-size:20px;right:14px;top:56px}.B.docv.ph .dock{left:10px;right:10px;bottom:10px}
+.B.docv.ph .done-note{position:fixed;z-index:4;left:10px;right:10px;bottom:10px;background:${C.navy};border-radius:22px;padding:16px 18px;border:0}.B.docv.ph .done-note p{display:none}.B.docv.ph.finished .dock{opacity:0}
+.B.docv.ph.finished .slip{z-index:6}
+.B.docv.ph .seal{top:14px!important;bottom:auto;right:12px!important;font-size:12px!important;padding:3px 8px!important;border-width:3px!important}
+`;
+
+const rows = [
+  ["landing", "Sign-in and landing", "The liked sidebar becomes the sign-in panel. Beside it, the four document folders sit on a visible 64 px grid, tied by the cyan routing string. Clouds drift slowly (the one allowed loop)."],
+  ["events", "Events", "The liked shell with folder-tab navigation. The cyan-edged folder only appears when something is on your desk."],
+  ["inbox", "Inbox", "In tray, out tray, filed. Each document's folder tint sits beside its name."],
+  ["doc", "One document: ink, send, approve, finish", "The sidebar is the routing slip: the cyan string pulls down to each desk as it signs. At the last signature the seal lands, the office goes to evening, and one white lamp lights the paper."],
+];
+const acts = { landing: [["Replay the opening", "intro"]], doc: [["1 · Ink the lines", "ink"], ["2 · Send", "send"], ["3 · Approve (next desk)", "approve"], ["4 · Finish (last signature)", "finish"], ["Reset", "reset"]] };
+mount({ css, rows, draw, acts, moments });
+
+const sw = (h) => `<span class="sw" style="background:${h}"></span>`;
+document.querySelector("#spec").innerHTML = `
+<h2>Direction 2 · The Bureau</h2>
+<p><b>Concept:</b> a real office: every document in its own blue folder, carried from desk to desk on a cyan routing string.</p>
+<h3>Type</h3><p><b>Unbounded</b> for titles (wide, like office signage and stamp lettering) with <b>Familjen Grotesk</b> for the UI and the paper (compact, readable at 14 px). OFL, self-hosted, Latin + ₱ subsets of 62 KB and 18 KB, both with ₱ and tabular figures.</p>
+<h3>Palette: AUF-ACM blues and white (measured)</h3><table><tr><th>Token</th><th>Value</th><th>Use</th><th>Contrast</th></tr>
+<tr><td>${sw(C.navy)}navy</td><td>${C.navy}</td><td>sidebar, dock, keys, the seal</td><td>white ${contrast("#FFFFFF", C.navy)}:1 · sidebar text ${contrast(C.railText, C.navy)}:1</td></tr>
+<tr><td>${sw(C.brand)}AUF-ACM sky</td><td>${C.brand}</td><td>the sky, the Budget folder, active tab</td><td>navy on it ${contrast(C.navy, C.brand)}:1</td></tr>
+<tr><td>${sw(C.cyan)}letterhead cyan</td><td>${C.cyan}</td><td>the routing string, “on your desk”</td><td>decorative line; never text</td></tr>
+<tr><td>${sw(FOLDER.Liquidation)}${sw(FOLDER.Minutes)}${sw(FOLDER.Certificates)}folder tints</td><td>${FOLDER.Liquidation} · ${FOLDER.Minutes} · ${FOLDER.Certificates}</td><td>Liquidation, Minutes, Certificates folders (always with the name)</td><td>ink on the darkest ${contrast(C.ink, FOLDER.Liquidation)}:1</td></tr>
+<tr><td>${sw(C.ink)}ink</td><td>${C.ink}</td><td>text</td><td>${contrast(C.ink, "#FFFFFF")}:1 · ink-2 ${contrast(C.ink2, "#FFFFFF")}:1 · pencil ${contrast(C.pencil, "#FFFFFF")}:1</td></tr></table>
+<h3>The new sky</h3><p>A flat poster sky, generated as SVG: one AUF-ACM blue field and five soft white clouds (circles, blurred), with fine grain. A few KB, nothing to license. After hours it cross-fades to navy.</p>
+<h3>Shape</h3><p>Folder corners: square top-left, 12–26 px elsewhere, on the sidebar items, the folders and the “on your desk” block. Sidebar and sheet 28 px, keys 10 px, paper 6 px. No pills.</p>
+<h3>Marks</h3><p>One folder shape on a 24-unit box and 2-unit grid at 2 px stroke, sizes 16 / 24, always navy, always beside the word: dashed (not started), half full (in progress), filled with an arrow (sent), the stamp (approved), return hook (returned). Folder tint means document type and always sits beside the type's name.</p>
+<h3>Motion tokens</h3><p>instant 100 · fast 180 · slow 320 (sidebar, folders, the string) · stamp 380 · light 480 ms (evening). Ease-out <code>cubic-bezier(.22,1,.36,1)</code>. One loop at a time: the landing's 30 s cloud drift, or the lamp's 14 s drift in the finished moment, each with a “Pause motion” key; paused when hidden, never under reduced motion.</p>
+<h3>Sound family</h3><p>Paper, string and stamp: open, ink, send, approve, finish, error (generated, under 0.5 s, each with a visual twin).</p>
+<h3>It refuses</h3><p>Any colour outside blue and white; wood or leather skeuomorphism; a drawer animation on every click; characters; confetti; nags.</p>
+<h3>Reference traits</h3><table><tr><th>Trait</th><th>Exact element</th><th>Screenshot</th></tr>
+<tr><td>MindMarket colour blocking</td><td>Navy sidebar, white sheet and blue folders over the flat blue sky; the cyan routing string as the one thread (landing, “on your desk”, the routing slip)</td><td><a href="shots/d2-landing-desk.png">landing</a> · <a href="shots/d2-events-desk.png">events</a></td></tr>
+<tr><td>Terminal transformation</td><td>The document: pencil lines ink; the folder slides to the next desk; the string pulls down the slip with each signature</td><td><a href="shots/d2-doc-ink-desk.png">inked</a> · <a href="shots/d2-doc-approve-desk.png">signing</a></td></tr>
+<tr><td>Ponpon mood</td><td>The finished moment: the office goes to evening and one white lamp lights the paper</td><td><a href="shots/d2-doc-finish-desk.png">finished</a></td></tr>
+<tr><td>Dropbox system</td><td>Landing: the four folders on a visible 64 px grid; one folder mark for every status</td><td><a href="shots/d2-landing-desk.png">landing</a></td></tr>
+<tr><td>Sound gate</td><td>Landing: “Sound is off” with two plain choices; the switch with its state light stays top right</td><td><a href="shots/d2-landing-desk.png">landing</a></td></tr></table>
+<h3>Weakest part</h3><p>Four folder tints of one blue are close together; the type's name has to do most of the work. Unbounded is wide, so long event names need care on phones.</p>`;
+</script>
+</body>
+</html>

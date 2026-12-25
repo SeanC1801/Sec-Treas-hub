@@ -41,3 +41,8 @@ Everything is **tentative** until it shows up again on a different project.
 - Chose "The brief, kept" over "The paper trail" (one drawn line, apricot accent, no sky photo) and "The register" (numbered register, routing slip, serif-led, sky as a band). Tentative reading: prefers the established concept executed to the letter over a new concept, and keeps the sky.
 - Wants alerts that nag ("never sent", "was due") gone; a plain "Waiting on you" only when something truly waits.
 - Tentative: open to motion and sound only as an earned, optional peak (the stamp), off by default.
+
+## v2 directions, first look (SecTreas Hub, 2026-12-20)
+- **Rejected:** any colour outside blues and white. Sunset/golden-hour skies, marigold, tomato, sage, coral, purple: "the color schemes do not fit the AUF-ACM at all". The palette comes from the chapter's own logos: sky blue about #62B6F2 (auf-acm.png, auf-ccs.png), cyan about #00B4D8 (letterhead.png), navy text, white.
+- **Rejected:** the v2 landing and the other screens as "AI slop" (a big marketing headline over a gradient sky with a bento of UI fragments, warm particles).
+- **Liked:** the Events screen of "Daylight": the navy sidebar that pops out as a floating rounded panel next to the paper sheet over the sky ("where the sidebar pops out from the MVP").

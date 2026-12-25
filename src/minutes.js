@@ -4,7 +4,8 @@
 // Arial 12, the letterhead's top strip on every page, blue headings, names as mentions.
 import { TR } from "./prototype.js";
 import { openMeeting } from "./meeting.js";
-import { me } from "./session.js";
+import { me, workRole } from "./session.js";
+import { DEMO, DEMO_MARK } from "./mode.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
 
@@ -14,46 +15,49 @@ const ORG = TR.ORG;
 const KEY = "sectreas:minutes:v1";
 
 /* ---------------- data ---------------- */
+/* the sample meeting is fictional (Dec 22): made-up members, made-up decisions, fictional events. No real person's name appears in
+   a record; the chapter's officers appear only where the documents name their signatories. */
+const MEMBERS = ["JUAN DELA CRUZ", "MARIA SANTOS", "JOSE REYES", "ANA GARCIA", "MIGUEL BAUTISTA", "SOFIA RAMOS", "CARLO MENDOZA", "BEA VILLANUEVA", "PAOLO CRUZ", "LIA FERNANDEZ", "RICO NAVARRO", "TINA AQUINO"];
 const SAMPLE = () => ({
-  id: "m091126", date: "2026-09-11", start: "20:00", end: "21:30", location: "Discord Channel",
-  present: ["LAUREN KAILEY FRANCISCO", "TRIZY GABRIEL NICDAO", "ALISTAIRE MARC GULLIVER ESPINOSA", "JULLIAN MANALO", "ELICIA KLYDE MARTIGNE APOSTOL", "JAN ALDRINN FLORES", "IAN PATRICK FLORES", "CHRISTIAN DOMINIC LIWANAG", "MARK JEMIEL GUEVARRA", "SEAN KEITH HEAVEN CALING", "Jaeda Marthena Iral", "ZOIE CARLISLE MENDOZA", "JACOB ANTONIO"],
-  objectives: "To discuss the event details and logistics for the upcoming General Assembly and Code in the Dark events scheduled after exams.\nTo establish deadlines for budget requests, publication materials, and proposal letters for October.",
-  callToOrder: "The onboarding started at 8:00 PM, but the meeting proper started at 9 PM.",
+  id: "m091126", date: "2026-09-11", start: "20:00", end: "21:30", location: "Online meeting room",
+  present: MEMBERS.slice(0, 10),
+  objectives: "To plan the General Assembly and the Night Code Sprint, both scheduled after exams.\nTo set the deadlines for budget requests, publication materials and proposal letters for October.",
+  callToOrder: "The meeting was called to order at 8:00 PM.",
   topics: [
-    { title: "Administrative & Financials", text: "The deadline to submit budget requests for the upcoming events is Monday, September 14, primarily for signing and printing.\nLiquidation reports must be submitted the day immediately following the event.\nLAUREN KAILEY FRANCISCO and TRIZY GABRIEL NICDAO will seek assistance from Ma'am Mhelle to reserve a venue on Monday, September 14.\nOnce publication materials are complete, JULLIAN MANALO and MARK JEMIEL GUEVARRA will create write-ups.\nThese write-ups will be posted on MS Teams next week on Friday, September 18, after exams.\nThe team will also ask Sir Brent for approval to post the materials on Facebook." },
-    { title: "General Assembly Details", text: "The General Assembly is scheduled for September 22, with ALISTAIRE MARC GULLIVER ESPINOSA serving as the event head.\nThe program will feature an official introduction to ACM to orient new and prospective members.\nA retrospective segment will be included to introduce and highlight the events hosted by the chapter last year.\nTo keep the assembly highly engaging, various interactive games will be facilitated for the attendees.\nA dedicated networking event segment will be held to allow students and attendees to connect and mingle.\nThe prizes for the games will be planned once the budget is secured; if delayed, LAUREN KAILEY FRANCISCO will cover the initial costs." },
-    { title: "Code in the Dark Details", text: "Code in the Dark will be headed by LANCE JACOB SILVERIO.\nA specific program repository in GitHub will be utilized for this event.\nSince this is a competition, a traditional program flow is not needed.\nThe format will be similar to MSD's Likha't Malaya from last year.\nThe target participant count is 20-25 CCS students across the CS, IT, and MMA programs.\nSupport from 1st and 2nd-year officers is needed to recruit participants, as their batches are mostly exposed to web development." },
+    { title: "Administrative & Financials", text: "Budget requests for the upcoming events are due on Monday, September 14, for signing and printing.\nLiquidation reports are due the day after each event.\nJUAN DELA CRUZ reminded everyone to keep every receipt." },
+    { title: "General Assembly Details", text: "The General Assembly is on September 22, with MARIA SANTOS as event head.\nThe program introduces the chapter to new members." },
+    { title: "Night Code Sprint Details", text: "JOSE REYES heads the Night Code Sprint.\nA shared code repository will be prepared for the event.\nAs a competition, it needs no traditional program flow." },
     { title: "October Events Preview", text: "The chapter will hold events during the 3rd and 4th weeks of October." },
   ],
   groups: [
     { title: "Administrative & Logistics Tasks", rows: [
-      { task: "Reserve event venue via Ma'am Mhelle", who: ["LAUREN KAILEY FRANCISCO", "TRIZY GABRIEL NICDAO"], due: "Sep 14, 2026" },
-      { task: "Process budget requests", who: ["ALEXIS YUMI SUZUKI", "CHRISTIAN DOMINIC LIWANAG"], due: "Sep 14, 2026" },
-      { task: "Create write-ups and post on MS Teams", who: ["JULLIAN MANALO", "MARK JEMIEL GUEVARRA"], due: "Sep 18, 2026" },
-      { task: "Create proposal letters for October events", who: ["LAUREN KAILEY FRANCISCO", "TRIZY GABRIEL NICDAO", "IAN PATRICK FLORES"], due: "Sep 21, 2026" }] },
+      { task: "Reserve the event venue", who: ["JUAN DELA CRUZ", "ANA GARCIA"], due: "Sep 14, 2026" },
+      { task: "Process budget requests", who: ["MIGUEL BAUTISTA"], due: "Sep 14, 2026" },
+      { task: "Write and post the announcements", who: ["SOFIA RAMOS", "CARLO MENDOZA"], due: "Sep 18, 2026" },
+      { task: "Write proposal letters for October events", who: ["ANA GARCIA", "BEA VILLANUEVA"], due: "Sep 21, 2026" }] },
     { title: "General Assembly Tasks (Event Date: September 22, 2026)", rows: [
-      { task: "Create publication materials", who: ["ZOIE CARLISLE MENDOZA"], due: "Sep 15, 2026" },
-      { task: "Create the program flow", who: ["IAN PATRICK FLORES"], due: "Sep 18, 2026" },
-      { task: "Draft emcee script based on program flow and serve as Emcees", who: ["TRIZY GABRIEL NICDAO", "Jaeda Marthena Iral"], due: "Before Sep 22, 2026" },
-      { task: "Create the PowerPoint presentation", who: ["JAN ALDRINN FLORES"], due: "Before Sep 22, 2026" }] },
-    { title: "Code in the Dark Tasks", rows: [
-      { task: "Create publication materials", who: ["JACOB ANTONIO"], due: "Sep 16, 2026" },
-      { task: "Prepare the specific GitHub repository", who: ["LANCE JACOB SILVERIO"], due: "Before event" },
-      { task: "Create the registration forms for participants", who: ["ALISTAIRE MARC GULLIVER ESPINOSA"], due: "Before event" },
-      { task: "Create certificate templates (participation, facilitators, winners)", who: ["JAN ALDRINN FLORES", "ZOIE CARLISLE MENDOZA", "JACOB ANTONIO"], due: "Before event" }] },
+      { task: "Create publication materials", who: ["PAOLO CRUZ"], due: "Sep 15, 2026" },
+      { task: "Create the program flow", who: ["BEA VILLANUEVA"], due: "Sep 18, 2026" },
+      { task: "Draft the emcee script and serve as emcees", who: ["ANA GARCIA", "LIA FERNANDEZ"], due: "Before Sep 22, 2026" },
+      { task: "Create the presentation slides", who: ["CARLO MENDOZA"], due: "Before Sep 22, 2026" }] },
+    { title: "Night Code Sprint Tasks", rows: [
+      { task: "Create publication materials", who: ["PAOLO CRUZ"], due: "Sep 16, 2026" },
+      { task: "Prepare the shared code repository", who: ["JOSE REYES"], due: "Before event" },
+      { task: "Create the registration form", who: ["MARIA SANTOS"], due: "Before event" },
+      { task: "Create certificate templates (participation, facilitators, winners)", who: ["CARLO MENDOZA", "PAOLO CRUZ"], due: "Before event" }] },
   ],
-  reminders: "Ensure all liquidation reports are prepared for submission the very next day after each respective event.",
-  adjournment: "The meeting was officially adjourned at around 9:30 PM.",
-  final: true, updated: Date.parse("2026-09-12T10:00:00"), preparedBy: "Trizy Gabriel N. Nicdao",
+  reminders: "Prepare every liquidation report for submission the day after its event.",
+  adjournment: "The meeting was adjourned at 9:30 PM.",
+  final: true, updated: Date.parse("2026-09-12T10:00:00"), preparedBy: ORG.secretaries[0],
 });
-const ROSTER0 = ["LAUREN KAILEY FRANCISCO", "TRIZY GABRIEL NICDAO", "ALISTAIRE MARC GULLIVER ESPINOSA", "ALEXIS YUMI SUZUKI", "JULLIAN MANALO", "ELICIA KLYDE MARTIGNE APOSTOL", "JAN ALDRINN FLORES", "IAN PATRICK FLORES", "CHRISTIAN DOMINIC LIWANAG", "MARK JEMIEL GUEVARRA", "SEAN KEITH HEAVEN CALING", "Jaeda Marthena Iral", "ZOIE CARLISLE MENDOZA", "JACOB ANTONIO", "LANCE JACOB SILVERIO", "PAUL ANDREI CALMA"];
-const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), start: "", end: "", location: "", present: [], objectives: "", callToOrder: "", topics: [{ title: "", text: "" }], groups: [{ title: "", rows: [] }], reminders: "", adjournment: "", stage: 0, log: [], review: null, marks: null, submitted: null, final: false, updated: Date.now(), preparedBy: me().role === "secretary" || me().name === "Test Officer" ? me().name : null });
+const ROSTER0 = MEMBERS.slice();
+const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; })(), start: "", end: "", location: "", present: [], objectives: "", callToOrder: "", topics: [{ title: "", text: "" }], groups: [{ title: "", rows: [] }], reminders: "", adjournment: "", stage: 0, log: [], review: null, marks: null, submitted: null, final: false, updated: Date.now(), preparedBy: workRole() === "secretary" || me().name === "Test Officer" ? me().name : null });
 
 let DB = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
-  if (!(d && d.v === 1)) d = { v: 1, roster: ROSTER0.slice(), list: [SAMPLE()], cur: null, step: "list" };
+  if (!(d && d.v === 1)) d = { v: 1, roster: DEMO ? ROSTER0.slice() : [], list: DEMO ? [SAMPLE()] : [], cur: null, step: "list" };
   d.list.forEach((m) => secUpgrade(m, m.final)); // minutes marked final before approvals existed count as approved
   return d;
 }
@@ -138,11 +142,12 @@ function pagesHTML(m) {
     else pages[pages.length - 1].push(b);
   }
   meas.remove();
-  return pages.map((p) => `<div class="mpg"><div class="mhead" aria-hidden="true"></div><div class="mbody">${p.join("")}</div></div>`).join("");
+  return pages.map((p) => `<div class="mpg">${DEMO_MARK}<div class="mhead" aria-hidden="true"></div><div class="mbody">${p.join("")}</div></div>`).join("");
 }
 
 
 /* ---------------- the review screen (src/review.js): the AUF-ACM Chair marks the minutes ---------------- */
+export const curMinutes = () => (DB.step === "list" ? null : cur()?.id) || null; // the minutes on screen (src/hub.js)
 export function minutesReview(id, { onEdit, isOwner, onClose }) {
   const m = DB.list.find((x) => x.id === id);
   const KEYS = { obj: "objectives", rem: "reminders" }, WORD = { obj: "Meeting objective", rem: "Reminder" };
@@ -205,6 +210,7 @@ function go(step) { DB.step = step; openRow = null; save(false); render(); root.
 
 function render() {
   const m = cur(), list = DB.step === "list" || !m;
+  root.dataset.list = list; dispatchEvent(new CustomEvent("hub:where")); // the sidebar follows (src/hub.js)
   const idx = STEPS.findIndex((s) => s[0] === DB.step);
   const title = list ? "Minutes" : `Meeting, ${dShort(m.date)}`;
   const stepsPh = list ? "" : `<nav class="tabs" aria-label="Steps"><div><ol>${STEPS.map(([k, l], i) => `<li><button class="stepbtn" type="button" data-sgo="${k}"${i === idx ? ' aria-current="step"' : ""} data-done="${stepDone(m, k)}">${l === "Preview & print" ? "Preview" : l}</button></li>`).join("")}</ol></div></nav>`;
@@ -214,12 +220,12 @@ function render() {
        <dl><dt>Time</dt><dd>${esc([t12(m.start), t12(m.end)].filter(Boolean).join(" – ") || "—")}</dd><dt>Where</dt><dd>${esc(m.location || "—")}</dd><dt>Present</dt><dd>${m.present.length}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-sgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(m, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
-    <header class="topbar glass"><div class="tb-row"><button class="icon-btn" type="button" data-sclose aria-label="Close. Your minutes are saved"><svg class="i"><use href="#i-x"/></svg></button>
+    <header class="topbar surf"><div class="tb-row"><button class="icon-btn" type="button" data-sclose aria-label="Close. Your minutes are saved"><svg class="i"><use href="#i-x"/></svg></button>
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : "Minutes · " + secLabel(m)}</div></div>
-      <span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
-    <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
+      ${list ? "" : `<span data-cmslot="short"></span>`}<span class="save" id="secSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${stepsPh}</header>
+    <div class="layout"><aside class="rail">${rail}${list ? "" : `<span data-cmslot></span>`}<div class="closeline"><button class="textbtn" type="button" data-sclose>Close</button></div></aside>
       <main class="main" id="secMain">${list ? listView() : note(m) + (DB.step !== "review" && m.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, notes: notesView, actions: actionsView }[DB.step](m)}</fieldset>` : { details: detailsView, notes: notesView, actions: actionsView, review: reviewView }[DB.step](m))}</main></div>
-    <div class="dock-wrap"><div class="dock glass">${dockView(m, list)}</div></div>`;
+    <div class="dock-wrap"><div class="dock surf">${dockView(m, list)}</div></div>`;
   if (DB.step === "review" && m) $("#mPages").innerHTML = pagesHTML(m);
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
   // the first look after the Chair approved it: the stamp in the note lands (src/moments.js)

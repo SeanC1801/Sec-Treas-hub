@@ -1,0 +1,343 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Direction 3: Cyanotype · SecTreas Hub v2</title>
+<link rel="preload" href="fonts/newsreader.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Newsreader";src:url(fonts/newsreader.woff2) format("woff2");font-weight:200 800;font-display:swap}
+@font-face{font-family:"Geist";src:url(fonts/geist.woff2) format("woff2");font-weight:100 900;font-display:swap}
+</style>
+</head>
+<body class="mock">
+<div id="ctl"></div>
+<header class="top">
+  <p><b>Direction 3 of 3</b> · SecTreas Hub v2 · blue and white only</p>
+  <h1>Cyanotype: every document is a blueprint until it's signed</h1>
+  <p>A cyanotype is the original blueprint: white lines on blue. Here a draft is a blueprint, and finishing it develops it into a white page. A band of white light is the one thread: it marks today on Events, develops the document, and fills the page when the last signature lands.</p>
+</header>
+<main id="frames"></main>
+<section class="spec" id="spec"></section>
+
+<script type="module">
+import { DATA, DOCS, WORD, esc, mount, anim, ambient, play, inkLine, line, T, EASE, contrast, prefs, pauseKey } from "./shared.js";
+
+const C = { navy: "#0A2342", ink: "#0B2A4A", ink2: "#3D5A78", prussian: "#123A8A", deep: "#0A2342", brand: "#62B6F2", cyan: "#00B4D8", pale: "#EAF5FD", mist: "#D3EAFA", blueprint: "#D9ECF7", rule: "#DCE8F3", railText: "#BFD9F2" };
+
+/* marks: exposure, on a 24-unit circle, 2-unit grid, 1.75 stroke, always navy, always beside the word */
+const SPRITE = `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="c-todo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75" stroke-dasharray="1.6 2.6" stroke-linecap="round"/></symbol>
+<symbol id="c-prog" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.75"/><path d="M12 4a8 8 0 0 1 0 16a5 8 0 0 0 0-16Z" fill="currentColor"/></symbol>
+<symbol id="c-wait" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.9" fill="currentColor"/><path d="M8.5 12h7M13 9.4l2.6 2.6-2.6 2.6" fill="none" stroke="#fff" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="c-done" viewBox="0 0 24 24"><g transform="rotate(-8 12 12)" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M8.2 12.3l2.6 2.6 5-5.6"/></g></symbol>
+<symbol id="c-ret" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="8"/><path d="M15.5 10H10a2.6 2.6 0 0 0 0 5.2h4.6M12.4 13.1l2.2 2.1-2.2 2.1"/></g></symbol>
+<filter id="c-cloud" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency=".006 .014" numOctaves="5" seed="23"/><feComponentTransfer><feFuncA type="table" tableValues="0 0 0 .08 .5 .85 1"/></feComponentTransfer><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1 0"/></filter>
+<filter id="c-fibre"><feTurbulence type="fractalNoise" baseFrequency=".02 .9" numOctaves="2" seed="8"/><feColorMatrix values="0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 .07 0"/></filter>
+</defs></svg>`;
+document.body.insertAdjacentHTML("afterbegin", SPRITE);
+const mk = (st, s = 16, col = C.ink) => `<svg class="mk" width="${s}" height="${s}" style="color:${col}" aria-hidden="true"><use href="#c-${st}"/></svg>`;
+const mkw = (st) => `<span class="mkw">${mk(st)}<span>${WORD[st]}</span></span>`;
+
+/* the new sky: a generated cyanotype (deep blue field, crisp white cloud prints, paper fibre, a band of white light) */
+const sky = () => `<div class="sky"><div class="sky-b"></div><svg class="clouds" viewBox="0 0 1280 800" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect width="1280" height="800" filter="url(#c-cloud)"/></svg><svg class="fibre" aria-hidden="true"><rect width="100%" height="100%" filter="url(#c-fibre)"/></svg><div class="band"></div></div>`;
+
+const NAV = ["Events", "Inbox", "Budget Tracker", "Profile"];
+const rail = (on) => `<aside class="rail"><div class="wm">SecTreas <i>hub</i></div><nav aria-label="Main">${NAV.map((n) => `<a ${n === on ? 'aria-current="page"' : ""}>${n}${n === "Inbox" ? '<span class="cnt">1</span>' : ""}</a>`).join("")}</nav><div class="me"><b>Test Officer</b><span>Treasurer</span></div></aside>`;
+const tabs = (on) => `<nav class="tabs" aria-label="Main">${NAV.map((n) => `<a ${n === on ? 'aria-current="page"' : ""}>${n}</a>`).join("")}</nav>`;
+
+function landing(phone) {
+  return `<div class="C land ${phone ? "ph" : ""}">${sky()}
+    <aside class="rail sign"><div class="wm">SecTreas <i>hub</i></div>
+      <div class="sign-body"><p class="kick">AUF-ACM Student Chapter · Treasurer and Secretary</p><h1>Sign in</h1><p>Budget requests, liquidation reports, minutes and certificates, from the first draft to the last signature.</p>
+        <button type="button" class="key light">Continue with Google</button><p class="small">Use your @auf.edu.ph account.</p></div>
+      <div class="gate" role="group" aria-label="Sound"><p><b>Sound is off.</b> Paper and stamp sounds at five moments. Nothing plays until you choose.</p><div><button type="button" class="ghost light" data-gate="on">Turn sound on</button><button type="button" class="ghost light" data-gate="off">Keep it quiet</button></div></div></aside>
+    ${phone ? "" : `<section class="contact" aria-label="What the hub looks like">
+      <div class="frame"><span class="cap">Draft</span><div class="neg"><p>Packed lunch, 60 × ₱85.00</p><p>Bottled water, 5 cases</p><p>Name tags, 60 × ₱20.00</p><p>Tarpaulin, 3 × 6 ft</p></div></div>
+      <div class="frame"><span class="cap">Developed</span><div class="pos"><p><span>Packed lunch</span><b class="num">₱5,100.00</b></p><p><span>Bottled water</span><b class="num">₱900.00</b></p><p><span>Name tags</span><b class="num">₱1,200.00</b></p><p><span>Tarpaulin</span><b class="num">₱450.00</b></p></div></div>
+      <div class="frame"><span class="cap">Signed</span><div class="pos fixed"><div class="stampx">APPROVED<small>CSC · DEC 20 2026</small></div></div></div>
+    </section>`}
+    <button type="button" class="snd" aria-pressed="${prefs.sound}">${prefs.sound ? "Sound on" : "Sound off"}</button>${pauseKey()}
+  </div>`;
+}
+
+function events(phone) {
+  const row = (e) => `<li class="ev"><span class="ev-d"><b class="num">${e.date ? e.date.split(" ")[1] : "·"}</b><small>${e.date ? `${e.wd}, ${e.date.split(" ")[0]} ${e.year}` : "No date"}</small></span>
+    <span class="ev-n"><b>${esc(e.name)}</b><small>${[e.venue || "No venue yet", e.rel].filter(Boolean).join(" · ")}</small></span>
+    ${phone ? `<span class="ev-m">${DOCS.filter((d) => e.docs[d]).map((d) => `<span title="${d}: ${WORD[e.docs[d]]}">${mk(e.docs[d])}<span class="vh">${d}: ${WORD[e.docs[d]]}</span></span>`).join("")}</span>` : DOCS.map((d) => `<span class="ev-c">${e.docs[d] ? mkw(e.docs[d]) : ""}</span>`).join("")}</li>`;
+  const g = (name) => `<section class="grp"><h3>${name}</h3><ul>${DATA.events.filter((e) => e.group === name).map(row).join("")}</ul></section>`;
+  const w = DATA.waiting[0];
+  return `<div class="C app ${phone ? "ph" : ""}">${sky()}${phone ? tabs("Events") : rail("Events")}
+    <div class="sheet">
+      <header class="pg-h"><h1>Events</h1>${phone ? "" : `<div class="pg-acts"><input placeholder="Search events" aria-label="Search events"><button type="button" class="key">New event</button></div>`}</header>
+      <section class="wait"><h2>Waiting on you</h2><div class="w-row">${mkw(w.st)}<span><b>${w.kind} · ${w.ev}</b><small>${w.note}</small></span><button type="button" class="key">Open</button></div></section>
+      ${phone ? "" : `<div class="cols"><span>Date</span><span>Activity</span>${DOCS.map((d) => `<span>${d}</span>`).join("")}</div>`}
+      ${g("Coming up")}<div class="today"><span>Today · Sunday, December 20</span></div>${g("Past")}${g("Not scheduled yet")}
+    </div>
+  </div>`;
+}
+
+function inbox(phone) {
+  const all = [...DATA.waiting.map((x) => ({ ...x, sec: "Waiting on you" })), ...DATA.sent.map((x) => ({ ...x, sec: "Sent, with others" })), ...DATA.filed.map((x) => ({ ...x, sec: "Approved this month" }))];
+  let last = "";
+  const list = all.map((x, i) => { const h = x.sec !== last ? `<h2>${x.sec}</h2>` : ""; last = x.sec; return `${h}<button type="button" class="ib ${i === 0 ? "sel" : ""}">${mkw(x.st)}<span class="ib-t"><b>${x.kind}</b><span>${x.ev}</span></span><b class="num">${x.amt}</b></button>`; }).join("");
+  const w = DATA.waiting[0];
+  return `<div class="C app ${phone ? "ph" : ""}">${sky()}${phone ? tabs("Inbox") : rail("Inbox")}
+    <div class="sheet split">
+      <div class="ib-list"><header class="pg-h"><h1>Inbox</h1></header>${list}</div>
+      ${phone ? "" : `<aside class="ib-prev"><p class="kick">Selected</p><h2>${w.kind}<br><em>${w.ev}</em></h2><p>${w.note}.</p>
+        <ol class="notes"><li><b>Line 3, Snacks:</b> the receipt total is ₱1,240.00, not ₱1,420.00.</li><li><b>Attach</b> the official receipt for the sound system.</li></ol>
+        <button type="button" class="key">Open and fix</button></aside>`}
+    </div>
+  </div>`;
+}
+
+function doc(phone) {
+  const d = DATA.doc;
+  const rows = d.lines.map((l) => `<tr><td>${line(esc(l[1]))}<small>${line(esc(l[2]))}</small></td><td>${line(l[0])}</td><td class="num">${line(l[3])}</td></tr>`).join("");
+  return `<div class="C docv ${phone ? "ph" : ""}" data-stage="0">${sky()}
+    <aside class="rail d-rail"><a class="back">Events</a><p class="kick">${d.kind} · ${d.no}</p><h1>${d.ev}</h1><p class="sub">${d.date}<br>${d.venue}</p>
+      <h2>Signatures</h2><ol class="expo">${d.chain.map((n, i) => `<li><span class="ex-bar"><i></i></span><b>${n}</b><small>${i ? "Waiting" : "Drafting"}</small></li>`).join("")}</ol>
+      <p class="status" aria-live="polite">Draft.</p>
+      <div class="done-note" role="status">${pauseKey()}<p class="kick">Approved · Dec 20, 2026</p><h2>The <em>General Assembly</em> budget is signed.</h2><p>Every signature is on it. You can start buying; keep the receipts for the report.</p><div><button type="button" class="key light">Download the PDF</button><button type="button" class="ghost light">Back to Events</button></div></div></aside>
+    <div class="paper-wrap"><article class="paper">
+      <div class="blue" aria-hidden="true"><div class="front"></div></div>
+      <header class="p-h"><p>AUF-ACM Student Chapter · College of Computer Studies</p><h2>Budget request</h2><p>${d.ev} · ${d.venue}</p></header>
+      <table class="led"><thead><tr><th>Item</th><th>For</th><th class="num">Amount</th></tr></thead><tbody>${rows}</tbody><tfoot><tr><td>Total</td><td></td><td class="num">${line(d.total)}</td></tr></tfoot></table>
+      <div class="sig">${d.chain.map((n) => `<span>${n}</span>`).join("")}</div>
+      <div class="stampx big" aria-hidden="true">APPROVED<small>CSC · DEC 20 2026</small></div>
+      <div class="sunlight" aria-hidden="true"><div class="beam"></div></div>
+    </article><div class="dock"><span><small>Total</small><b class="num">${d.total}</b></span><button type="button" class="key" data-k>Send to the AUF-ACM Chair</button><span class="sent">Sent to the AUF-ACM Chair <button type="button" class="ghost light">Unsend</button></span><span class="filed">Signed · approved by the CSC</span></div></div>
+  </div>`;
+}
+
+const draw = (key, { phone }) => ({ landing, events, inbox, doc }[key](phone));
+
+/* ---------------- moments ---------------- */
+const $ = (s, q) => s.querySelector(q), $$ = (s, q) => [...s.querySelectorAll(q)];
+const press = (k) => k && anim(k, [{ transform: "translateY(1px)" }, { transform: "none" }], { dur: T.instant });
+function sign(scr, i) { const box = $$(scr, ".sig span")[i]; if (!box || box.querySelector(".sigmk")) return; const m = document.createElement("i"); m.className = "sigmk"; m.innerHTML = mk("done", 26); box.append(m); stamp(m); }
+const stamp = (el) => anim(el, [{ opacity: 0, transform: "scale(1.45) rotate(-14deg)" }, { opacity: 1, transform: "scale(.97) rotate(-6deg)", offset: .7 }, { opacity: 1, transform: "rotate(-6deg)" }], { dur: T.stamp });
+const give = (scr) => anim($(scr, ".paper"), [{ transform: "none" }, { transform: "translateY(1.5px)", offset: .75 }, { transform: "none" }], { dur: T.stamp });
+function expose(scr, i, words) {
+  $$(scr, ".expo li").forEach((li, k) => { const was = li.classList.contains("past"); li.classList.toggle("past", k < i); li.classList.toggle("now", k === i); $(li, "small").textContent = k < i ? "Signed" : k === i ? (k ? "Reading it" : "Drafting") : "Waiting"; if (k < i && !was) anim($(li, ".ex-bar i"), [{ transform: "scaleX(0)" }, { transform: "scaleX(1)" }], { dur: T.slow }); });
+  $(scr, ".status").textContent = words;
+}
+const moments = {
+  async intro(scr) {
+    if (!$(scr, ".land")) return;
+    anim($(scr, ".band"), [{ opacity: 0, transform: "translateX(-30%) rotate(-12deg)" }, { opacity: 1, transform: "rotate(-12deg)" }], { dur: T.light });
+    anim($(scr, ".rail"), [{ opacity: 0, transform: "translateX(-40px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 60 });
+    $$(scr, ".sign-body > *").forEach((w, i) => anim(w, [{ opacity: 0, transform: "translateY(10px)" }, { opacity: 1, transform: "none" }], { dur: T.fast, delay: 180 + i * 50 }));
+    $$(scr, ".frame").forEach((f, i) => anim(f, [{ opacity: 0, transform: "translateY(56px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 240 + i * 80 }));
+    scr._stop?.(); const stops = [ambient($(scr, ".band"), [{ transform: "translateX(-3%) rotate(-12deg)" }, { transform: "translateX(3%) rotate(-12deg)" }], 16000)]; scr._stop = () => stops.forEach((f) => f());
+  },
+  async enter(scr) { const b = $(scr, ".snd"); b.textContent = prefs.sound ? "Sound on" : "Sound off"; b.setAttribute("aria-pressed", prefs.sound); if (prefs.sound) play("open"); const g = $(scr, ".gate"); g.innerHTML = `<p>${prefs.sound ? "Sound is on. The switch at the top right turns it off." : "Sound stays off. Profile can turn it on."}</p>`; anim(g, [{ opacity: 0 }, { opacity: 1 }], { dur: T.fast }); },
+  async ink(scr) {
+    // a band of white light crosses the page; the blueprint washes off behind it and each line inks
+    const k = $(scr, "[data-k]"); press(k); play("ink");
+    const blue = $(scr, ".blue");
+    anim($(scr, ".front"), [{ transform: "translateX(-110%)" }, { transform: "translateX(260%)" }], { dur: T.light, ease: EASE.out });
+    anim(blue, [{ opacity: 1 }, { opacity: 0 }], { dur: T.light });
+    $(scr, ".paper").classList.add("developed");
+    const ls = $$(scr, ".paper .ln"); ls.forEach((l, i) => inkLine(l, 80 + i * 22));
+    await new Promise((r) => setTimeout(r, 80 + ls.length * 22 + T.slow));
+    blue.style.opacity = 0; $(scr, ".status").textContent = "Every line is filled in. Ready to send.";
+  },
+  async send(scr) {
+    const v = $(scr, ".docv"); if (!$(scr, ".ln.inked")) await moments.ink(scr);
+    const k = $(scr, "[data-k]"); press(k); play("send");
+    await anim($(scr, ".paper"), [{ transform: "none" }, { transform: "translateY(-12px)" }, { transform: "none" }], { dur: T.slow });
+    expose(scr, 1, "With the AUF-ACM Chair since 2:14 PM."); v.dataset.stage = 1; v.classList.add("is-sent"); sign(scr, 0);
+  },
+  async approve(scr) {
+    const v = $(scr, ".docv"); if (+v.dataset.stage < 1) await moments.send(scr);
+    const st = +v.dataset.stage + 1; if (st > 3) return moments.finish(scr); v.dataset.stage = st;
+    sign(scr, st - 1); play("approve"); give(scr);
+    expose(scr, st, `${DATA.doc.chain[st - 1]} signed. With the ${DATA.doc.chain[st]} now.`);
+  },
+  async finish(scr) {
+    const v = $(scr, ".docv"); while (+v.dataset.stage < 3) await moments.approve(scr);
+    v.dataset.stage = 4; v.classList.add("finished"); play("finish");
+    const s = $(scr, ".stampx.big"); s.style.visibility = "visible"; stamp(s); give(scr);
+    sign(scr, 3); expose(scr, 4, "Every signature is on it."); $$(scr, ".expo li").forEach((li) => { li.classList.add("past"); $(li, "small").textContent = "Signed"; });
+    await new Promise((r) => setTimeout(r, 240));
+    anim($(scr, ".sunlight"), [{ opacity: 0 }, { opacity: 1 }], { dur: T.light });
+    anim($(scr, ".sky .band"), [{ opacity: .5 }, { opacity: 1 }], { dur: T.light });
+    const dn = $(scr, ".done-note"); dn.style.visibility = "visible"; anim(dn, [{ opacity: 0, transform: "translateY(16px)" }, { opacity: 1, transform: "none" }], { dur: T.slow, delay: 140 });
+    scr._stop?.(); const stops = [ambient($(scr, ".beam"), [{ transform: "rotate(-16deg) translateX(-2%)" }, { transform: "rotate(-16deg) translateX(2%)" }], 12000)]; scr._stop = () => stops.forEach((f) => f());
+  },
+  async reset(scr) { scr._stop?.(); window.__dir.paint("doc"); },
+};
+
+/* ---------------- styles ---------------- */
+const css = `
+.C *,.C *::before,.C *::after{box-sizing:border-box}
+.C{position:absolute;inset:0;font-family:"Geist",sans-serif;color:${C.ink};font-size:15px;line-height:1.5;-webkit-font-smoothing:antialiased;overflow:hidden}
+.C .num,.C table{font-variant-numeric:tabular-nums}
+.C button,.C input{font:inherit}.C button{cursor:pointer}
+.C h1,.C h2,.C .wm,.C .ev-d b{font-family:"Newsreader",serif;font-optical-sizing:auto;font-weight:500}
+.C em{font-style:italic}
+.C .key{font-weight:600;min-height:44px;padding:0 18px;border-radius:8px;border:0;background:${C.prussian};color:#fff}
+.C .key.light{background:#fff;color:${C.navy}}
+.C .ghost{font-weight:600;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid ${C.prussian};background:transparent;color:${C.prussian}}.C .ghost.light{border-color:#ffffffb0;color:#fff}
+.C .kick{margin:0;font-size:13px;font-weight:500;color:${C.ink2}}
+.C .small{font-size:13px}
+.C .mk{flex:none;display:block}
+.C .mkw{display:inline-flex;align-items:center;gap:6px;font-size:14px;font-weight:500;white-space:nowrap}
+/* sky */
+.C .sky{position:absolute;inset:0;overflow:hidden}
+.C .sky-b{position:absolute;inset:0;background:radial-gradient(110% 90% at 80% 0%,#2B6CC4 0%,${C.prussian} 45%,${C.deep} 100%)}
+.C .clouds{position:absolute;inset:-2%;width:104%;height:104%;opacity:.85}
+.C .fibre{position:absolute;inset:0;width:100%;height:100%}
+.C .band{position:absolute;left:-20%;top:30%;width:140%;height:170px;transform:rotate(-12deg);background:linear-gradient(180deg,rgba(255,255,255,0),rgba(234,245,253,.16) 45%,rgba(234,245,253,.24) 50%,rgba(234,245,253,.16) 55%,rgba(255,255,255,0));pointer-events:none}
+/* shell */
+.C .rail{position:absolute;z-index:2;left:16px;top:16px;bottom:16px;width:236px;background:${C.navy};color:#fff;border-radius:24px;padding:26px 16px;display:flex;flex-direction:column;box-shadow:8px 16px 40px -18px rgba(0,0,0,.6),0 0 0 1px #ffffff14}
+.C .wm{font-size:22px;color:#fff;margin:0 10px 26px}.C .wm i{font-weight:400}
+.C .rail nav{display:flex;flex-direction:column;gap:2px}
+.C .rail nav a{display:flex;justify-content:space-between;align-items:center;min-height:44px;padding:0 14px;border-radius:8px;color:${C.railText};font-weight:500;font-size:15px}
+.C .rail nav a[aria-current]{background:#fff;color:${C.navy};font-weight:600}
+.C .cnt{min-width:22px;height:22px;border-radius:6px;background:${C.brand};color:${C.navy};font-size:12px;font-weight:700;display:grid;place-items:center}
+.C .me{margin-top:auto;padding:12px 14px 0;border-top:1px solid #ffffff22;display:flex;flex-direction:column;font-size:13px;color:${C.railText}}.C .me b{color:#fff;font-size:14px}
+.C .sheet{position:absolute;z-index:2;left:268px;right:16px;top:16px;bottom:0;background:#fff;border-radius:24px 24px 0 0;padding:30px 44px;overflow:hidden}
+.C .pg-h{display:flex;justify-content:space-between;align-items:flex-end;margin-bottom:18px}
+.C .pg-h h1{font-size:54px;line-height:1;margin:0;letter-spacing:-.02em}
+.C .pg-acts{display:flex;gap:10px}.C .pg-acts input{min-height:44px;width:240px;border:1px solid ${C.rule};border-radius:8px;padding:0 14px}
+.C .wait{background:${C.pale};border-radius:14px;padding:12px 18px;margin:0 0 20px}
+.C .wait h2{font:600 13px "Geist",sans-serif;margin:0 0 6px}
+.C .w-row{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center}.C .w-row b{display:block;font-weight:600}.C .w-row small{color:${C.ink2};font-size:13.5px}
+.C .cols,.C .ev{display:grid;grid-template-columns:120px 1.6fr repeat(4,1fr);gap:12px;align-items:center}
+.C .cols{font-size:12.5px;font-weight:600;color:${C.ink2};padding-bottom:8px;border-bottom:1.5px solid ${C.ink}}
+.C .grp h3{font:600 14px "Geist",sans-serif;margin:14px 0 2px}
+.C .grp ul{list-style:none;margin:0;padding:0}
+.C .ev{min-height:60px;border-bottom:1px solid ${C.rule}}
+.C .ev-d{display:flex;align-items:baseline;gap:8px}.C .ev-d b{font-size:32px;line-height:1;font-weight:400}.C .ev-d small{font-size:12px;color:${C.ink2};line-height:1.2;max-width:62px}
+.C .ev-n b{display:block;font-weight:600;font-size:16px}.C .ev-n small{color:${C.ink2};font-size:13px}
+.C .ev-m{display:flex;gap:4px}
+.C .today{height:40px;margin:8px -44px 0;background:linear-gradient(90deg,${C.pale}00,${C.mist} 30%,${C.mist} 70%,${C.pale}00);display:flex;align-items:center;padding-left:44px;font-size:13px;font-weight:600}
+.C.ph .tabs{position:absolute;z-index:3;left:10px;right:10px;top:10px;display:flex;gap:4px;background:${C.navy};border-radius:16px;padding:5px}
+.C.ph .tabs a{flex:1;min-height:44px;display:grid;place-items:center;color:${C.railText};font-size:12.5px;font-weight:500;border-radius:10px;text-align:center;line-height:1.1}
+.C.ph .tabs a[aria-current]{background:#fff;color:${C.navy}}
+.C.ph .sheet{left:0;right:0;top:70px;padding:22px 16px;border-radius:22px 22px 0 0}.C.ph .pg-h h1{font-size:40px}
+.C.ph .w-row{grid-template-columns:1fr auto}.C.ph .w-row .mkw{grid-column:1/-1}
+.C.ph .ev{grid-template-columns:70px 1fr auto}.C.ph .ev-d{flex-direction:column;gap:0}.C.ph .ev-d b{font-size:26px}.C.ph .today{margin:8px -16px 0;padding-left:16px}
+/* landing */
+.C .rail.sign{width:400px;padding:30px 30px 26px}.C .rail.sign .wm{margin:0 0 auto}
+.C .sign-body .kick{color:${C.brand}}
+.C .sign-body h1{font-size:46px;line-height:1.02;font-weight:400;margin:10px 0 14px;letter-spacing:-.02em}
+.C .sign-body p{color:${C.railText};margin:0 0 20px;font-size:15.5px}.C .sign-body .small{margin:10px 0 0}
+.C .gate{margin-top:28px;border-top:1px solid #ffffff22;padding-top:14px}.C .gate p{font-size:13.5px;margin:0 0 10px;color:${C.railText}}.C .gate p b{color:#fff}.C .gate div{display:flex;gap:8px;flex-wrap:wrap}
+.C .contact{position:absolute;z-index:2;left:480px;right:56px;top:190px;height:300px;display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:18px;border-radius:20px;background:#ffffff14;box-shadow:0 0 0 1px #ffffff30 inset;background-image:linear-gradient(90deg,#ffffff26 1px,transparent 1px);background-size:calc((100% - 36px + 16px)/3) 100%;background-position:10px 0}
+.C .frame{display:flex;flex-direction:column;gap:8px}
+.C .cap{font-size:12.5px;font-weight:600;color:#fff}
+.C .neg,.C .pos{flex:1;border-radius:10px;padding:14px;font-size:13px}
+.C .neg{background:${C.prussian};color:${C.blueprint};box-shadow:0 0 0 1px #ffffff40 inset}
+.C .neg p{margin:0 0 10px;border-bottom:1px dashed ${C.blueprint}88;padding-bottom:4px}
+.C .pos{background:#fff;color:${C.ink}}
+.C .pos p{margin:0 0 10px;display:flex;justify-content:space-between;border-bottom:1px solid ${C.rule};padding-bottom:4px}
+.C .pos.fixed{display:grid;place-items:center}
+.C .stampx{display:inline-block;transform:rotate(-6deg);border:3px solid ${C.navy};color:${C.navy};border-radius:6px;padding:6px 12px;font:700 18px/1.1 "Geist",sans-serif;letter-spacing:.1em;text-align:center;mix-blend-mode:multiply}
+.C .stampx small{display:block;font-size:12px;letter-spacing:.14em}
+.C .snd{position:absolute;z-index:3;right:28px;top:26px;min-height:44px;padding:0 16px;border-radius:8px;border:1.5px solid #fff;background:${C.navy};color:#fff;font-weight:600}
+.C.land.ph .rail.sign{left:10px;right:10px;top:70px;bottom:10px;width:auto;padding:24px 22px}.C.land.ph .sign-body h1{font-size:36px}.C.land.ph .snd{right:14px;top:14px}
+/* inbox */
+.C .split{display:grid;grid-template-columns:1fr 380px;gap:32px}
+.C .ib-list h2{font:600 13px "Geist",sans-serif;color:${C.ink2};margin:18px 0 4px;padding-bottom:6px;border-bottom:1.5px solid ${C.ink}}
+.C .ib{width:100%;display:grid;grid-template-columns:130px 1fr 110px;gap:14px;align-items:center;min-height:60px;border:0;border-bottom:1px solid ${C.rule};background:none;text-align:left;padding:0 10px;color:${C.ink}}
+.C .ib.sel{background:${C.pale};border-radius:10px;box-shadow:0 0 0 1.5px ${C.brand} inset}
+.C .ib-t b{font-weight:600}.C .ib-t span{margin-left:8px;color:${C.ink2}}.C .ib .num{text-align:right;font-weight:600}
+.C .ib-prev{background:${C.pale};border-radius:18px;padding:26px;align-self:start;margin-top:8px}
+.C .ib-prev h2{font-size:30px;line-height:1.1;margin:6px 0 10px}.C .ib-prev p{margin:0 0 14px;color:${C.ink2}}
+.C .notes{margin:0 0 18px;padding-left:18px;font-size:14px}.C .notes li{margin-bottom:8px}
+.C.ph .split{grid-template-columns:1fr}.C.ph .ib{grid-template-columns:1fr auto;gap:2px 10px;padding:8px 10px}.C.ph .ib .mkw{grid-column:1/-1}.C.ph .ib-t span{display:block;margin:0}
+/* document */
+.C .d-rail{width:320px;padding:24px 24px 22px}
+.C .back{color:${C.railText};font-size:14px;font-weight:600;min-height:44px;display:inline-flex;align-items:center;margin:-10px 0 10px}
+.C .back::before{content:"";width:8px;height:8px;border-left:2px solid currentColor;border-bottom:2px solid currentColor;transform:rotate(45deg);margin-right:10px}
+.C .d-rail .kick{color:${C.brand}}
+.C .d-rail h1{font-size:44px;line-height:1;margin:8px 0 10px;letter-spacing:-.02em;font-weight:400}
+.C .sub{margin:0 0 24px;color:${C.railText};font-size:14px}
+.C .d-rail h2{font:600 13px "Geist",sans-serif;margin:0 0 10px;color:${C.railText}}
+.C .expo{list-style:none;margin:0;padding:0;display:grid;gap:12px}
+.C .expo li{display:grid;grid-template-columns:96px 1fr;grid-template-rows:auto auto;column-gap:12px;align-items:center}
+.C .ex-bar{grid-row:1/3;height:10px;border-radius:5px;background:#ffffff26;overflow:hidden}
+.C .ex-bar i{display:block;height:100%;background:linear-gradient(90deg,${C.brand},#fff);transform:scaleX(0);transform-origin:0 50%}
+.C .expo li.past .ex-bar i{transform:scaleX(1)}.C .expo li.now .ex-bar{box-shadow:0 0 0 1.5px ${C.brand}}
+.C .expo b{font-weight:600;font-size:15px}.C .expo small{font-size:12.5px;color:${C.railText}}
+.C .status{margin:20px 0 0;font-weight:600;font-size:14px}
+.C .done-note{visibility:hidden;margin-top:auto;border-top:1px solid #ffffff2a;padding-top:16px}
+.C .done-note .kick{color:${C.brand}}.C .done-note h2{font-size:24px;line-height:1.1;margin:6px 0}.C .done-note p{margin:0 0 12px;font-size:14px;color:${C.railText}}.C .done-note div{display:flex;gap:8px;flex-wrap:wrap}
+.C.finished .status{display:none}
+.C .paper-wrap{position:absolute;z-index:2;left:352px;right:16px;top:16px;bottom:0}
+.C .paper{position:relative;background:#fff;}
+.C .paper:not(.developed){background:${C.prussian};}
+.C .paper{height:100%;border-radius:24px 24px 0 0;padding:40px 50px 120px;overflow:hidden;font-family:Arial,"Helvetica Neue",sans-serif;font-size:15px}.C .paper h2{font-family:Arial,"Helvetica Neue",sans-serif;font-weight:700}
+.C .paper .ln .pen{color:${C.blueprint}}
+.C .paper:not(.developed) .p-h p,.C .paper:not(.developed) .p-h h2,.C .paper:not(.developed) th,.C .paper:not(.developed) .sig{color:${C.blueprint};border-color:${C.blueprint}88}
+.C .paper:not(.developed) td,.C .paper:not(.developed) tfoot td{border-color:${C.blueprint}55;color:${C.blueprint}}
+.C .blue{position:absolute;inset:0;background:${C.prussian};background-image:radial-gradient(80% 60% at 30% 10%,#2459B8,transparent),linear-gradient(90deg,#ffffff12 1px,transparent 1px),linear-gradient(#ffffff12 1px,transparent 1px);background-size:auto,24px 24px,24px 24px;overflow:hidden}
+.C .blue~*{position:relative}
+.C .front{position:absolute;top:-10%;bottom:-10%;width:40%;left:0;transform:translateX(-110%);background:linear-gradient(90deg,rgba(255,255,255,0),rgba(255,255,255,.85),rgba(255,255,255,0))}
+.C .p-h p{margin:0;font-size:13px;color:${C.ink2}}.C .p-h h2{font-size:38px;margin:6px 0 2px;letter-spacing:-.01em}
+.C .led{width:100%;border-collapse:collapse;margin-top:18px}
+.C .led th{font-size:12.5px;text-align:left;padding:6px 8px;border-bottom:1.5px solid ${C.ink};font-weight:600}
+.C .led td{padding:7px 8px;border-bottom:1px solid ${C.rule};vertical-align:top}.C .led td small{display:block;font-size:13px;color:${C.ink2}}
+.C .led .num{text-align:right;width:110px}.C .led tfoot td{border:0;border-top:3px double ${C.ink};font-weight:700;font-size:18px}
+.C .sig{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-top:24px;font-size:13px;font-weight:600}
+.C .sig span{position:relative;border-top:1.5px solid ${C.ink};padding-top:6px;min-height:50px}.C .sigmk{position:absolute;right:4px;top:6px}
+.C .stampx.big{visibility:hidden;position:absolute;right:50px;top:30px;font-size:36px;border-width:4px;padding:10px 18px}.C .stampx.big small{font-size:12px}
+.C .sunlight{position:absolute;inset:0;opacity:0;pointer-events:none}
+.C .beam{position:absolute;left:-20%;top:8%;width:140%;height:46%;transform:rotate(-16deg);background:linear-gradient(180deg,rgba(98,182,242,0),rgba(98,182,242,.14),rgba(98,182,242,0))}
+.C .sunlight i{position:absolute;width:4px;height:4px;border-radius:50%;background:${C.brand};box-shadow:0 0 8px 2px ${C.brand}aa;left:calc(15% + var(--i) * 8%);top:calc(15% + (var(--i) * 47 % 50) * 1%)}
+.C .dock{position:absolute;left:26px;right:26px;bottom:18px;display:flex;justify-content:space-between;align-items:center;gap:12px;background:${C.navy};color:#fff;border-radius:14px;padding:10px 10px 10px 20px}
+.C .dock small{display:block;font-size:12px;color:${C.railText}}.C .dock b{font-size:22px}
+.C .dock .key{background:#fff;color:${C.navy}}
+.C .dock .sent{display:none;align-items:center;gap:12px;font-weight:600}.C.is-sent .dock .key{display:none}.C.is-sent:not(.finished) .dock .sent{display:flex}
+.C .done-note .pause-key{position:static;margin-bottom:12px}.C.land .pause-key{right:28px;top:84px}
+.C .dock .filed{display:none;font-weight:600;padding-right:10px}.C.finished .dock .key{display:none}.C.finished .dock .filed{display:block}
+.C.docv.ph .d-rail{left:10px;right:10px;top:10px;bottom:auto;width:auto;padding:14px 18px;border-radius:20px}.C.docv.ph .back,.C.docv.ph .sub,.C.docv.ph .d-rail h2{display:none}.C.docv.ph .d-rail h1{font-size:30px;margin:2px 0 10px}
+.C.docv.ph .expo{grid-template-columns:repeat(4,1fr);gap:6px}.C.docv.ph .expo li{grid-template-columns:1fr}.C.docv.ph .ex-bar{grid-row:auto;margin-bottom:4px}.C.docv.ph .expo b{font-size:12px;line-height:1.15}.C.docv.ph .expo small{font-size:12px}
+.C.docv.ph .status{margin-top:10px;font-size:13px}
+.C.docv.ph .paper-wrap{left:0;right:0;top:250px}.C.docv.ph .paper{padding:22px 18px 110px;font-size:14px;border-radius:22px 22px 0 0}.C.docv.ph .p-h{padding-right:110px}.C.docv.ph .sig{grid-template-columns:1fr 1fr}.C.docv.ph .p-h h2{font-size:26px}.C.docv.ph .led td:nth-child(2),.C.docv.ph .led th:nth-child(2){display:none}
+.C.docv.ph .stampx.big{font-size:22px;right:14px;top:56px}.C.docv.ph .dock{left:10px;right:10px;bottom:10px}
+.C.docv.ph .done-note{position:fixed;z-index:4;left:10px;right:10px;bottom:10px;background:${C.navy};border-radius:20px;padding:16px 18px;border:0}.C.docv.ph .done-note p:not(.kick){display:none}.C.docv.ph.finished .dock{opacity:0}
+.C.docv.ph.finished .d-rail{z-index:6}
+.C.docv.ph .stampx.big{top:14px!important;bottom:auto;right:12px!important;font-size:12px!important;padding:3px 8px!important;border-width:3px!important}
+`;
+
+const rows = [
+  ["landing", "Sign-in and landing", "The liked sidebar becomes the sign-in panel. Beside it, a contact sheet on a visible 3-column grid shows the same budget as a blueprint, developed, and signed. A band of white light drifts slowly across the cyanotype sky (the one allowed loop)."],
+  ["events", "Events", "The liked shell; big serif day numbers; today is a narrow band of pale light between what's coming and what's past."],
+  ["inbox", "Inbox", "A list with the selected document's notes beside it, so a returned report can be understood before it's opened."],
+  ["doc", "One document: develop, send, approve, finish", "The draft is a blueprint. Develop: a band of white light sweeps across, the blue washes off and every line inks. Each signature fills an exposure bar. Finish: the stamp lands and a slow beam of light crosses the page."],
+];
+const acts = { landing: [["Replay the opening", "intro"]], doc: [["1 · Develop (ink the lines)", "ink"], ["2 · Send", "send"], ["3 · Approve (next signer)", "approve"], ["4 · Finish (last signature)", "finish"], ["Reset", "reset"]] };
+mount({ css, rows, draw, acts, moments });
+
+const sw = (h) => `<span class="sw" style="background:${h}"></span>`;
+document.querySelector("#spec").innerHTML = `
+<h2>Direction 3 · Cyanotype</h2>
+<p><b>Concept:</b> every document is a blueprint until it's signed: drafted in blue, developed into white, fixed with the stamp.</p>
+<h3>Type</h3><p><b>Newsreader</b> for titles (a serif for one reason: these are official records, and the serif is the paper's voice) with <b>Geist</b> for the UI (exact at 13–15 px, tabular figures). OFL, self-hosted, Latin + ₱ subsets of 136 KB and 32 KB, both with ₱ and tabular figures.</p>
+<h3>Palette: AUF-ACM blues and white (measured)</h3><table><tr><th>Token</th><th>Value</th><th>Use</th><th>Contrast</th></tr>
+<tr><td>${sw(C.prussian)}blueprint blue</td><td>${C.prussian}</td><td>the sky, the draft, keys</td><td>white ${contrast("#FFFFFF", C.prussian)}:1 · blueprint lines ${C.blueprint} ${contrast(C.blueprint, C.prussian)}:1</td></tr>
+<tr><td>${sw(C.navy)}navy</td><td>${C.navy}</td><td>sidebar, dock, the stamp</td><td>white ${contrast("#FFFFFF", C.navy)}:1 · sidebar text ${contrast(C.railText, C.navy)}:1</td></tr>
+<tr><td>${sw(C.brand)}AUF-ACM sky</td><td>${C.brand}</td><td>exposure bars, selection edge, count</td><td>navy on it ${contrast(C.navy, C.brand)}:1</td></tr>
+<tr><td>${sw(C.pale)}pale</td><td>${C.pale}</td><td>“waiting on you”, the selected row, today</td><td>ink on it ${contrast(C.ink, C.pale)}:1</td></tr>
+<tr><td>${sw(C.ink)}ink</td><td>${C.ink}</td><td>text</td><td>${contrast(C.ink, "#FFFFFF")}:1 · ink-2 ${contrast(C.ink2, "#FFFFFF")}:1</td></tr></table>
+<h3>The new sky</h3><p>A generated cyanotype: a deep blue field, crisp white cloud prints from a thresholded noise filter (like a photogram), paper fibre, and a band of white light. No photo, nothing to license; one WebP for the app.</p>
+<h3>Shape</h3><p>Sidebar, sheet and paper 24 px; blocks 14–20 px; keys and fields 8 px. No pills.</p>
+<h3>Marks</h3><p>Exposure, on a 24-unit circle and 2-unit grid at 1.75 stroke, sizes 16 / 24, always navy and beside the word: dotted (not started), a crescent (in progress), a full disc with an arrow (sent), the stamp (approved), a hook (returned).</p>
+<h3>Motion tokens</h3><p>instant 100 · fast 180 · slow 320 · stamp 380 · light 480 ms (the developing front, the finished beam). Ease-out <code>cubic-bezier(.22,1,.36,1)</code>. One loop at a time: the landing's band of light (16 s) or the finished beam (12 s), each with a “Pause motion” key; paused when hidden, never under reduced motion.</p>
+<h3>Sound family</h3><p>Paper, light and stamp: open, ink, send, approve, finish, error (generated, under 0.5 s, each with a visual twin).</p>
+<h3>It refuses</h3><p>Any colour outside blue and white; darkroom red; film-strip clichés; glow halos; scroll-driven development; characters; confetti; nags.</p>
+<h3>Reference traits</h3><table><tr><th>Trait</th><th>Exact element</th><th>Screenshot</th></tr>
+<tr><td>MindMarket colour blocking</td><td>Navy sidebar and white sheet (24 px) over the deep blue sky; the band of white light as the one thread (landing, today on Events, exposure bars, the finished beam)</td><td><a href="shots/d3-landing-desk.png">landing</a> · <a href="shots/d3-events-desk.png">events</a></td></tr>
+<tr><td>Terminal transformation</td><td>The document develops: a light front sweeps across the blueprint, the blue washes off and the lines ink; each signature exposes a bar</td><td><a href="shots/d3-doc-desk.png">blueprint</a> · <a href="shots/d3-doc-ink-desk.png">developed</a></td></tr>
+<tr><td>Ponpon mood</td><td>The finished moment: a slow beam of light across the signed page</td><td><a href="shots/d3-doc-finish-desk.png">finished</a></td></tr>
+<tr><td>Dropbox system</td><td>Landing: the contact sheet on a visible grid (blueprint, developed, signed); one exposure mark for every status</td><td><a href="shots/d3-landing-desk.png">landing</a></td></tr>
+<tr><td>Sound gate</td><td>Landing: “Sound is off” with two plain choices; the switch stays top right</td><td><a href="shots/d3-landing-desk.png">landing</a></td></tr></table>
+<h3>Weakest part</h3><p>The draft as a blue page is the boldest idea and the riskiest: pale lines on blue read well (${contrast(C.blueprint, C.prussian)}:1) but a long draft in blue is a lot of blue to work on. A serif title reads more formal than the other two.</p>`;
+</script>
+</body>
+</html>

@@ -4,7 +4,8 @@
 // (public/assets/cert-bg.jpg, text removed), Libre Baskerville in #1800AD.
 // When it’s ready, the Secretary sends the batch to the AUF-ACM Chair, who approves it (src/review.js).
 import { TR } from "./prototype.js";
-import { me } from "./session.js";
+import { me, workRole } from "./session.js";
+import { DEMO, DEMO_MARK } from "./mode.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate } from "./review.js";
 
@@ -26,7 +27,7 @@ export const TYPES = {
 const SAMPLE = () => ({
   id: "c-ga-fac", type: "facilitator", event: "General Assembly", date: "2026-10-06", venue: "EYA-CLI Building Angeles University Foundation, Angeles City, Philippines",
   reason: TYPES.facilitator.reason("General Assembly"), reasonEdited: false,
-  names: "TRIZY GABRIEL NICDAO\nJAEDA MARTHENA IRAL\nIAN PATRICK FLORES\nJAN ALDRINN FLORES\nZOIE CARLISLE MENDOZA",
+  names: "JUAN DELA CRUZ\nMARIA SANTOS\nJOSE REYES\nANA GARCIA\nMIGUEL BAUTISTA", // fictional (Dec 22)
   left: { name: "LAUREN KAILEY FRANCISCO", title: "AUF-ACM CHAIR" },
   right: { name: "MS. MELISSA M. PANTIG, MCS", title: "AUF-ACM ADVISER" },
   updated: Date.parse("2026-10-06T09:00:00"),
@@ -36,14 +37,14 @@ const blank = () => ({
   venue: "EYA-CLI Building Angeles University Foundation, Angeles City, Philippines", reason: TYPES.participation.reason("[event]"), reasonEdited: false, names: "",
   left: { name: String(ORG.president).toUpperCase(), title: "AUF-ACM CHAIR" },
   right: { name: "MS. " + String(ORG.adviser).toUpperCase() + ", MCS", title: "AUF-ACM ADVISER" },
-  updated: Date.now(), preparedBy: me().role === "secretary" ? me().name : null,
+  updated: Date.now(), preparedBy: workRole() === "secretary" ? me().name : null,
   stage: 0, log: [], review: null, marks: null, submitted: null,
 });
 let DB = load();
 function load() {
   let d = null;
   try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
-  if (!(d && d.v === 1)) d = { v: 1, list: [SAMPLE()], cur: null, step: "list", at: 0 };
+  if (!(d && d.v === 1)) d = { v: 1, list: DEMO ? [SAMPLE()] : [], cur: null, step: "list", at: 0 };
   d.list.forEach((c) => secUpgrade(c, c.id === "c-ga-fac")); // the sample batch was given in October, so it counts as approved
   return d;
 }
@@ -112,7 +113,7 @@ function reasonHTML(c, award) {
 function certHTML(c, p) {
   const T = TYPES[c.type];
   const pt = namePt(p.name), two = twoLines(p.name);
-  return `<div class="cpg"><div class="c-in">
+  return `<div class="cpg">${DEMO_MARK}<div class="c-in">
     <div class="c-title" data-rv="c:type"><span>${T.title[0]}</span><span>${T.title[1]}</span></div>
     <div class="c-to">is presented to</div>
     <div class="c-name${two ? " two" : ""}" style="font-size:calc(100cqi*${pt.toFixed(2)}/842.25)" data-rv="nm:${p.line}.name">${esc(p.name)}</div>
@@ -125,6 +126,7 @@ function certHTML(c, p) {
 
 /* ---------------- the review screen (src/review.js): the AUF-ACM Chair checks the batch ---------------- */
 // a name's path is its line in the Names box ("nm:3" is line 3), so it stays put while other lines change
+export const curCerts = () => (DB.step === "list" ? null : cur()?.id) || null; // the batch on screen (src/hub.js)
 export function certsReview(id, { onEdit, isOwner, onClose }) {
   const c = DB.list.find((x) => x.id === id);
   const raw = () => String(c.names || "").split("\n");
@@ -200,6 +202,7 @@ function stepDone(c, k) {
 }
 function render() {
   const c = cur(), list = DB.step === "list" || !c;
+  root.dataset.list = list; dispatchEvent(new CustomEvent("hub:where")); // the sidebar follows (src/hub.js)
   const idx = STEPS.findIndex((s) => s[0] === DB.step);
   const title = list ? "Certificates" : batchTitle(c);
   const n = c ? people(c).length : 0;
@@ -210,12 +213,12 @@ function render() {
        <dl><dt>Given</dt><dd>${esc(dShort(c.date))}</dd><dt>Names</dt><dd id="cRailN">${n}</dd></dl>
        <ol class="steps">${STEPS.map(([k, l], i) => `<li><button class="rstep" type="button" data-cgo="${k}"${i === idx ? ' aria-current="step"' : ""}><span class="n">${i + 1}</span><span class="lb">${l}</span><span class="mark">${stepDone(c, k) ? '<span class="ok">Done</span>' : i === idx ? '<span class="now">In progress</span>' : ""}</span></button></li>`).join("")}</ol>`;
   root.innerHTML = `
-    <header class="topbar glass"><div class="tb-row"><button class="icon-btn" type="button" data-cclose aria-label="Close. Your certificates are saved"><svg class="i"><use href="#i-x"/></svg></button>
+    <header class="topbar surf"><div class="tb-row"><button class="icon-btn" type="button" data-cclose aria-label="Close. Your certificates are saved"><svg class="i"><use href="#i-x"/></svg></button>
       <div class="tb-t"><div class="tb-title">${esc(title)}</div><div class="tb-sub">${list ? "Secretary" : `Certificates · ${n} ${n === 1 ? "name" : "names"}`}</div></div>
-      <span class="save" id="certSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${tabs}</header>
-    <div class="layout"><aside class="rail">${rail}<div class="closeline"><button class="textbtn" type="button" data-cclose>Close</button></div></aside>
+      ${list ? "" : `<span data-cmslot="short"></span>`}<span class="save" id="certSave" role="status" aria-live="polite"><span class="dot" aria-hidden="true"></span><span class="t">Saved</span></span></div>${tabs}</header>
+    <div class="layout"><aside class="rail">${rail}${list ? "" : `<span data-cmslot></span>`}<div class="closeline"><button class="textbtn" type="button" data-cclose>Close</button></div></aside>
       <main class="main" id="certMain">${list ? listView() : note(c) + (DB.step !== "review" && c.stage >= 1 ? `<fieldset class="m-locked" disabled>${{ details: detailsView, names: namesView }[DB.step](c)}</fieldset>` : { details: detailsView, names: namesView, review: reviewView }[DB.step](c))}</main></div>
-    <div class="dock-wrap"><div class="dock glass">${dockView(c, list)}</div></div>`;
+    <div class="dock-wrap"><div class="dock surf">${dockView(c, list)}</div></div>`;
   root.querySelectorAll("textarea.grow-ta").forEach(grow);
   // the first look after the Chair approved it: the stamp in the note lands (src/moments.js)
   const ok = root.querySelector(".m-lock.ok"); if (ok && c) landStamp("ct:" + c.id, +ok.dataset.at, ok.querySelector(".lock-stamp"), ok);
@@ -244,7 +247,7 @@ function detailsView(c) {
       <div class="field"><label for="cVen">Given at</label><input class="line-in" id="cVen" data-cf="venue" autocomplete="off" value="${esc(c.venue)}"></div></div>
       <div class="field"><label for="cWhy">Why it’s given</label><textarea class="line-in grow-ta" id="cWhy" data-cf="reason" rows="3">${esc(c.reason)}</textarea>
         <p class="lede fhelp">${c.type === "winner" ? "{award} becomes each winner’s place from the names list. " : ""}The event and the chapter name print in bold.${c.reasonEdited ? ` <button class="textbtn" type="button" id="cWhyReset" style="margin:0;padding:0">Use the standard wording</button>` : ""}</p></div></div></section>
-  <section class="sheet sheet-pad"><h2>Signed by</h2><p class="lede">From Profile. Change them here for this batch only.</p>
+  <section class="sheet sheet-pad"><h2>Signed by</h2><p class="lede">From Settings. Change them here for this batch only.</p>
     <div class="fields"><div class="two"><div class="field"><label for="cLn">Left</label><input class="line-in" id="cLn" data-cs="left.name" autocomplete="off" value="${esc(c.left.name)}"></div>
       <div class="field"><label for="cLt">Left title</label><input class="line-in" id="cLt" data-cs="left.title" autocomplete="off" value="${esc(c.left.title)}"></div></div>
       <div class="two"><div class="field"><label for="cRn">Right</label><input class="line-in" id="cRn" data-cs="right.name" autocomplete="off" value="${esc(c.right.name)}"></div>

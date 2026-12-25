@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Bureau kit · every component, every state</title>
+<link rel="stylesheet" href="/src/kit.css">
+<style>
+/* page frame only: the sky behind the kit, and demo states that a still page cannot show (hover, focus) */
+body{margin:0;background:linear-gradient(180deg,#4FA8EC 0%,#62B6F2 55%,#8CCAF5 100%)}
+.kit-sec{display:grid;gap:var(--s3);min-width:0}
+.kit-sec > *{min-width:0}
+.kit-grid{display:grid;gap:var(--s4);grid-template-columns:repeat(auto-fill,minmax(min(100%,280px),1fr));align-items:start}
+.kit-cap{font-size:var(--fs-xs);color:var(--k-ink2)}
+.k-btn.demo-hover{filter:brightness(1.08)} .k-btn.ghost.demo-hover{background:var(--k-pale);filter:none}
+.demo-focus{outline:2px solid var(--k-navy);outline-offset:2px}
+.kit-wrap{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:center}
+</style>
+</head>
+<body>
+<main class="k k-page" id="kit">
+  <div class="kit-sec"><p class="k-kicker">The Bureau · round 4 · C</p><h1 class="k-title">The kit</h1>
+    <p class="k-meta">Every component once, in every state, at its shortest and longest content. The C mockups and, later, the app use these exact classes from <b>src/kit.css</b>.</p></div>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-tok"><h2 class="k-h" id="h-tok">Tokens</h2>
+    <div class="kit-grid">
+      <div class="kit-sec"><p class="kit-cap">Spacing</p><div class="kit-wrap" id="tokS"></div></div>
+      <div class="kit-sec"><p class="kit-cap">Type (eight steps; nothing under 12 px)</p><div class="kit-sec" id="tokT"></div></div>
+      <div class="kit-sec"><p class="kit-cap">Radii and elevations</p><div class="kit-wrap" id="tokR"></div></div>
+    </div></section>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-btn"><h2 class="k-h" id="h-btn">Button</h2>
+    <div class="kit-wrap">
+      <button class="k-btn" type="button">Send</button>
+      <button class="k-btn demo-hover" type="button">Hover</button>
+      <button class="k-btn demo-focus" type="button">Focus</button>
+      <button class="k-btn" type="button" aria-pressed="true">Pressed</button>
+      <button class="k-btn" type="button" disabled>Disabled</button>
+      <button class="k-btn ghost" type="button">Back to draft</button>
+      <button class="k-btn quiet" type="button">Cancel</button>
+      <button class="k-btn icon ghost" type="button" aria-label="Print"><svg viewBox="0 0 20 20" aria-hidden="true"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 7V3h8v4"/><rect x="3" y="7" width="14" height="7" rx="2"/><path d="M6 12h8v5H6z"/></g></svg></button>
+    </div>
+    <div class="kit-wrap"><button class="k-btn" type="button"><span>Send the Likha’t Mukha Seminar and Certification Night 2027 budget request to the <span class="k-nw">AUF-ACM</span> Chair</span></button></div>
+  </section>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-seg"><h2 class="k-h" id="h-seg">Segmented control (glass lens)</h2>
+    <div class="kit-wrap">
+      <div class="k-seg" role="radiogroup" aria-label="View"><button type="button" role="radio" aria-checked="true">List</button><button type="button" role="radio" aria-checked="false">Grid</button></div>
+      <div class="k-seg" role="radiogroup" aria-label="Motion"><button type="button" role="radio" aria-checked="false">System</button><button type="button" role="radio" aria-checked="true">Full</button><button type="button" role="radio" aria-checked="false">Reduced</button></div>
+    </div>
+    <div class="k-seg" role="radiogroup" aria-label="Work as (long)"><button type="button" role="radio" aria-checked="true">Treasurer and Auditor of the Chapter</button><button type="button" role="radio" aria-checked="false">Secretary and Public Relations Officer</button><button type="button" role="radio" aria-checked="false">Adviser</button></div>
+  </section>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-tab"><h2 class="k-h" id="h-tab">Tab, status mark, stamp</h2>
+    <div class="kit-wrap"><span class="k-tab" style="--f:var(--k-f-budget)">Budget request</span><span class="k-tab" style="--f:var(--k-f-liq)">Liquidation report</span><span class="k-tab" style="--f:var(--k-f-min)">Minutes</span><span class="k-tab" style="--f:var(--k-f-cert)">Certificates</span></div>
+    <div class="kit-wrap" id="marks"></div>
+    <div class="kit-wrap"><span class="k-stamp">Signs</span><span class="k-stamp">Notes</span><span class="k-stamp">Receives</span><span class="k-stamp">Approves</span><span class="k-stamp">Approved · CSC · Dec 21 2026</span></div>
+  </section>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-fold"><h2 class="k-h" id="h-fold">Folder</h2>
+    <div class="kit-grid" id="folders"></div>
+  </section>
+
+  <section class="k-panel white kit-sec" aria-labelledby="h-row"><h2 class="k-h" id="h-row">Row</h2>
+    <ul id="rows"></ul>
+  </section>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-field"><h2 class="k-h" id="h-field">Field</h2>
+    <div class="kit-grid">
+      <div class="k-field"><label for="f1">Activity name</label><input id="f1" placeholder="e.g. Christmas Party"></div>
+      <div class="k-field"><label for="f2">Venue</label><input id="f2" value="EYA-CLI Laboratory"></div>
+      <div class="k-field"><label for="f3">Signatory (longest; the field grows)</label><textarea class="k-grow" rows="1" id="f3" spellcheck="false">Alec Ezekiel M. Dela Peña, CSC Treasurer and Chair of the Finance Committee</textarea></div>
+      <div class="k-field"><label for="f4">Fund (locked)</label><input id="f4" value="Org funds" disabled></div>
+    </div>
+  </section>
+
+  <section class="kit-sec" aria-labelledby="h-dock"><h2 class="k-h" id="h-dock">Dock</h2>
+    <div class="k-dock"><button class="k-btn" type="button">Continue</button></div>
+    <div class="k-dock"><div class="k-dock-msg"><b>You can start buying</b><span class="k-meta">₱1,234,567.89 approved for the Likha’t Mukha Seminar and Certification Night 2027</span></div><button class="k-btn quiet" type="button">Print</button><button class="k-btn ghost" type="button">Download</button><button class="k-btn" type="button">Back to Events</button></div>
+  </section>
+
+  <section class="k-panel kit-sec" aria-labelledby="h-plate"><h2 class="k-h" id="h-plate">Nameplate and stats</h2>
+    <div class="kit-grid">
+      <div class="k-plate"><span class="k-plate-role">Treasurer</span><b class="k-plate-name">Test Officer</b><span class="k-plate-acc">@auf.edu.ph Google account</span></div>
+      <div class="k-plate"><span class="k-plate-role">Treasurer and Auditor of the <span class="k-nw">AUF-ACM</span> Student Chapter</span><b class="k-plate-name">Alec Ezekiel M. Dela <span class="k-nw">Peña-Villanueva</span></b><span class="k-plate-acc">@auf.edu.ph Google account</span></div>
+    </div>
+    <div class="k-stats"><div class="k-stat"><span>Allotted</span><b>₱1,234,567.89</b></div><div class="k-stat"><span>Spent</span><b>₱1,198,004.10</b></div><div class="k-stat over"><span>Over</span><b>₱36,563.79</b></div></div>
+  </section>
+</main>
+<script type="module">
+import { segs, mark, esc, peso, grow } from "./kit.js";
+const $ = (s) => document.querySelector(s);
+$("#tokS").innerHTML = [4, 8, 12, 16, 24, 32, 48].map((n) => `<span class="k-tab" style="--f:#fff">${n}</span>`).join("");
+$("#tokT").innerHTML = [["xs", "12 · meta"], ["sm", "13 · labels"], ["body", "15 · body"], ["md", "17 · item titles"], ["lg", "20 · figures"], ["xl", "26 · lede"]].map(([k, l]) => `<span style="font-size:var(--fs-${k});line-height:1.3">${l}</span>`).join("");
+$("#tokR").innerHTML = [["4", "var(--r1)", "var(--e1)"], ["8", "var(--r2)", "var(--e2)"], ["16", "var(--r3)", "var(--e3)"], ["pill", "var(--rp)", "var(--e1)"]].map(([l, r, e]) => `<span class="k-tab" style="--f:#fff;border-radius:${r};box-shadow:${e}">${l}</span>`).join("");
+$("#marks").innerHTML = ["todo", "prog", "wait", "done", "ret", "over"].map((k) => mark(k)).join("") + mark("prog", "Liquidation report for the Likha’t Mukha Seminar and Certification Night 2027");
+const F = [["Budget request", "var(--k-f-budget)", "Code in the Dark", [["done", "Budget"]]], ["Liquidation report", "var(--k-f-liq)", "Likha’t Mukha Seminar and Certification Night 2027", [["done", "Budget"], ["prog", "Liquidation"], ["done", "Minutes"], ["todo", "Certificates"]]]];
+$("#folders").innerHTML = F.map(([t, f, n, ms]) => `<div class="k-folder" style="--f:${f}"><span class="k-tab">${t}</span><div class="k-fbody"><b>${esc(n)}</b>${ms.map(([k, l]) => mark(k, l)).join("")}</div></div>`).join("");
+const R = [["Code in the Dark", "Sep 28, 2026", mark("done")], ["Likha’t Mukha Seminar and Certification Night 2027", "Alec Ezekiel M. Dela Peña · EYA-CLI Laboratory, 3rd floor · " + peso(1234567.89), `<button class="k-btn ghost" type="button">Record the CSC’s approval</button>`]];
+$("#rows").innerHTML = R.map(([n, m, end]) => `<li class="k-row"><div class="k-row-in"><span class="k-stamp">Notes</span><div class="k-row-main"><b>${esc(n)}</b><span class="k-meta">${esc(m)}</span></div><div class="k-row-end">${end}</div></div></li>`).join("");
+segs(); grow();
+</script>
+</body>
+</html>

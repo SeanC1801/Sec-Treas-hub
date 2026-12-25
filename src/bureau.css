@@ -1,0 +1,352 @@
+/* =============================================================
+   v2 · The Bureau · Stage 1 (sign-in, Events, Inbox, one document, send / approve / finish)
+   Every document in its own blue folder, carried desk to desk on one quiet routing string.
+   Colours: the AUF-ACM logo blues, navy, off-white and white, in soft blocks. No cyan (Sean, round 4): the routing string is ice on navy and steel blue on light blocks, chosen by measurement.
+   Type: Inter 400/500/700, self-hosted (public/fonts, OFL). Decorations kept only when they mean
+   something: the folder (document type), the routing string (who has it), the stamp (approved),
+   evening light (finished). DESIGN_BRIEF.md v4.
+   ============================================================= */
+@font-face{font-family:"Inter";src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-500.woff2) format("woff2");font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-style:normal;font-display:swap}
+/* while Inter loads, Arial is scaled to Inter's metrics so nothing moves when it swaps in */
+@font-face{font-family:"Inter Fallback";src:local("Arial");size-adjust:107.4%;ascent-override:90%;descent-override:22.4%;line-gap-override:0%}
+
+:root{
+  --b-navy:#0A2342; --b-navy-2:#123766; --b-sky:#62B6F2; --b-ice:#B7CCE0; --b-steel:#577A9E; --b-deep:#2E4F74; /* routing string: ice on navy 9.6:1, steel on white 4.5:1 / pale 4.1:1, deep on the sky 3.8:1 */
+  --b-pale:#EAF5FD; --b-mist:#D3EAFA; --b-tint:#B5DDF8; --b-rail-text:#BFD9F2; --b-rule:#D6E6F3;
+  --ink:#0B2A4A; --ink-2:#3D5A78; --pencil:#56718F; --key:#0A2342; --key-edge:#061A33; --action:#0F5BB5;
+  --stamp:#1D4FA8;
+  --sans:"Inter","Inter Fallback",system-ui,sans-serif;
+  /* type: display and big paragraphs tracked tight, body at normal spacing */
+  --t-display:500 var(--fs-display)/.96 var(--sans);
+  --t-lede:500 var(--fs-xl)/1.2 var(--sans);
+  --track-tight:-.06em;
+  /* shape: big soft blocks, folders square at the top-left */
+  --r-block:32px; --r-folder:4px 18px 18px 18px; --r-ctl:12px;
+}
+body{font:500 var(--fs-body)/1.5 var(--sans)}
+b,strong{font-weight:700}
+.num,.amt,td.num,.money{font-feature-settings:"tnum"}
+table{font-feature-settings:"tnum"}
+
+/* ---------- the sky: a flat AUF-ACM blue with a few soft clouds, generated (no photo) ---------- */
+.sky,.device.tall .sky{background-color:var(--b-sky);background-image:
+  radial-gradient(28% 11% at 22% 18%,rgba(255,255,255,.62),rgba(255,255,255,0) 72%),
+  radial-gradient(20% 8% at 30% 21%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),
+  radial-gradient(24% 9% at 78% 12%,rgba(255,255,255,.55),rgba(255,255,255,0) 72%),
+  radial-gradient(34% 12% at 88% 58%,rgba(255,255,255,.45),rgba(255,255,255,0) 72%),
+  radial-gradient(26% 10% at 12% 72%,rgba(255,255,255,.4),rgba(255,255,255,0) 72%),
+  linear-gradient(180deg,#4FA8EC 0%,var(--b-sky) 55%,#8CCAF5 100%);background-size:auto}
+/* evening: the office after the last signature (the finished moment cross-fades this in) */
+.sky::after{content:"";position:absolute;inset:0;background:radial-gradient(70% 60% at 70% 18%,#173E70 0%,var(--b-navy) 62%,#061A33 100%);opacity:0;pointer-events:none}
+.device.evening .sky::after{opacity:1}
+.grain{opacity:.05}
+
+/* ---------- the sidebar: a navy panel that floats beside the content ---------- */
+.side.surf,.side{background:var(--b-navy);color:#fff;border-radius:28px;box-shadow:8px 16px 40px -18px rgba(6,26,51,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
+.side-brand .wm{color:#fff;font-weight:700}
+.side-min-btn{color:var(--b-rail-text)}
+.side-nav button{color:var(--b-rail-text);font-weight:500;border-radius:var(--r-folder)}
+.side-nav button[aria-current="page"]{background:var(--b-sky);color:var(--b-navy);font-weight:700;box-shadow:none}
+@media (hover:hover) and (pointer:fine){ .side-nav button:not([aria-current]):hover{background:rgba(255,255,255,.08);color:#fff} }
+.side-guides button{color:var(--b-rail-text)}
+.side-foot{border-top-color:rgba(255,255,255,.14)}
+.side-foot b{color:#fff}.side-foot span{color:var(--b-rail-text)}
+.side-foot .av{background:var(--b-sky);color:var(--b-navy)}
+.side .textbtn,.side-foot button{color:var(--b-rail-text)}
+.side-nav .cnt,.side-nav .count,.side-nav b{color:inherit}
+
+/* ---------- page titles on the sky: Inter 500, tracked tight ---------- */
+.hub-title .kicker{color:var(--b-navy);font-weight:500}
+.hub-title h1{font:var(--t-display);font-size:var(--fs-title);letter-spacing:-.03em;line-height:1.2;color:var(--b-navy);margin-top:6px}
+#hubMain[data-tab="events"] .who-row .who{display:none}
+#hubMain[data-tab="events"] .who-row{justify-content:flex-end}
+@container app (min-width: 960px){ #hubMain[data-tab="events"] .who-row{margin-top:-56px} }
+.home-role,.ev-view{background:rgba(255,255,255,.35);border-radius:14px}
+.home-role button,.ev-view button{color:var(--b-navy);font-weight:500}
+.home-role button[aria-checked="true"],.ev-view button[aria-checked="true"]{background:var(--b-navy);color:#fff;box-shadow:none}
+.ev-view{padding:3px}.ev-view button{height:36px;padding:0 var(--s4)}
+.ev-sws{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+
+/* ---------- Events: soft blocks, not white sheets ---------- */
+#hubMain[data-tab="events"] .sheet.lib-top{background:var(--b-mist);border-radius:22px;box-shadow:none}
+#hubMain[data-tab="events"] .search input{background:#fff;border-radius:var(--r-ctl)}
+#hubMain[data-tab="events"] .tool-btn{background:#fff;border-radius:var(--r-ctl)}
+#hubMain[data-tab="events"] .ev-addbtn{border-radius:var(--r-ctl)}
+.evl{background:var(--b-pale);border-radius:var(--r-block);box-shadow:none;padding:6px 28px 14px}
+.evl-h{border-bottom:2px solid var(--b-navy);color:var(--ink-2);font-weight:500}
+.lgrp{border-bottom:1px solid var(--b-navy);font-weight:700}
+.evl-r{border-bottom-color:var(--b-rule)}
+@media (hover:hover) and (pointer:fine){ .lgo:hover{background:rgba(255,255,255,.65)} }
+.lnm .nm{font-weight:700}
+/* marks: navy for every status; the shape and the word carry it (blue and white only) */
+.lst,.lst.k-todo,.lst.k-prog,.lst.k-wait,.lst.k-done,.lst.k-ret{color:var(--ink)}
+.lst.k-todo{color:var(--pencil)}
+.lst{font-weight:500}
+/* what waits on you: a folder of its own, with a tab and a steel edge */
+.evl.desk-folder{position:relative;margin-top:40px;background:#fff;border-radius:var(--r-folder);box-shadow:inset 0 0 0 2px var(--b-steel)}
+.evl.desk-folder .ftab{position:absolute;left:0;top:-34px;height:36px;display:flex;align-items:center;gap:8px;padding:0 18px;margin:0;border-radius:14px 14px 0 0;background:var(--b-mist);color:var(--b-navy);font-size:var(--fs-sm);font-weight:700}
+.evl.desk-folder .ftab span{font-weight:500}
+.evl.desk-folder .evl-r:last-child{border-bottom:0}
+.lib-months{display:grid;gap:var(--s4)}
+#hubMain[data-tab="events"] .sheet.lib-top{background:transparent;padding:0;border-radius:0}
+#hubMain[data-tab="events"] .ev-tools{padding:0}
+
+/* ---------- sign-in: the name on the sky, three real folders on a visible grid, the navy panel ---------- */
+:root{--f-budget:#62B6F2;--f-liq:#8ACBF5;--f-min:#B5DDF8;--f-cert:#D8EDFB}
+.b-land{min-height:100%;display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:28px;padding:20px}
+.b-hero{position:relative;display:flex;flex-direction:column;padding:12px 12px 0 20px;min-width:0}
+.b-hero .si-mark{padding:0;color:var(--b-navy);text-shadow:none;display:flex;align-items:center;gap:10px;font-weight:700}
+.b-kick{margin:auto 0 0;font-weight:500;color:var(--b-navy)}
+.b-display{font:var(--t-display);letter-spacing:var(--track-tight);color:var(--b-navy);margin:10px 0 14px}
+.b-lede{font:var(--t-lede);letter-spacing:var(--track-tight);color:var(--b-navy);max-width:22em;margin:0 0 36px}
+.b-board{position:relative;display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:44px 20px 20px;border-radius:var(--r-block);background-color:rgba(255,255,255,.18);
+  background-image:linear-gradient(90deg,rgba(255,255,255,.5) 1px,transparent 1px),linear-gradient(rgba(255,255,255,.5) 1px,transparent 1px);background-size:24px 24px;background-position:20px 20px}
+.b-string{position:absolute;inset:0;width:100%;height:100%;color:var(--b-deep);z-index:0;pointer-events:none}
+.bfold{position:relative;z-index:1;display:grid;gap:6px;align-content:start;min-height:104px;padding:16px 18px;border-radius:var(--r-folder);background:var(--f);color:var(--b-navy)}
+.bf-tab{position:absolute;left:0;top:-28px;height:30px;display:flex;align-items:center;padding:0 14px;border-radius:12px 12px 0 0;background:var(--f);font-size:var(--fs-sm);font-weight:700}
+.bfold b{font-size:var(--fs-body)}
+.bfold .lst{color:var(--b-navy)}
+.b-panel{align-self:stretch;display:flex;flex-direction:column;gap:12px;background:var(--b-navy);color:#fff;border-radius:28px;padding:30px 28px;box-shadow:8px 16px 40px -18px rgba(6,26,51,.6);overflow:auto}
+.b-panel h2{font:500 var(--fs-title)/1 var(--sans);letter-spacing:var(--track-tight);margin:0}
+.b-panel>p{margin:0 0 6px;color:var(--b-rail-text)}
+.key.light{background:#fff;color:var(--b-navy);box-shadow:none}
+.ghost.light{background:transparent;color:#fff;border:1.5px solid rgba(255,255,255,.7);box-shadow:none}
+.b-panel .si-as h3{font-size:var(--fs-sm);font-weight:500;color:var(--b-rail-text);margin:10px 0 4px}
+.b-panel .reqrow{color:#fff;border-color:rgba(255,255,255,.12);background:transparent}
+.b-panel .reqrow .mt{color:var(--b-rail-text)}
+.b-panel .reqrow .rd{border-color:var(--b-rail-text)}
+.b-panel .reqrow[aria-checked="true"] .rd{border-color:#fff;box-shadow:inset 0 0 0 4px var(--b-navy),inset 0 0 0 10px #fff}
+.b-panel .reqrow[aria-checked="true"]{background:rgba(255,255,255,.08)}
+.b-gate{margin-top:auto;padding-top:14px;border-top:1px solid rgba(255,255,255,.14)}
+.b-gate p{margin:0 0 10px;font-size:var(--fs-sm);color:var(--b-rail-text)}.b-gate b{color:#fff}
+.b-gate div{display:flex;gap:8px;flex-wrap:wrap}
+@container app (max-width: 900px){
+  .b-land{grid-template-columns:1fr;padding:12px}
+  .b-board{display:none}
+  .b-kick{margin-top:28px}
+  .b-lede{margin-bottom:8px}
+  .b-panel{padding:22px}
+}
+
+/* ---------- Inbox: the folder for what waits on you, one soft block for the rest ---------- */
+.inbox-sheet{background:var(--b-pale);border-radius:var(--r-block);box-shadow:none;padding:6px 28px 14px}
+.inbox-sheet.desk-folder{position:relative;margin-top:40px;background:#fff;border-radius:var(--r-folder);box-shadow:inset 0 0 0 2px var(--b-steel)}
+.inbox-sheet.desk-folder .ftab{position:absolute;left:0;top:-34px;height:36px;display:flex;align-items:center;gap:8px;padding:0 18px;margin:0;border-radius:14px 14px 0 0;background:var(--b-mist);color:var(--b-navy);font-size:var(--fs-sm);font-weight:700}
+.inbox-sheet.desk-folder .ftab span{font-weight:500}
+.inbox-sheet.desk-folder .ibrow:last-child{border-bottom:0}
+.ibrow{border-bottom-color:var(--b-rule)}
+.ibst,.ibst.k-ret,.ibst.k-done,.ibst.k-prog,.ibst.k-wait{color:var(--ink);font-weight:500}
+.ibst.k-todo{color:var(--pencil)}
+.ibrow .ib-vb{color:var(--b-navy)}
+@media (hover:hover) and (pointer:fine){ .ibrow .go:hover{background:rgba(255,255,255,.65)} }
+.inbox-sheet .lnone{padding:18px 0}
+.hub-title .who{color:var(--b-navy)}
+
+/* ---------- one document: the navy routing slip, the work inside its blue folder ---------- */
+.apphead.surf{background:var(--b-navy);color:#fff;border-radius:22px;box-shadow:8px 16px 40px -18px rgba(6,26,51,.6);-webkit-backdrop-filter:none;backdrop-filter:none}
+.apphead .hd-mark,.apphead .hd-mark span{color:#fff}
+.apphead .areas{background:rgba(255,255,255,.08)}
+.apphead .areas button{color:var(--b-rail-text);font-weight:500}
+.apphead .areas button[aria-current="page"]{background:var(--b-sky);color:var(--b-navy);font-weight:700;box-shadow:none}
+.apphead .badge,.apphead .state{background:rgba(255,255,255,.1);color:#fff}
+@container app (min-width: 960px){
+  .br .rail::before{display:none}
+  .br .rail{align-self:start;background:var(--b-navy);color:#fff;border-radius:28px;padding:26px 24px;box-shadow:8px 16px 40px -18px rgba(6,26,51,.6)}
+  .br .rail .kicker{color:var(--b-sky)}
+  .br .rail h1{font:500 var(--fs-xl)/1.1 var(--sans);letter-spacing:var(--track-tight);color:#fff}
+  .br .rail dt{color:var(--b-rail-text)} .br .rail dd{color:#fff}
+  .br .rail .steps li{border-bottom-color:rgba(255,255,255,.12)}
+  .br .rail .steps button,.br .rail .steps a,.br .rail .steps .rn{color:#fff}
+  .br .rail .rstep .ok,.br .rail .rstep .now,.br .rail .rstep .inc,.br .rail .rstep .todo{color:var(--b-rail-text)}
+  .br .rail .closeline{color:var(--b-rail-text)} .br .rail .textbtn{color:var(--b-sky)}
+  /* the folder: its tint says which document this is (Budget request or Liquidation report) */
+  .br #main{position:relative;--f:var(--f-budget);background:var(--f);border-radius:var(--r-folder);padding:18px 18px 18px;margin-top:34px;align-self:start}
+  #device[data-folder="liq"] #main{--f:var(--f-liq)}
+  .br #main::before{content:"Budget request";position:absolute;left:0;top:-32px;height:34px;display:flex;align-items:center;padding:0 18px;border-radius:14px 14px 0 0;background:var(--f);color:var(--b-navy);font-size:var(--fs-sm);font-weight:700}
+  #device[data-folder="liq"] #main::before{content:"Liquidation report"}
+}
+.dock.surf,.dock{background:var(--b-navy);color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:6px 12px 30px -14px rgba(6,26,51,.6)}
+.dock .msg,.dock .msg b{color:#fff}
+.dock .msg span,.dock .msg small{color:var(--b-rail-text)}
+.dock .key{background:var(--b-sky);color:var(--b-navy);box-shadow:none}
+.dock .ghost{background:transparent;color:#fff;border-color:rgba(255,255,255,.6)}
+:root{--f-budget:#CFE7FA;--f-liq:#B5DDF8;--f-min:#E3F1FC;--f-cert:#EEF7FE}
+.br .rail{--leaf:var(--b-sky);--sun:var(--b-sky);--action:var(--b-sky);--pencil:var(--b-rail-text)}
+
+/* ---------- the APPROVED stamp (src/stamp.js): rubber-stamp ink on the first page of an approved paper ---------- */
+.paper .stamp{display:none!important} /* the old vector badge; the stamp now lives on the paper itself */
+.bstamp{position:absolute;z-index:2;top:calc(19cqi + var(--dy,0cqi));right:calc(6cqi - var(--dx,0cqi));width:31cqi;transform:rotate(var(--rot,-5deg));transform-origin:50% 50%;pointer-events:none}
+.bstamp img{display:block;width:100%;height:auto;mix-blend-mode:multiply;opacity:.85}
+.contact-sh{position:absolute;inset:0;z-index:3;pointer-events:none;opacity:0;border-radius:inherit;box-shadow:0 1px 1px rgba(10,35,66,.22),0 2px 6px -2px rgba(10,35,66,.28)}
+@media print{ .bstamp img{opacity:.85;mix-blend-mode:multiply} }
+.br #main{--leaf:var(--stamp)}
+
+/* ---------- the routing string: the approval track is one quiet steel line from desk to desk ---------- */
+.br #main .track li::before{height:3px;top:8.5px;background:var(--b-rule)}
+.br #main .track li.done::before,.br #main .track li.cur::before{background:var(--b-steel)}
+.br #main .track li.done .tk{background:var(--b-navy);border-color:var(--b-navy)}
+.br #main .track li.cur .tk{border-color:var(--b-steel);box-shadow:inset 0 0 0 3px #fff,inset 0 0 0 10px var(--b-steel)}
+.br #main .track .tk svg,.br #main .track .tk .mk{color:#fff}
+
+/* ---------- the finished moment: the office goes to evening and one lamp lights the paper ---------- */
+.sky::after{transition:opacity .4s cubic-bezier(.22,1,.36,1)}
+.b-lamp{position:absolute;inset:0;z-index:0;pointer-events:none;opacity:0;transition:opacity .4s cubic-bezier(.22,1,.36,1);
+  background:radial-gradient(38% 55% at 62% 52%,rgba(234,245,253,.34),rgba(234,245,253,0) 70%)}
+.device.evening .b-lamp{opacity:1}
+html.rm .sky::after,html.rm .b-lamp{transition-duration:.15s}
+.device.evening .br .rail,.device.evening .dock,.device.evening .apphead{box-shadow:0 0 0 1px rgba(234,245,253,.18),8px 16px 40px -18px rgba(0,0,0,.6)}
+/* phones: the document's top bar is navy too, and its step marks are blue */
+.topbar.surf{background:var(--b-navy);color:#fff;-webkit-backdrop-filter:none;backdrop-filter:none;--ink:#fff;--ink-2:var(--b-rail-text);--leaf:var(--b-sky);--action:var(--b-sky);--pencil:var(--b-rail-text)}
+.topbar .areas{background:rgba(255,255,255,.08)}
+.topbar .areas button{color:var(--b-rail-text)}
+.topbar .areas button[aria-current="page"]{background:var(--b-sky);color:var(--b-navy);box-shadow:none}
+/* text on navy: every secondary line in the rail-text blue (≥ 9:1) */
+.dock .l,.dock .s,.dock .s.left,.dock .msg span{color:var(--b-rail-text)}
+.br .rail .n,.br .rail .t,.br .rail .save,.br .rail .save .t{color:var(--b-rail-text);border-color:var(--b-rail-text)}
+.side-nav .nav-count{color:var(--b-rail-text)}
+.side-nav button[aria-current="page"] .nav-count{color:var(--b-navy)}
+/* phones: the bottom tabs are the navy panel too */
+.phonetabs.surf{background:var(--b-navy);-webkit-backdrop-filter:none;backdrop-filter:none;box-shadow:6px 12px 30px -14px rgba(6,26,51,.6)}
+.phonetabs button{color:var(--b-rail-text)}
+.phonetabs button[aria-current="page"]{background:var(--b-sky);color:var(--b-navy)}
+/* blue and white only: Start over is navy; the reset icon and its confirmation say what it does */
+.br .textbtn.danger{color:var(--b-navy)}
+#phoneTabs.surf,#phoneTabs{background:var(--b-navy);-webkit-backdrop-filter:none;backdrop-filter:none}
+#phoneTabs button{color:var(--b-rail-text)}
+#phoneTabs button[aria-current="page"]{background:var(--b-sky);color:var(--b-navy);box-shadow:none}
+.br .rail p,.br .rail .rail-p{color:var(--b-rail-text)}
+
+/* round 1 (fresh review): statuses that scan apart, in blue only; the routing string in the Inbox list */
+.lst.k-done,.ibst.k-done{border:1.5px solid var(--b-navy);border-radius:4px;padding:0 6px;font-weight:700;line-height:20px}
+.lst.k-ret,.ibst.k-ret{background:var(--b-navy);color:#fff!important;border-radius:4px;padding:0 6px;font-weight:700;line-height:22px}
+.lst.k-ret .mk,.ibst.k-ret .mk{filter:brightness(0) invert(1)}
+.lst.k-wait,.ibst.k-wait{color:var(--stamp)}
+.ibst{padding-left:0;margin-left:var(--s3)}
+.ibst.k-done,.ibst.k-ret{min-height:0;height:24px;align-self:center}
+.iroute{display:flex;align-items:center;gap:0;margin-right:16px;flex:none}
+.iroute i{position:relative;width:9px;height:9px;border-radius:50%;background:#fff;box-shadow:inset 0 0 0 1.5px var(--b-rule);margin-left:10px}
+.iroute i:first-child{margin-left:0}
+.iroute i::before{content:"";position:absolute;right:9px;top:3.5px;width:10px;height:2px;background:var(--b-rule)}
+.iroute i:first-child::before{display:none}
+.iroute i.past{background:var(--b-navy);box-shadow:none}
+.iroute i.past::before,.iroute i.now::before{background:var(--b-steel)}
+.iroute i.now{background:var(--b-navy);box-shadow:0 0 0 3px rgba(87,122,158,.25)}
+.ibrow .go{grid-template-columns:auto minmax(0,1fr) auto}
+.evl,.inbox-sheet{box-shadow:0 0 0 1px rgba(10,35,66,.07),0 14px 30px -22px rgba(10,35,66,.45)}
+@container app (max-width: 520px){ .iroute{display:none} .ibrow .go{grid-template-columns:minmax(0,1fr) auto} }
+.evl.desk-folder,.inbox-sheet.desk-folder{overflow:visible}
+/* the search bar sits on the sky by itself; the folder and the list each keep their own corners below it */
+#hubMain .lib-top:has(+ .lib-months > .evl:first-child){border-bottom:0;box-shadow:none}
+#hubMain .lib-top + .lib-months > .evl:first-child{margin-top:var(--s5);border-radius:var(--r-block)}
+#hubMain .lib-top + .lib-months > .evl.desk-folder:first-child{margin-top:52px;border-radius:var(--r-folder)}
+#hubMain .lib-top + .lib-months > .evl:first-child .evl-h{padding-top:var(--s4)}
+
+/* round 3 (fresh review): the routing string on the draft screen, a visible lamp, bigger route dots, no orange */
+.rroute{display:none}
+@container app (min-width: 960px){
+  .br .rail .rroute{display:block;margin-top:22px;padding-top:16px;border-top:1px solid rgba(255,255,255,.12)}
+  .rroute h2{margin:0 0 10px;font-size:var(--fs-sm);font-weight:500;color:var(--b-rail-text)}
+  .rroute ol{position:relative;list-style:none;margin:0;padding:0 0 0 26px}
+  .rroute li{position:relative;display:grid;grid-template-columns:1fr auto;gap:8px;align-items:baseline;min-height:30px;font-size:var(--fs-sm)}
+  .rroute li b{font-weight:500;color:#fff}
+  .rroute li span{font-size:var(--fs-xs);color:var(--b-rail-text)}
+  .rroute li i{position:absolute;left:-26px;top:3px;width:13px;height:13px;border-radius:50%;background:var(--b-navy);box-shadow:inset 0 0 0 2px var(--b-rail-text)}
+  .rroute li:not(:last-child) i::after{content:"";position:absolute;left:5.5px;top:14px;width:2px;height:17px;background:rgba(191,217,242,.35)}
+  .rroute li.past i{background:var(--b-ice);box-shadow:none}
+  .rroute li.past i::after{background:var(--b-ice)}
+  .rroute li.now i{background:#fff;box-shadow:0 0 0 4px rgba(183,204,224,.45)}
+  .rroute li.now b{font-weight:700}
+  .rroute li.now span{color:#fff}
+}
+.iroute i{width:12px;height:12px;margin-left:12px}
+.iroute i::before{right:12px;top:5px;width:12px;height:2.5px}
+.iroute i.now{box-shadow:0 0 0 4px rgba(87,122,158,.3)}
+@container app (max-width: 520px){ .iroute{display:flex;margin:0 0 6px} .ibrow .go{grid-template-columns:minmax(0,1fr) auto} .ibrow .go .iroute{grid-column:1/-1} }
+#phoneTabs .tb-n,.side-nav .tb-n{background:var(--b-ice);color:var(--b-navy)}
+/* the lamp: a darker room and a clear pool of white light on the paper */
+.sky::after{background:radial-gradient(70% 60% at 70% 18%,#10305C 0%,#071A33 62%,#030E1F 100%)}
+.b-lamp{z-index:1;background:radial-gradient(30% 46% at 63% 50%,rgba(255,255,255,.42),rgba(234,245,253,.16) 45%,rgba(234,245,253,0) 72%)}
+.device.evening #main{box-shadow:0 0 0 1px rgba(255,255,255,.2),0 30px 80px -20px rgba(255,255,255,.28)}
+/* sign-in fits an 800 px window: the folder strip shows whole */
+.b-display{margin:6px 0 10px}
+.b-lede{margin-bottom:28px}
+.bfold{min-height:84px;padding:14px 16px}
+.b-board{padding-top:40px}
+
+/* ---------- Events, Grid view (restored 2026-12-21): each event is a folder card ---------- */
+.evg-sec{padding-bottom:20px}
+.evg-list{list-style:none;margin:0;padding:14px 0 4px;display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(240px,1fr))}
+.evg-i{position:relative;min-width:0}
+.evg{all:unset;box-sizing:border-box;display:flex;flex-direction:column;gap:10px;width:100%;height:100%;padding:14px 16px 16px;background:#fff;border-radius:var(--r-folder);cursor:pointer;box-shadow:4px 8px 18px -14px rgba(6,26,51,.5)}
+.desk-folder .evg{background:var(--b-pale)}
+.evg:focus-visible{box-shadow:0 0 0 2px var(--b-navy)}
+@media (hover:hover) and (pointer:fine){ .evg:hover{box-shadow:inset 0 0 0 1px var(--b-navy),4px 8px 18px -14px rgba(6,26,51,.5)} }
+.evg-ph{display:block;height:96px;margin:-14px -16px 0;border-radius:4px 18px 0 0;background:center/cover no-repeat}
+.evg-top{display:flex;gap:12px;align-items:flex-start;min-width:0}
+.evg-t{display:grid;gap:2px;min-width:0}
+.evg-t .nm{font-weight:700;line-height:20px;overflow-wrap:break-word}
+.evg-t .mt{font-size:var(--fs-sm);line-height:18px;color:var(--ink-2)}
+.evg-docs{display:grid;gap:4px;padding-top:8px;border-top:1px solid var(--b-rule);font-size:var(--fs-sm);line-height:18px}
+.evg-docs .lbl{display:inline;font-weight:500}
+.evg-i .ev-x.on-card{position:absolute;top:6px;right:6px;width:44px;height:44px}
+/* Activity names wrap between words only ("Hackathon" never splits) */
+.lnm .nm,.ibt .nm{overflow-wrap:break-word;word-break:normal;hyphens:manual}
+.evl-h,.lgo{grid-template-columns:88px minmax(15ch,1.5fr) repeat(4,minmax(80px,1fr))}
+.evl-h{grid-template-columns:88px minmax(15ch,1.5fr) repeat(4,minmax(80px,1fr)) 44px}
+.evg-docs .lst{justify-self:start}
+@container app (max-width: 700px){ .b-lede{font-size:var(--fs-md)} }
+
+/* ---------- round 4 (plan items 1–3) ---------- */
+/* 1 · the finish is unmistakable: a deep evening, and a visible pool of white-blue lamp light centred on the paper */
+.b-lamp{z-index:1;background:radial-gradient(circle min(70vmin,640px) at var(--lx,62%) var(--ly,48%),rgba(234,245,253,.62) 0%,rgba(183,204,224,.30) 38%,rgba(183,204,224,.10) 58%,rgba(183,204,224,0) 74%)}
+.device.evening .sky::after{background:radial-gradient(80% 70% at 70% 12%,#123766 0%,#0A2342 55%,#04101F 100%)}
+.device.evening #main{box-shadow:0 0 0 1px rgba(255,255,255,.35),0 0 90px 10px rgba(234,245,253,.35)}
+/* 2 · one routing string: on computers the rail's "Who has it" is the chain, so the status card keeps its words and drops its second track */
+html:not(.g-slip-on) #device[data-view="flow"] #stTrack{display:none}
+@container app (min-width: 960px){
+  .br .rail{padding:20px 22px}
+  .br .rail .rstep{min-height:44px;padding-top:4px;padding-bottom:4px}
+  .br .rail .rroute{margin-top:14px;padding-top:12px}
+  .rroute li{min-height:26px}
+  .rroute li:not(:last-child) i::after{height:13px}
+}
+/* 3 · the paper leads: one navy mass (the rail, on the left). The document header is a pale block; the dock is glass */
+.apphead.surf{background:var(--b-pale);color:var(--b-navy);box-shadow:4px 8px 18px -14px rgba(6,26,51,.45)}
+.apphead .hd-mark,.apphead .hd-mark span{color:var(--b-navy)}
+.apphead .areas{background:rgba(10,35,66,.06)}
+.apphead .areas button{color:#2E4F74}
+.apphead .areas button[aria-current="page"]{background:var(--b-navy);color:#fff}
+.apphead .badge,.apphead .state{background:#fff;color:var(--b-navy);box-shadow:inset 0 0 0 1px rgba(10,35,66,.18)}
+.apphead .badge *,.apphead .state *{color:var(--b-navy)}
+html:not(.g-slip-on) #device[data-view="flow"] #statusBar{display:block}
+html:not(.g-slip-on) #device[data-view="flow"] #statusBar .st-now{max-width:none}
+/* 4 · folders past sign-in: each Inbox row's type is a folder tab in its type's tint (replaces the "Budget request ·" label) */
+.iftab{justify-self:start;display:inline-flex;align-items:center;height:22px;padding:0 10px;margin:0 0 4px;border-radius:8px 8px 2px 2px;background:var(--f,#CFE7FA);color:var(--b-navy);font-size:var(--fs-xs);font-weight:500;box-shadow:inset 0 -1px 0 rgba(10,35,66,.12)}
+.desk-folder .iftab{box-shadow:inset 0 0 0 1px rgba(10,35,66,.14)}
+/* sign-in, re-cropped: the name, the lede and the whole board sit together from the top; no empty sky above them */
+.b-hero{justify-content:center}
+.b-hero .si-mark{position:absolute;top:12px;left:20px}
+.b-kick{margin:0}
+.b-lede{margin-bottom:34px}
+
+/* ---------- round 5 (from the round 4 review) ---------- */
+/* Events grid: each card is a folder; its tab names the document on top of the pile, in that type's tint */
+.evg-list{padding-top:34px;row-gap:42px}
+.evg-tab{position:absolute;left:0;top:-26px;height:28px;display:flex;align-items:center;padding:0 12px;border-radius:12px 12px 0 0;background:var(--f);color:var(--b-navy);font-size:var(--fs-xs);font-weight:700;z-index:1}
+.evg{border-radius:4px 18px 18px 18px}
+/* phones: both switches on one row; search lines up with the title */
+@container app (max-width: 560px){ .ev-sws{flex-wrap:nowrap;gap:8px} .seg.glass button{padding:0 12px} #hubMain[data-tab="events"] .ev-tools{padding:0 8px} }
+/* the finish: the lamp lights the room behind the paper, so the letter keeps full contrast */
+.b-lamp{z-index:0}
+.device.evening .app{z-index:1}
+/* Inbox: the verb is a button-like chip */
+.ibrow .ib-vb{display:inline-flex;align-items:center;height:32px;padding:0 14px;border-radius:16px;background:var(--b-navy);color:#fff;font-size:var(--fs-sm);font-weight:700}
+/* Budget Tracker: groups on the soft block; the bar shows spent against allotted (navy; stamp blue when over) */
+.tk-glance.evl{padding:6px 28px 14px}
+.tk-glance .gl-bar{height:6px;background:rgba(10,35,66,.08)}
+.tk-glance .gl-bar span{background:var(--b-steel)}
+.tk-glance .gl.over .gl-bar span{background:var(--stamp)}
+/* sign-in on phones: the logos sit in the flow, above the name (no overlap) */
+@container app (max-width: 760px){ .b-hero .si-mark{position:static;margin-bottom:18px} .b-hero{justify-content:flex-start} }

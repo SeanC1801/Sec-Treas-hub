@@ -1,6 +1,9 @@
-import { me } from "./session.js";
+import { me, getSession, workRole } from "./session.js";
+import { DEMO, DEMO_MARK } from "./mode.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
 import { sfx, anim, T, reduced as feelReduced } from "./feel.js";
+import { stampHTML } from "./stamp.js";
+import { slotHTML as sendSlotHTML, askSend, cancelSend, prepDock, updateSlip } from "./glass.js";
 
 /* ================= data ================= */
 /* v6: a budget request is a list of category lines (category · notes · amount), as the CSC template prints it */
@@ -24,7 +27,7 @@ const SAMPLE_PURPOSE="The activity is a one-day coding competition where student
 const blankD=()=>({name:"",date:"",venue:"",participants:"",fund:"Org funds",fundOther:"",allot:"",purpose:"",program:[],cohost:{on:false,partner:"",total:""}});
 const S={items:[],uid:0,open:null,step:"details",stage:0,offline:false,submitted:null,shown:0,mode:"filled",d:blankD()};
 
-/* who the documents come from and go to (from the CSC templates; Profile will own this later) */
+/* who the documents come from and go to (from the CSC templates; Settings holds these) */
 const ORG={short:"ACM",name:"AUF-ACM Student Chapter",
   to:{name:"Wendel B. Lacson",role:"President",org:"CCS-CSC"},
   through:{name:"Alec Ezekiel M. Dela Peña",role:"Treasurer",org:"CCS-CSC"},
@@ -43,19 +46,20 @@ const L={items:[],budget:[],uid:0,open:null,step:"tracker",trk:null,stage:0,req:
 const D=()=>AREA==="liq"?L:S;
 /* approved budget requests: lines are [category, notes, allotted amount] */
 const REQS=[
-  {id:"cid",name:"ACM × JPCS UI/UX “Code in the Dark” (Twist-Form Hackathon)",short:"Code in the Dark",date:"2026-09-28",venue:"EYA-CLI Laboratory",fund:"Student council subsidy",approved:"Sep 18",ok:true,
-   items:[["Food/Refreshments/Materials","Refreshments and materials",1000],["Cash Prizes","1st, 2nd and 3rd place",1000]]},
-  {id:"ga",name:"General Assembly",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",1400]]},
-  {id:"booth",name:"College Month Booth",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",2000]]},
-  {id:"lmcert",name:"Likha’t Mukha Certification",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",5350]]},
-  {id:"lmsem",name:"Likha’t Mukha Seminar",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",4000]]},
+  {id:"cid",name:"Night Code Sprint (Twist-Form Hackathon)",short:"Night Code Sprint",date:"2026-09-28",venue:"EYA-CLI Laboratory",fund:"Student council subsidy",approved:"Sep 18",ok:true,
+   items:[["Food/Refreshments/Materials","Refreshments and materials",800],["Cash Prizes","1st, 2nd and 3rd place",800]]},
+  {id:"ga",name:"General Assembly",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",1120]]},
+  {id:"booth",name:"College Month Booth",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",1600]]},
+  {id:"lmcert",name:"Design Workshop Certification",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",4280]]},
+  {id:"lmsem",name:"Design Workshop Seminar",date:"",venue:"",fund:"",ok:true,items:[["All expenses","",3200]]},
   {id:"enroll",name:"Course Enrollment",date:"",venue:"",fund:"",ok:false,why:"No approved budget for this event in the tracker yet.",items:[]},
-  {id:"tech",name:"TechHorizon",date:"",venue:"",fund:"",ok:false,why:"No approved budget for this event in the tracker yet.",items:[]}
+  {id:"tech",name:"Tech Talk Series",date:"",venue:"",fund:"",ok:false,why:"No approved budget for this event in the tracker yet.",items:[]}
 ];
-/* first semester: SAMPLE receipts (made-up stores, items and invoice numbers). Each event's totals follow the
-   chapter's Breakdown of Expenses sheet so the tracker still checks out; the real purchases are not in the app. */
-const TRACK_RC={"cid": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0001", "Receipt #1", 20.0, 15.0], [0, "Bottled water", "Sample Mart", "SAMPLE-0001", "Receipt #1", 24.0, 12.5], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0001", "Receipt #1", 4.0, 39.0], [0, "Certificate paper", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 4.0, 50.0], [0, "Envelopes", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 3.0, 5.0], [1, "1st Place", "", "", "", 1.0, 500.0], [1, "2nd Place", "", "", "", 1.0, 300.0], [1, "3rd Place", "", "", "", 1.0, 200.0]], "ga": [[0, "Assorted snacks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 30.0, 20.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 24.0, 18.0], [0, "Bread rolls", "Sample Mart", "SAMPLE-0101", "Receipt #1", 8.0, 28.0]], "booth": [[0, "Textile paint", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 90.0], [0, "Double-sided tape", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 6.0, 25.0], [0, "Specialty paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 76.0], [0, "Sticker paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 36.0], [0, "Styrofoam board", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 150.0], [0, "Cardboard", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 21.0], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 2.0, 199.0]], "lmcert": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0301", "Receipt #1", 60.0, 15.5], [0, "Biscuits (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 20.0, 60.0], [0, "Wafer bars", "Sample Mart", "SAMPLE-0301", "Receipt #1", 10.0, 56.85], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 4.0, 82.9], [0, "Button pins", "Sample Print Shop", "SAMPLE-0302", "Receipt #2", 100.0, 10.0], [0, "Craft board", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 2.0, 50.0], [0, "Craft sticks", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 20.0], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 45.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 5.0, 100.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0304", "Receipt #4", 16.0, 18.0], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 11.0, 28.85]], "lmsem": [[0, "Pastry box (dozen)", "Sample Bakeshop", "SAMPLE-0401", "Receipt #1", 5.0, 320.0], [0, "Bread assortment", "Sample Bakeshop", "SAMPLE-0402", "Receipt #2", 1.0, 525.0], [0, "Vellum board", "Sample Office Supply", "SAMPLE-0403", "Receipt #3", 30.0, 32.9], [0, "Craft board", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 4.0, 60.0], [0, "Cartolina", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 14.0, 10.0], [0, "Meal set", "Sample Fast Food", "SAMPLE-0405", "Receipt #5", 4.0, 133.0]], "enroll": [], "tech": []};
-const TRACK_ALLOT={"cid": 2000.0, "ga": 1400.0, "booth": 2000.0, "lmcert": 5350.0, "lmsem": 4000.0, "enroll": null, "tech": null};
+if(!DEMO)REQS.length=0; /* live mode starts empty */
+/* first semester: SAMPLE receipts (made-up stores, items and invoice numbers). Every amount is fictional (Dec 22: scaled so no figure
+   matches the chapter's own sheet); the real purchases are not in the app. */
+const TRACK_RC={"cid": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0001", "Receipt #1", 20.0, 12.0], [0, "Bottled water", "Sample Mart", "SAMPLE-0001", "Receipt #1", 24.0, 10.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0001", "Receipt #1", 4.0, 31.2], [0, "Certificate paper", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 4.0, 40.0], [0, "Envelopes", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 3.0, 4.0], [1, "1st Place", "", "", "", 1.0, 400.0], [1, "2nd Place", "", "", "", 1.0, 240.0], [1, "3rd Place", "", "", "", 1.0, 160.0]], "ga": [[0, "Assorted snacks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 30.0, 16.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 24.0, 14.4], [0, "Bread rolls", "Sample Mart", "SAMPLE-0101", "Receipt #1", 8.0, 22.4]], "booth": [[0, "Textile paint", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 72.0], [0, "Double-sided tape", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 6.0, 20.0], [0, "Specialty paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 60.8], [0, "Sticker paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 28.8], [0, "Styrofoam board", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 120.0], [0, "Cardboard", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 16.8], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 2.0, 159.2]], "lmcert": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0301", "Receipt #1", 60.0, 12.4], [0, "Biscuits (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 20.0, 48.0], [0, "Wafer bars", "Sample Mart", "SAMPLE-0301", "Receipt #1", 10.0, 45.48], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 4.0, 66.32], [0, "Button pins", "Sample Print Shop", "SAMPLE-0302", "Receipt #2", 100.0, 8.0], [0, "Craft board", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 2.0, 40.0], [0, "Craft sticks", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 16.0], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 36.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 5.0, 80.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0304", "Receipt #4", 16.0, 14.4], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 11.0, 23.08]], "lmsem": [[0, "Pastry box (dozen)", "Sample Bakeshop", "SAMPLE-0401", "Receipt #1", 5.0, 256.0], [0, "Bread assortment", "Sample Bakeshop", "SAMPLE-0402", "Receipt #2", 1.0, 420.0], [0, "Vellum board", "Sample Office Supply", "SAMPLE-0403", "Receipt #3", 30.0, 26.32], [0, "Craft board", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 4.0, 48.0], [0, "Cartolina", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 14.0, 8.0], [0, "Meal set", "Sample Fast Food", "SAMPLE-0405", "Receipt #5", 4.0, 106.4]], "enroll": [], "tech": []};
+const TRACK_ALLOT={"cid": 1600.0, "ga": 1120.0, "booth": 1600.0, "lmcert": 4280.0, "lmsem": 3200.0, "enroll": null, "tech": null};
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -185,12 +189,16 @@ function remainLine(){const a=Number(S.d.allot)||0,T=total(),n=S.items.length,co
 function renderDock(){
   const d=$("#dock"),liq=AREA==="liq",Dd=D(),st=Dd.step,stg=Dd.stage;$("#dock").classList.toggle("lens-on",LENS&&!document.body.classList.contains("solid"));
   const printBtn=`<button class="ghost" type="button" data-act="print" aria-label="Print"><svg class="i"><use href="#i-print"/></svg><span class="desk-only">Print</span></button>`;
+  /* a sent or approved paper keeps the same three as the preview: Copy as image, Download, Print (Dec 21) */
+  const copyB=`<button class="ghost" type="button" id="copyBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Copy as image"><svg class="i"><use href="#i-image"/></svg><span class="desk-only">Copy as image</span></button>`;
+  const moreB=`<button class="ghost" type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-down"/></svg><span class="desk-only">Download</span><span class="phone-only">More</span></button>`;
+  const back=`<button class="key" type="button" id="homeBtn">Back to ${BACK.label||"Events"}</button>`;
   if(st==="tracker"){const{T,A,over}=semTotals(),df=A-T;
     d.innerHTML=`<div class="tot"><div class="l">Semester ${df<0?"deficit":"excess"}</div><div class="v">${peso(Math.abs(df))}</div><div class="s ${over?"over":"left"}">${over?`${over} ${over===1?"event":"events"} over budget`:"No event over budget"}</div></div><button class="key" type="button" data-to="details">Liquidate an event<svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(st==="details"||st==="program"){
     const nx=liq||st==="program"?"items":"program";
     const hint=liq?(L.req?"Add the receipts":"Choose an approved request"):st==="details"?"Program flow (optional)":"Budget lines";
-    d.innerHTML=`<div class="tot"><div class="l">Next</div><div class="s" style="font-size:13px">${hint}</div></div><button class="key" type="button" data-to="${nx}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;}
+    d.innerHTML=`<div class="tot"><div class="l">Next</div><div class="s" style="font-size:var(--fs-sm)">${hint}</div></div><button class="key" type="button" data-to="${nx}">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(st==="items"){
     if(liq){const r=remainL();
       d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">Actual expense</div><div class="v" id="totV">${peso(L.shown)}</div><div class="s ${r.c}">${r.t}</div></div><button class="key" type="button" data-to="proof">Continue<svg class="i"><use href="#i-arrow"/></svg></button>`;
@@ -199,18 +207,18 @@ function renderDock(){
       d.innerHTML=`<div class="tot" aria-live="polite"><div class="l">${S.d.cohost.on?ORG.short+" share":"Total"}</div><div class="v" id="totV">${peso(S.shown)}</div><div class="s ${r.c}">${r.t}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;
       countTo(total());}}
   else if(st==="proof"){const P=proofState();
-    d.innerHTML=`<div class="tot"><div class="l">${P.need?"Proof":"Next"}</div><div class="s ${P.need?"over":""}" style="font-size:13px">${P.need?`${P.need} ${P.need===1?"ID photo":"ID photos"} missing`:"Preview & print"}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;}
+    d.innerHTML=`<div class="tot"><div class="l">${P.need?"Proof":"Next"}</div><div class="s ${P.need?"over":""}" style="font-size:var(--fs-sm)">${P.need?`${P.need} ${P.need===1?"ID photo":"ID photos"} missing`:"Preview & print"}</div></div><button class="key" type="button" data-to="review">Preview<svg class="i"><use href="#i-arrow"/></svg></button>`;}
   else if(st==="review"){
     d.innerHTML=`<button class="ghost" type="button" id="copyBtn" aria-haspopup="menu" aria-expanded="false" aria-label="Copy as image"><svg class="i"><use href="#i-image"/></svg><span class="desk-only">Copy as image</span></button>
       <button class="ghost" type="button" id="moreBtn" aria-haspopup="menu" aria-expanded="false"><svg class="i"><use href="#i-down"/></svg><span class="desk-only">Download</span><span class="phone-only">More</span></button>
-      ${printBtn}<span style="flex:1"></span><button class="key" type="button" id="submitBtn" aria-label="Send to the Chair"><span>Send<span class="sub-to"> to the Chair</span></span><svg class="i"><use href="#i-arrow"/></svg></button>`;}
+      ${printBtn}<span style="flex:1"></span>${sendSlotHTML(wide()?"Send to the AUF-ACM Chair":"Send")}`;}
   else if(stg===1){
-    d.innerHTML=`<div class="msg"><b>Sent to the Chair</b><span class="desk-only">For signing. The status above updates as it moves.</span></div><button class="ghost" type="button" id="unsend">Undo send</button><button class="key" type="button" id="homeBtn">Back to Events</button>`;}
+    d.innerHTML=`<div class="msg"><b>Sent to the Chair</b><span class="desk-only">For signing. The status above updates as it moves.</span></div>${copyB}${moreB}<button class="ghost" type="button" id="unsend">Undo send</button>${back}`;}
   else if(stg<4){
-    d.innerHTML=`<div class="msg"><b>${STAGE[stg].t}</b><span class="desk-only">${STAGE[stg].s}</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
+    d.innerHTML=`<div class="msg"><b>${STAGE[stg].t}</b><span class="desk-only">${STAGE[stg].s}</span></div>${copyB}${moreB}${printBtn}${back}`;}
   else{
-    d.innerHTML=`<div class="msg"><b>${AREA==="liq"?"Liquidation accepted":"You can start buying"}</b><span class="desk-only">Print it or download it for your records.</span></div>${printBtn}<button class="key" type="button" id="homeBtn">Back to Events</button>`;}
-  sizeLens();
+    d.innerHTML=`<div class="msg"><b>${AREA==="liq"?"Liquidation accepted":S.past?"Approved before the hub":"You can start buying"}</b><span class="desk-only">${S.past&&AREA!=="liq"?"Lines and amounts from the tracker.":"Print it or download it for your records."}</span></div>${copyB}${moreB}${printBtn}${back}`;}
+  prepDock(d);
 }
 function remainL(){const A=lAllot(),T=lActual(),n=lPending();
   if(!L.req)return{t:"No request picked",c:""};
@@ -239,7 +247,11 @@ function lhHTML(){return `<div class="lh" aria-hidden="false">
     <div class="lh-t"><b>AUF - ACM</b><b>Student Chapter</b><span>Angeles University Foundation • College of Computer Studies</span></div></div></div>`;}
 function ftHTML(){return `<div class="ft"><div class="ft-names">${ORG.officers.map(([n,r,c])=>`<div><b>${esc(n)}</b><span>${esc(r)}</span><span>${esc(c)}</span></div>`).join("")}</div>
   <span class="ft-a"></span><span class="ft-b"></span><span class="ft-c"></span><span class="ft-bar"></span></div>`;}
-const page=(body,cls="")=>`<section class="pg${cls?" "+cls:""}"><div class="pg-body">${body}</div></section>`;
+/* the APPROVED stamp sits on the first page of an approved paper only, dated the day the CSC approved it,
+   so it shows on screen, in print and in the PDF alike (src/stamp.js). A sent paper has no stamp. */
+function withStamp(html,d,id){if(!d||d.stage!==4)return html;const at=((d.log||[]).filter(l=>l.to===4).pop()||{}).at;if(!at)return html;
+  return html.replace(/<section class="pg[^"]*">/,m=>m+stampHTML(id,"CSC",new Date(at)));}
+const page=(body,cls="")=>`<section class="pg${cls?" "+cls:""}">${DEMO_MARK}<div class="pg-body">${body}</div></section>`;
 const addressee=title=>`<div class="lt-date">${dToday(D().submitted||undefined)}<br><b>${title}</b></div>
   <div class="lt-to"><b>${esc(ORG.to.name)}</b><br><i>${esc(ORG.to.role)}</i><br>${esc(ORG.to.org)}</div>
   <div class="lt-thru"><span>Through:</span><div><b>${esc(ORG.through.name)}</b><br><i>${esc(ORG.through.role)}</i><br>${esc(ORG.through.org)}</div></div>
@@ -271,7 +283,7 @@ function paperHTML(){const d=S.d,T=total(),co=d.cohost.on,ask=co&&Number(d.cohos
     <p class="lt-p flush">The following table presents the itemized breakdown of the requested budget:</p>
     <table class="pt-table bd-t"><thead><tr><th>Budget Category</th><th>Notes</th><th>Amount</th></tr></thead><tbody>${rows}
       <tr class="pt-tot"><td colspan="2">TOTAL</td><td class="c">${pm(T)}${co?` ${ORG.short} share`:""}</td></tr></tbody></table>`);
-  return p1+p2;}
+  return withStamp(p1+p2,S,"br:"+S.ev);}
 
 /* ================= flows: Budget Requests has two steps, Liquidation keeps three ================= */
 const FLOW={
@@ -291,6 +303,10 @@ function stepOk(k){
   if(k==="details")return !!(S.d.name&&S.d.date&&S.d.purpose.trim());
   if(k==="program")return S.d.program.some(p=>p.seg.trim());
   return S.items.length>0&&S.items.every(priced);}
+/* The Bureau: the routing string on the routing slip, for drafts too: one desk per signer, cyan up to whoever has it now */
+function renderRoute(){const el=$("#railRoute");if(!el)return;const Dd=D(),stg=Dd.stage||0,ret=!!(Dd.log||[]).length&&stg===0&&(Dd.log||[]).slice(-1)[0].to===0&&Dd.log.length>1;
+  const desks=[["Treasurer",stg===0?(ret?"Returned to you":"Drafting"):"Prepared"],["AUF-ACM Chair","Signs"],["Adviser","Notes"],["CSC Treasurer","Receives"],["CSC","Approves"]];
+  el.innerHTML=`<h2>Who has it</h2><ol>${desks.map(([n,v],i)=>{const c=stg===4||i<stg?"past":i===stg?"now":"";return `<li class="${c}"><i aria-hidden="true"></i><b>${n}</b><span>${c==="now"?(i===0?v:"Has it now"):c==="past"?(i===0?"Prepared":"Signed"):"Waiting"}</span></li>`;}).join("")}</ol>`;updateSlip();}
 function renderSteps(){const F=FLOW[AREA],stp=D().step,keys=F.steps.map(s=>s[0]),idx=stp==="done"?keys.length:keys.indexOf(stp),locked=stp==="done",br=true;
   $("#railSteps").innerHTML=F.steps.map(([k,lb],i)=>{const optK=k==="program"||(k==="proof"&&!proofNeeded()),ok=stepOk(k),cur=i===idx,st=ok?"done":cur?"cur":(i<idx&&!optK)?"inc":"todo";
     const opt=optK&&!ok;
@@ -298,6 +314,7 @@ function renderSteps(){const F=FLOW[AREA],stp=D().step,keys=F.steps.map(s=>s[0])
                :(cur?'<span class="cur" aria-hidden="true"></span>':ok?'<span class="ok">Done</span>':(i<idx&&i===0?'<span class="ok" style="color:var(--sun)">Incomplete</span>':""));
     const n=br&&ok?`<svg class="i" aria-hidden="true"><use href="#i-check"/></svg><span class="sr">${i+1}</span>`:(i+1);
     return `<li><button class="rstep" type="button" data-to="${k}" data-st="${st}"${cur?' aria-current="step"':""}${locked?" disabled":""}><span class="n">${n}</span><span class="lb">${!br&&k==="review"?"Review &amp; submit":esc(lb)}</span><span class="mark">${mk}</span></button></li>`;}).join("");
+  renderRoute();
   $("#tbSteps").innerHTML=F.steps.map(([k,lb],i)=>`<li><button class="stepbtn" type="button" data-to="${k}" data-done="${stepOk(k)}"${i===idx?' aria-current="step"':""}${locked?" disabled":""}>${esc(SHORT[lb]||lb)}</button></li>`).join("");}
 function renderStatus(){const Dd=D(),stg=Dd.stage,bd=$("#hdBadge");bd.hidden=false;
   $("#statusBar").hidden=!(Dd.step==="review"||Dd.step==="done");
@@ -347,7 +364,7 @@ function go(step,o={}){queueMicrotask(persist);
     const ok=step==="done"&&Dd.stage===4,apAt=ok&&((Dd.log||[]).filter(l=>l.to===4).pop()||{}).at;
     if(ok)setStamp(new Date(apAt||Date.now()));
     $("#paperBox").classList.toggle("stamped",ok);
-    if(ok)dispatchEvent(new CustomEvent("doc:approved-shown",{detail:{key:(liq?"lr:"+(L.req&&L.req.id):"br:"+S.ev),at:apAt||0}}));
+    if(ok&&!(!liq&&S.past))dispatchEvent(new CustomEvent("doc:approved-shown",{detail:{key:(liq?"lr:"+(L.req&&L.req.id):"br:"+S.ev),at:apAt||0}}));
     $("#paperBtn").setAttribute("aria-label",liq?"Open the report full size":"Open the document full size");
     $("#hintZoom").classList.toggle("phone-only",!liq);$("#hintT").textContent=(touch()?"Tap":"Click")+" the paper to read it full size";}
   if(secs.includes("details")){renderFunds();fit($("#fPurpose"));}
@@ -355,6 +372,7 @@ function go(step,o={}){queueMicrotask(persist);
   if(secs.includes("ldetails"))renderReqs();
   if(secs.includes("lproof"))renderProof();
   $("#device").classList.toggle("trk",liq&&step==="tracker");
+  dispatchEvent(new CustomEvent("hub:where")); /* the sidebar follows the open document (src/hub.js) */
   if(secs.includes("ltracker"))renderTracker();
   renderMeta();renderDock();
   if(!o.noFocus){const h=cur.querySelector("[tabindex='-1']");h&&h.focus({preventScroll:true});}
@@ -456,7 +474,7 @@ document.addEventListener("click",e=>{
   if(e.target.closest("#copyBtn")){toggleCopyPop(e.target.closest("#copyBtn"));return;}
   const ci=e.target.closest("[data-copyimg]");if(ci){closePop();if(ci.dataset.copyimg==="all")copyAllPages();else copyPage(0);return;}
   const a=e.target.closest("[data-act]");if(a){closePop();act(a.dataset.act);return;}
-  if(e.target.closest("#submitBtn")){submit();return;}
+  if(e.target.closest("#submitBtn")){askSend($("#dock"));return;}if(e.target.closest("#sendCancel")){cancelSend($("#dock"));return;}if(e.target.closest("#sendConfirm")){submit();return;}
   if(e.target.closest("#unsend")){D().submitted=null;D().stage=0;D().review=D().marks=null;logStage(D(),0,"Unsent");go("review",{force:true});toast("Unsent. It’s back to draft");return;}
   if(e.target.closest("#homeBtn")){dispatchEvent(new CustomEvent("hub:close"));return;}
   if(!e.target.closest("#morePop,#copyPop,#pastPop"))closePop();});
@@ -478,6 +496,8 @@ function submit(){const liq=AREA==="liq";if(liq&&!L.req){go("review");return;}
   const now=new Date();D().submitted=now;D().stage=1;D().review=D().marks=null;logStage(D(),1);
   go("done",{noFocus:true});sfx("send");
   anim($("#paperBox"),[{transform:"translateY(0)"},{transform:"translateY(-6px)",offset:.45},{transform:"translateY(0)"}],{dur:T.slow});
+  /* The Bureau: the folder is carried one desk along (a short slide to the right), and the routing string reaches the Chair */
+  anim($("#main"),[{transform:"translateX(0)"},{transform:"translateX(14px)",offset:.45},{transform:"translateX(0)"}],{dur:T.slow});
   anim($("#statusBar"),[{opacity:0,transform:"translateY(6px)"},{opacity:1,transform:"none"}],{dur:T.fast,delay:120});
   setTimeout(()=>$("#homeBtn")&&$("#homeBtn").focus(),60);}
 $("#needFix").addEventListener("click",()=>{
@@ -493,8 +513,7 @@ $("#pastBtn").setAttribute("aria-haspopup","menu");$("#pastBtn").setAttribute("a
 $("#pastBtn").addEventListener("click",e=>{e.stopPropagation();const p=$("#pastPop"),btn=$("#pastBtn");if(p.classList.contains("open")){closePop();return;}closePop();
   const L=pastSources();
   p.innerHTML=L.length?L.map(s=>`<button type="button" role="menuitem" data-past="${esc(s.key)}"><span>${esc(s.name)}<small>${esc(s.when)} · ${s.lines.length} ${s.lines.length===1?"line":"lines"} · ${pm(s.lines.reduce((a,l)=>a+l.amt,0))}</small></span></button>`).join(""):`<p class="pop-empty">No past requests with budget lines yet.</p>`;
-  const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
-  p.style.left=Math.max(8,Math.min(r.left-d.left,d.width-p.offsetWidth-8))+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button")?.focus(),20);});
+  popAt(btn,p,true);p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button")?.focus(),20);});
 $("#pastPop").addEventListener("click",e=>{const b=e.target.closest("[data-past]");if(!b)return;const s=pastSources().find(x=>x.key===b.dataset.past);closePop();if(!s)return;
   const before=JSON.stringify({items:S.items,uid:S.uid});
   s.lines.forEach(l=>S.items.push({id:++S.uid,cat:l.cat,note:l.note,amt:l.amt}));saved();renderLedger();renderDock();renderMeta();
@@ -516,12 +535,16 @@ document.addEventListener("keydown",e=>{
   if(e.key==="/"&&D().step===ed&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();$(AREA==="liq"?"#lqa":"#qa").focus();}
   if((e.metaKey||e.ctrlKey)&&e.key==="Enter"&&D().step===ed){e.preventDefault();go("review");}});
 
+/* places a popover above its button, in the device's own px: on a computer the stage is drawn at 90%,
+   so screen measurements are divided by that scale (z is 1 on phones) */
+function popAt(btn,p,clamp){const dev=$("#device"),d=dev.getBoundingClientRect(),r=btn.getBoundingClientRect(),z=d.width/dev.offsetWidth||1;
+  const left=(r.left-d.left)/z;p.style.left=Math.max(8,clamp?Math.min(left,d.width/z-p.offsetWidth-8):left)+"px";p.style.bottom=((d.bottom-r.top)/z+8)+"px";}
 /* popover scales from its trigger */
-function togglePop(btn){const p=$("#morePop");if(p.classList.contains("open")){closePop();return;}closePop();const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
-  p.style.left=Math.max(8,r.left-d.left)+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
+function togglePop(btn){const p=$("#morePop");if(p.classList.contains("open")){closePop();return;}closePop();popAt(btn,p,false);
+  p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
 /* T2: the "Copy as image" choices open above their button, kept inside the screen on narrow phones */
-function toggleCopyPop(btn){const p=$("#copyPop");if(p.classList.contains("open")){closePop();return;}closePop();const d=$("#device").getBoundingClientRect(),r=btn.getBoundingClientRect();
-  p.style.left=Math.max(8,Math.min(r.left-d.left,d.width-p.offsetWidth-8))+"px";p.style.bottom=(d.bottom-r.top+8)+"px";p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
+function toggleCopyPop(btn){const p=$("#copyPop");if(p.classList.contains("open")){closePop();return;}closePop();popAt(btn,p,true);
+  p.style.setProperty("--origin","bottom left");p.classList.add("open");btn.setAttribute("aria-expanded","true");setTimeout(()=>p.querySelector("button").focus(),20);}
 function closePop(){[["#morePop","#moreBtn"],["#copyPop","#copyBtn"],["#pastPop","#pastBtn"]].forEach(([ps,bs])=>{const p=$(ps);if(!p||!p.classList.contains("open"))return;p.classList.remove("open");const b=$(bs);b&&b.setAttribute("aria-expanded","false");});}
 addEventListener("hub:close",()=>closePop());
 
@@ -742,7 +765,7 @@ $("#app").addEventListener("focusout",()=>setTimeout(()=>{if(!/INPUT|TEXTAREA|SE
 $("#app").addEventListener("scroll",()=>$("#topbar").classList.toggle("compact",$("#app").scrollTop>24),{passive:true});
 
 /* ================= [Kai] lens: real edge refraction on the dock, Chromium only ================= */
-const LENS=!!window.chrome&&CSS.supports("backdrop-filter","blur(1px)");
+const LENS=false; // the v3 dock lens; refraction now lives in src/glass.js
 function lensMap(w,h,r){const c=document.createElement("canvas");c.width=w;c.height=h;const x=c.getContext("2d"),img=x.createImageData(w,h),band=Math.min(18,h/3);
   for(let j=0;j<h;j++)for(let i=0;i<w;i++){
     const qx=Math.max(Math.abs(i+.5-w/2)-(w/2-r),0),qy=Math.max(Math.abs(j+.5-h/2)-(h/2-r),0);
@@ -967,7 +990,7 @@ function lpaperHTML(){const G=lGroups(),d=L.d,A=lAllot(),T=lActual(),df=A-T;
   const p2=page(`<h3 class="pt">Liquidation Report</h3>
     <table class="pt-table lq-t"><thead><tr>${th.map(t=>`<th>${t}</th>`).join("")}</tr></thead><tbody>${rows}
     ${L.req?`<tr class="pt-tot"><td colspan="7">TOTAL</td><td class="c">${pm(T)}</td><td class="c">${pm(A)}</td><td class="c">${exc2(df)}</td></tr>`:""}</tbody></table>`,"wide");
-  return p1+p2+proofPagesHTML();}
+  return withStamp(p1+p2+proofPagesHTML(),L,"lr:"+(L.req&&L.req.id));}
 const exc2=v=>v<0?"("+pm(-v)+")":pm(v);
 
 /* ================= proof (optional): winner IDs and other photos, printed after the table ================= */
@@ -1031,7 +1054,7 @@ $("#lrcYes").addEventListener("click",()=>{const snap=JSON.stringify({...L,req:L
   toast("Report cleared",()=>{Object.assign(L,JSON.parse(snap));L.req=REQS.find(x=>x.id===L.req)||null;saved();renderReqs();renderLedgerL();go("details",{noFocus:true,force:true,instant:true});});});
 
 /* ================= area switch: Budget Requests | Liquidation ================= */
-function setArea(a,o={}){if(a===AREA&&!o.force)return;AREA=a;
+function setArea(a,o={}){if(a===AREA&&!o.force)return;AREA=a;$("#device").dataset.folder=a;/* the folder tint follows the document type */
   $$("[data-area]").forEach(b=>{b.removeAttribute("aria-current");if(b.dataset.area===a)b.setAttribute("aria-current","page");});
   $$("[data-state]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.state===D().mode));
   S.offline=D().mode==="offline";setSave(S.offline?"offline":"saved");
@@ -1041,16 +1064,26 @@ function setArea(a,o={}){if(a===AREA&&!o.force)return;AREA=a;
 /* ================= one budget request per event: S is the open one, BRS keeps the others ================= */
 const BRS={};
 const snapS=()=>JSON.parse(JSON.stringify({ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null,marks:S.marks||null,review:S.review||null}));
-function loadS(snap){Object.assign(S,{open:null,mode:"filled",log:[],preparedBy:null,updated:null,marks:null,review:null,...snap,submitted:snap.submitted?new Date(snap.submitted):null});
+function loadS(snap){Object.assign(S,{open:null,mode:"filled",log:[],preparedBy:null,updated:null,marks:null,review:null,past:false,...snap,submitted:snap.submitted?new Date(snap.submitted):null});
   S.shown=total();syncDetails();renderLedger();if(S.submitted)setStamp(S.submitted);}
 function openBR(ev,pre){if(S.ev===ev)return;
-  if(S.ev)BRS[S.ev]=snapS();
+  if(S.ev&&!S.past)BRS[S.ev]=snapS();
   const s=BRS[ev];
   if(s){delete BRS[ev];loadS(s);}
   else loadS({ev,items:[],uid:0,step:"details",stage:0,submitted:null,d:{...blankD(),...(pre||{})},log:[],preparedBy:null,updated:Date.now()});
   persist();}
 const brState=ev=>S.ev===ev?S:(BRS[ev]||null);
-const brList=()=>[...(S.ev?[S.ev]:[]),...Object.keys(BRS)];
+const brList=()=>[...(S.ev&&!S.past?[S.ev]:[]),...Object.keys(BRS)];
+/* an approved budget request from before the app (the sample tracker's own): shown as its paper, read only, never saved as a draft.
+   It carries what the tracker has: the event, its lines and allotted amounts; approved Sep 18, 2026, as the hub lists it (Dec 21). */
+const PAST_AT=Date.parse("2026-09-18T12:00");
+function openPastBR(id){const r=REQS.find(x=>x.id===id);if(!r)return false;
+  if(S.ev&&!S.past)BRS[S.ev]=snapS();
+  const items=(r.items||[]).map(([cat,note,a],k)=>({id:k+1,cat,note:note||"",amt:Number(a)||0}));
+  loadS({ev:"past:"+id,past:true,items,uid:items.length,step:"done",stage:4,submitted:new Date(PAST_AT),
+    d:{...blankD(),name:r.name||"",date:r.date||"",venue:r.venue||"",fund:r.fund?"Other":"",fundOther:r.fund||"",allot:String(reqTot(r))},
+    log:[{to:4,at:PAST_AT,by:"",role:"csc",note:""}],preparedBy:null,updated:PAST_AT});
+  return true;}
 /* a budget request becomes a request you can liquidate. In this draft, sending it (stage 1 or later) counts as
    approved, so the liquidation report follows on by itself with the request's name, date, venue, fund and lines.
    Later edits to the request flow into the report; unsending it turns the report back into a draft. */
@@ -1079,11 +1112,13 @@ function ensureReq(ev,pre={}){let r=REQS.find(x=>x.id===ev);if(r&&r.ok)return r;
   persist();return r;}
 
 /* where × goes: a report opened from the hub closes back to the hub, not the tracker */
-const BACK={hub:false};
+const BACK={hub:false,label:null}; /* label: where "Back to …" returns, when not Events */
 
 /* who prepared it: the first Treasurer who works on a document signs it */
-function stampPreparer(){const d=D(),u=me();if(d&&!d.preparedBy&&u.role==="treasurer"&&(AREA==="req"||L.req))d.preparedBy=u.name;}
-const prep=d=>(d&&d.preparedBy)||ORG.treasurer;
+/* a person, never the placeholder: before sign-in the app used to record "Treasurer" as the preparer (fixed Dec 26, 2026; browsers that saved it are read as nobody yet) */
+const byWhom=d=>d&&d.preparedBy&&d.preparedBy!=="Treasurer"?d.preparedBy:null;
+function stampPreparer(){const d=D(),u=me();if(d&&!byWhom(d)&&getSession()&&workRole()==="treasurer"&&(AREA==="req"||L.req))d.preparedBy=u.name;}
+const prep=d=>byWhom(d)||ORG.treasurer;
 
 /* status log: who moved a document and when */
 function logStage(doc,to,note){const u=me();doc.updated=Date.now();(doc.log||(doc.log=[])).push({to,at:Date.now(),by:u.name,role:u.role,note:note||""});}
@@ -1095,7 +1130,8 @@ function persist(){if(!BOOTED)return;
   syncApproved(); /* every change keeps each liquidation report in step with its budget request */
   const lrs={...LRS};if(L.req)lrs[L.req.id]=snapL();
   const data={v:1,at:Date.now(),area:AREA,
-    S:{ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null,marks:S.marks||null,review:S.review||null},
+    S:S.past?{ev:null,items:[],uid:0,step:"details",stage:0,submitted:null,d:blankD(),log:[]} /* a past request is only looked at */
+      :{ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null,marks:S.marks||null,review:S.review||null},
     BRS:{...BRS},PROV:REQS.filter(r=>r.provisional),L:{step:L.step,req:L.req&&L.req.id},LRS:lrs};
   try{localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){}}
 function loadSaved(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");return d&&d.v===1?d:null;}catch(e){return null;}}
@@ -1104,7 +1140,7 @@ const toDate=v=>v?new Date(v):null;
 function restore(d){
   for(const k in BRS)delete BRS[k];Object.assign(BRS,d.BRS||{});
   for(const r of d.PROV||[]){const i=REQS.findIndex(x=>x.id===r.id);if(i<0)REQS.push(r);else if(!REQS[i].ok)REQS.splice(i,1,r);}
-  if(!d.S.ev)d.S.ev="hack";
+  if(!d.S.ev&&DEMO)d.S.ev="hack";
   syncApproved();
   Object.assign(S,{mode:"filled",open:null,offline:!navigator.onLine,...d.S,submitted:toDate(d.S.submitted)});S.shown=total();syncDetails();renderLedger();
   clearReq();for(const k in LRS)delete LRS[k];
@@ -1125,7 +1161,7 @@ addEventListener("online",()=>{S.offline=false;saved();});
 function setState(m){S.mode=m;S.log=[];S.preparedBy=null;S.ev="hack";for(const k in BRS)delete BRS[k];S.uid=0;S.open=null;S.offline=m==="offline";S.submitted=null;S.stage=0;
   if(m==="empty"){S.items=[];S.d=blankD();}
   else{S.items=SAMPLE.map(s=>({id:++S.uid,...s}));
-    S.d={...blankD(),name:"ACM-AUF Hackathon 2026",date:"2026-11-21",venue:"Computer Laboratory",participants:"AUF CCS Students",allot:m==="over"?"10000":"15000",
+    S.d={...blankD(),name:"Chapter Hackathon 2026",date:"2026-11-21",venue:"Computer Laboratory",participants:"AUF CCS Students",allot:m==="over"?"10000":"15000",
       purpose:SAMPLE_PURPOSE,program:SAMPLE_PROGRAM.map(p=>({...p}))};
     if(m==="attn")S.items.push({id:++S.uid,cat:"Transportation",note:"Van rental for the guest judges",amt:""});}
   S.shown=total();syncDetails();renderLedger();saved();$("#resetConfirm").hidden=true;$$("[data-state]").forEach(b=>b.setAttribute("aria-pressed",b.dataset.state===m));}
@@ -1164,6 +1200,7 @@ if(qs.get("type")){(AREA==="liq"?$("#lqa"):$("#qa")).value=qs.get("type");(AREA=
 /* the hub shell (src/hub.js) drives the flows through this */
 /* for the review screen (src/review.js): the open request as it prints, and a redraw after its values change */
 const brPaper=()=>{const keep=AREA;AREA="req";const h=paperHTML();AREA=keep;return h;};
+const lrPaper=()=>{const keep=AREA;AREA="liq";const h=lpaperHTML();AREA=keep;return h;};
 const refreshBR=()=>{S.shown=total();syncDetails();renderLedger();saved();};
-export const TR={brPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
+export const TR={openPastBR,brPaper,lrPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
   area:()=>AREA,doc:()=>D(),stampFmt};

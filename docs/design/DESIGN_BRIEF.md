@@ -1,5 +1,50 @@
 # SecTreas Hub — DESIGN_BRIEF.md
 
+## v4 · The Bureau (Stage 1 built 2026-12-20; round 4 amendments A–G on 2026-12-21)
+Chosen by Sean from three v2 directions (`prototypes/directions-v2/`). Stage 1 only: sign-in, Events, Inbox, one document (Budget Request / Liquidation Report), and the send, approve and finish moments. Stage 2 screens keep v3 layouts; they only pick up the shared type, sky, sidebar and colours. Styles: `src/bureau.css` (loaded last). Sections 1–12 below are v3 and still hold wherever v4 doesn't override them.
+
+**Concept.** A real office: every document lives in its own blue folder and is carried from desk to desk on one quiet routing string. Every decoration must mean something: the **folder** (document type), the **routing string** (who has it), the **stamp** (approved), the **evening light** (finished). Everything else was cut.
+
+**Unlocked from v3 (Sean, 2026-12-20).** Montserrat is replaced by Inter. The sky photo is replaced by a generated sky. "No pills" is lifted where a design calls for one; Stage 1 uses none. Still locked: no characters, confetti, badges, streaks, fake urgency, shame copy or variable rewards; plain English; sample data only.
+
+**Type: Inter** (matching mindmarket.com as Sean measured it), self-hosted in `public/fonts/` (OFL, licence beside the files): weights 400 / 500 / 700 only, Latin + ₱ subsets of about 27 KB each, 500 and 700 preloaded, Arial metric-matched as the fallback so nothing moves when Inter arrives. ₱ (U+20B1) and tabular figures are in the font (checked in the files; no fallback glyph needed).
+| Use | Setting |
+|---|---|
+| `--fs-display` (sign-in name) | Inter 500, 48–99 px (`clamp`), letter-spacing −0.06em, line-height 0.96 |
+| `--fs-title` (page titles) | Inter 500, 36–52 px (`clamp`), −0.06em (was up to 76 px) |
+| `--fs-xl` (large paragraph) | Inter 500, 26 px (17 px on phones), −0.06em, line-height 1.2 |
+| `--fs-lg` · `--fs-md` | 20 px · 17 px: section figures, item titles |
+| `--fs-body` (body and UI) | Inter 500, 15 px, line-height 1.5; 700 only for emphasis |
+| `--fs-sm` · `--fs-xs` | 13 px · 12 px: meta lines, labels |
+| Money and tables | `font-feature-settings:"tnum"` |
+| The official paper | Arial (the chapter's decision for printed documents), unchanged; certificates keep Libre Baskerville |
+
+**One type system (round 4, E).** Eight named steps, `--fs-xs` to `--fs-display` in `src/styles.css`, used everywhere; weights 400, 500 and 700 only; Inter in every piece of interface text, SVG included. `npm run check` fails on any other family, weight or size (printed pages are exempt: they keep the chapter's formats). Text diet: every string was marked Needed or Redundant and the redundant ones deleted (`docs/design/TEXT_DIET.md`).
+
+**Colour: AUF-ACM logo blues, navy, off-white and white, in soft blocks. No cyan (Sean, round 4, A: it irritates the eyes).** Navy `#0A2342` (sidebar, routing slip, keys); AUF-ACM sky `#62B6F2` (the sky, the active item); pale `#EAF5FD` (list blocks, the document header); mist `#D3EAFA` (folder tabs); folder tints Budget `#CFE7FA`, Liquidation `#B5DDF8`, Minutes `#E3F1FC`, Certificates `#EEF7FE`; stamp ink `#1D4FA8` (also "over budget" and "returned"); white paper. **The routing string** is a quiet line chosen by measurement: ice `#B7CCE0` on navy (9.6:1, saturation 0.40), steel `#577A9E` on white and pale (4.5:1 / 4.1:1, saturation 0.29), deep `#2E4F74` on the sky (3.8:1). Status marks are navy: the shape and the word carry the meaning. Text on navy uses `#BFD9F2` (10.8:1) or white (15.8:1); navy on the sky 7.1:1; stamp ink on white 7.7:1. Swatches: `prototypes/directions-v2/swatches.html`. The printed letterhead keeps its own bars (the chapter's format). `npm run check` fails if cyan returns to the interface.
+
+**Logos (Dec 21, 2026): never recoloured, nothing behind them.** Two transparent files with fixed colours (`src/logo.js`): `logo-on-dark.svg` (white AUF DES, light-blue ACM) on the sidebar and dark surfaces; `logo-on-light.svg` (navy AUF DES, stamp-blue ACM) on the top bar, sign-in and light surfaces. No plate, background, border, shadow, glow or filter. `scripts/logo-check.mjs` fails the build otherwise, including the sidebar logo under 4.5:1.
+
+**The new sky.** A flat AUF-ACM blue with five soft white clouds, all CSS gradients (no photo, nothing to license, no download). The finished moment cross-fades it to an evening navy.
+
+**Shape.** Big blocks 32 px; the navy panels 22–28 px; folders square at the top-left (4 / 18 / 18 / 18) with a 14 px tab; keys and fields 12 px; the paper as before.
+
+**The stamp.** `src/stamp.js` draws APPROVED once per document to a PNG: one stamp-ink blue at 0.85 opacity, multiplied onto the paper; rough edges, uneven ink with small dropouts, heavier ink along one edge; a thick outer and a thin inner border; Inter 700 capitals tracked +6%; second line "CSC · DEC 20 2026" (the day of approval). Tilt −4° to −7° and a small offset come from the document id. It sits on the paper's first page, so it shows on screen, in print and in the PDF; only approved papers get it; screen readers read "Approved by the CSC on December 20, 2026".
+
+**Motion (tokens: 100 / 180 / 320 / 380 / 400 ms, ease-out, transform and opacity only; nothing a person starts runs over 400 ms).**
+- Send: the folder slides one desk to the right and back (320 ms) while the paper lifts; the routing string reaches the next signer.
+- Approve / finish (stamp strike, 360 ms): from 1.2× and 3° past its tilt, contact at 55% held about 100 ms, settles to 1.0 with the smallest overshoot; at contact the sheet dips 2 px and a tighter shadow shows for one beat (180 ms). Plays once per document and approval.
+- Finish: the first time the owner sees the approved paper, the stamp lands on the bright sky; once it settles (520 ms) the office goes to a deep evening navy and a visible pool of white-blue lamp light, centred on the paper, lights it (400 ms opacity). No loop, no particles; it ends when they leave the document.
+- Reduced motion: every movement becomes a 150 ms fade; the stamp appears at once, still textured.
+
+**Glass: controls only (round 4, G; unlocked by Sean on 2026-12-21; approved from `prototypes/directions-v2/glass.html`).** Exactly three places: (a) the document dock (Send / Back / Print), whose "Send to the AUF-ACM Chair" splits into Cancel / Send as the confirm step; (b) the Events List / Grid switch and the Treasurer / Secretary switch, whose lens slides and stretches between options; (c) on phones only, the routing slip and status card, folded into a bar with a grabber above the dock (tap or drag; computers keep the rail). Never on paper, lists, tables, cards, Inbox rows, folders, the sidebar (navy) or the stamp. No glass on glass (the morph counts as one surface); at most three glass surfaces on screen. Look: a blue-white tint (never grey), blur plus saturate, a thin bright rim on the top-left edge, a soft shadow down-right, concentric radii (outer = inner + padding); only the primary action is tinted (navy), no cyan. Legibility: `src/glass.js` raises the tint until every label passes 4.5:1 against what is really behind (busy text counts), and keeps the glass pale. Over navy (the evening finish), 0.87 was checked by eye and no longer read as glass, so the dock is the solid pale-blue bar there. The ladder: 0 opaque (the floor; also for reduced transparency, more contrast and forced colours); 1 blur + saturate inside `@supports`; 2 Chromium only, edge refraction from an SVG map inside `@supports`, written into the DOM before CSS names it, with an id that changes when the map changes. Refraction is never needed for legibility. Motion: the split and merge 380 ms, the lens 240 ms, the slip 320 ms; transform and opacity only; the goo and refraction filters stay still; reduced motion makes each a 150 ms cross-fade. `npm run check` fails if `.glass` appears anywhere else, if glass nests, if more than three show, or if a label on glass drops under 4.5:1. Every other bar, menu and the toast is a solid surface (`.surf`).
+
+**Depth (round 4, B), with a meaning; CSS 3D only.** Lifted = on your desk: on sign-in, the folder that waits on you sits highest, one that is with someone else sits lower, an approved one lies flat, and the board tilts up to 4° toward the pointer. Open = being read: opening a document swings the folder's cover back (300 ms) and lifts the paper out (320 ms). Pressed = approved: the stamp comes down along Z onto the paper, its shadow wide and soft high up and tight at contact. Light from the top left, shadows down-right. Folders are scaled back by what perspective adds, so text keeps its size at rest. Reduced motion: no tilt or swing; the same depths drawn flat with the same shadows.
+
+**Sound (off by default; the sign-in screen asks once, plainly).** Five generated sounds (`docs/design/SOUNDS.md`); the stamp is a 0.3 s thud: a filtered noise burst and a tone falling from 90 to 70 Hz.
+
+---
+
 **Status: Draft v3 — pending anchor lock (Budget Request flow)**
 2026-10-21 · Relocked after v1 was rejected for AI tells. Decisions come from the four-designer council (`COUNCIL.md`), the self-audit (`AUDIT_v1_tells.md`) and the sweep (`TREND_SWEEP_2026-10.md`).
 

@@ -5,9 +5,13 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "vite build",
+    "build": "node scripts/logo-check.mjs && vite build",
     "preview": "vite preview",
-    "check": "node scripts/hub-check.mjs"
+    "check": "node scripts/hub-check.mjs && node scripts/fit-check.mjs",
+    "check:notes": "node scripts/notes-check.mjs",
+    "check:mode": "node scripts/mode-check.mjs",
+    "live": "vite --mode live --port 5176 --strictPort",
+    "check:live": "node scripts/live-check.mjs"
   },
   "devDependencies": {
     "vite": "^6.4.5"

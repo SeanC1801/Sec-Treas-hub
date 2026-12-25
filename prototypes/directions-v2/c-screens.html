@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Round 4 · C · the drawer, the desk and the shelf (mockups, not built)</title>
+<link rel="stylesheet" href="/src/kit.css">
+<link rel="stylesheet" href="/src/screens.css">
+<style>
+/* the page frame only; the screens' layouts are src/screens.css, shared with the app */
+body{margin:0;background:linear-gradient(180deg,#4FA8EC 0%,#62B6F2 55%,#8CCAF5 100%)}
+.c-sec{display:grid;gap:var(--s4);min-width:0}
+.c-head{display:grid;gap:var(--s2);min-width:0}
+.c-acts{display:flex;flex-wrap:wrap;gap:var(--s2)}
+</style>
+</head>
+<body>
+<main class="k k-page">
+  <header class="c-head"><p class="k-kicker">Round 4 · C · mockups, not built</p>
+    <h1 class="k-title">The drawer, the desk and the shelf</h1>
+    <p class="k-meta">Every part comes from the kit. Nothing is cut off: when text is long, the part grows or wraps.</p>
+    <div class="c-acts"><a class="k-btn ghost" id="mode" href="?stress=1">Show the worst-case data</a></div></header>
+
+  <!-- 1 · Budget Tracker: a filing drawer -->
+  <section class="c-sec" aria-labelledby="t1">
+    <div class="c-head"><p class="k-kicker">1st semester, A.Y. 2026–27</p><h2 class="k-title" id="t1">Budget Tracker</h2></div>
+    <div class="k-panel white">
+      <div class="k-stats" id="drStats"></div>
+      <div class="dr-files" id="drFiles"></div>
+      <p class="k-meta">A folder’s height is its allotted budget; the pale ink inside is what was spent. Over budget shows above the dashed line.</p>
+    </div>
+  </section>
+
+  <!-- 2 · Profile: the officer's desk -->
+  <section class="c-sec" aria-labelledby="t2">
+    <div class="c-head"><h2 class="k-title" id="t2">Profile</h2></div>
+    <div class="dk-top">
+      <div class="k-plate" id="dkPlate"></div>
+      <div class="k-panel dk-set"><ul>
+        <li class="k-pair"><b>Sound</b><div class="k-seg" role="radiogroup" aria-label="Sound"><button type="button" role="radio" aria-checked="true">Off</button><button type="button" role="radio" aria-checked="false">On</button></div></li>
+        <li class="k-pair"><b>Motion</b><div class="k-seg" role="radiogroup" aria-label="Motion"><button type="button" role="radio" aria-checked="true">System</button><button type="button" role="radio" aria-checked="false">Full</button><button type="button" role="radio" aria-checked="false">Reduced</button></div></li>
+      </ul></div>
+    </div>
+    <div class="k-panel white"><h3 class="k-h">Who signs</h3><ul id="dkSigs"></ul></div>
+    <div class="k-panel"><h3 class="k-h">Printed in the letterhead footer</h3><div class="dk-offs" id="dkOffs"></div><div class="c-acts"><button class="k-btn ghost" type="button">Add an officer</button><button class="k-btn quiet" type="button">Restore the chapter’s defaults</button></div></div>
+  </section>
+
+  <!-- 3 · Templates and guides: a reference shelf -->
+  <section class="c-sec" aria-labelledby="t3">
+    <div class="c-head"><h2 class="k-title" id="t3">Templates and guides</h2></div>
+    <div class="k-panel"><div class="sh-shelf" id="shFiles"></div></div>
+    <div class="k-folder white sh-guide"><span class="k-tab">Guide</span><div class="k-fbody">
+      <div class="k-seg" role="radiogroup" aria-label="Guide" id="shSeg"><button type="button" role="radio" aria-checked="true" data-v="how">How it works</button><button type="button" role="radio" aria-checked="false" data-v="due">Deadlines</button></div>
+      <ol class="sh-steps" id="shHow"></ol><div class="sh-dues" id="shDue" hidden></div>
+    </div></div>
+  </section>
+</main>
+<script type="module">
+import { segs, stress, peso, esc, mark } from "./kit.js";
+const $ = (s) => document.querySelector(s);
+if (stress) { $("#mode").textContent = "Show the everyday data"; $("#mode").href = "?"; }
+const LONG = "Likha’t Mukha Seminar and Certification Night 2027";
+// ---- the drawer ----
+let EV = [["Code in the Dark", 2000, 1971], ["General Assembly", 1400, 1256], ["College Month Booth", 2000, 2040], ["Likha’t Mukha Certification", 5350, 5300.45], ["Likha’t Mukha Seminar", 4000, 4024], ["Course Enrollment", null, 0], ["TechHorizon", null, 0]];
+if (stress) EV = [...EV, ...EV, ...EV].map(([n, a, s], i) => i % 7 === 3 ? [LONG, 1234567.89, 1198004.1] : i % 7 === 4 ? [n + " at Peña Hall", a && a * 300, s && s * 301] : [n, a, s]);
+const max = Math.max(...EV.map(([, a]) => a || 0)), A = EV.reduce((t, [, a]) => t + (a || 0), 0), S = EV.reduce((t, [, a, s]) => t + (a ? s : 0), 0), nOver = EV.filter(([, a, s]) => a && s > a).length;
+$("#drStats").innerHTML = `<div class="k-stat"><span>Allotted</span><b>${peso(A)}</b></div><div class="k-stat"><span>Spent</span><b>${peso(S)}</b></div><div class="k-stat${S > A ? " over" : ""}"><span>${S > A ? "Deficit" : "Excess"}</span><b>${peso(Math.abs(A - S))}</b></div>${nOver ? `<div class="k-stat"><span>Events</span>${mark("over", String(nOver))}</div>` : ""}`;
+$("#drFiles").innerHTML = EV.map(([n, a, s]) => {
+  if (a == null) return `<div class="k-folder dr-none"><span class="k-tab">${esc(n)}</span><div class="k-fbody" style="--h:72px"><span class="k-meta">No budget yet</span></div></div>`;
+  const over = s > a, h = Math.round(96 + (a / max) * 160), fill = Math.round(Math.min(1, s / a) * 100);
+  return `<div class="k-folder" style="--f:var(--k-f-budget)"><span class="k-tab">${esc(n)}</span><div class="k-fbody" style="--h:${h}px;--fill:${fill}%">${over ? `<div class="dr-over">${mark("over")}<span class="k-num">${peso(s - a)} over</span></div>` : ""}<span class="k-num">${peso(s)} of ${peso(a)}</span>${over ? "" : `<span class="k-meta k-num">${peso(a - s)} left</span>`}</div></div>`;
+}).join("");
+// ---- the desk ----
+const me = stress ? ["Treasurer and Auditor of the AUF-ACM Student Chapter", "Alec Ezekiel M. Dela Peña-Villanueva"] : ["Treasurer", "Test Officer"];
+$("#dkPlate").innerHTML = `<span class="k-plate-role">${esc(me[0])}</span><b class="k-plate-name">${esc(me[1])}</b><span class="k-plate-acc">@auf.edu.ph Google account</span>`;
+let SG = [["Signs", "Lauren Kailey A. Francisco", "AUF-ACM Chair"], ["Notes", "Melissa M. Pantig", "Adviser"], ["Receives", "Alec Ezekiel M. Dela Peña", "CSC Treasurer"], ["Approves", "Wendel B. Lacson", "CSC President"]];
+if (stress) SG = [...SG, ...SG, ...SG].map(([v, n, r], i) => i % 4 === 2 ? [v, n + "-Villanueva y Santos", "CSC Treasurer and Chair of the Finance and Audit Committee"] : [v, n, r]);
+$("#dkSigs").innerHTML = SG.map(([v, n, r]) => `<li class="k-row"><div class="k-row-in"><span class="k-stamp">${v}</span><div class="k-row-main"><b>${esc(n)}</b><span class="k-meta">${esc(r)}</span></div><div class="k-row-end"><button class="k-btn quiet" type="button">Edit</button></div></div></li>`).join("");
+let OF = [["Ms. Melissa Pantig", "ACM Adviser", "BSCS Program Chair"], ["Lauren Kailey A. Francisco", "Chair", "BSCS 3A"], ["Alistaire Marc E. Espinosa", "Vice Chair", "BSCS 3A"], ["Trizy Gabriel N. Nicdao", "Secretary", "BSCS 3A"], ["Alexis Yumi M. Suzuki", "Treasurer", "BSCS 3A"], ["Paul Andrei S. Calma", "P.R.O", "BSCS 4A"]];
+if (stress) OF = [...OF, ...OF, ...OF].map(([n, p, s], i) => i % 6 === 2 ? [n + " Peña-Villanueva", "Vice Chair for External Affairs and Partnerships", s] : [n, p, s]);
+$("#dkOffs").innerHTML = OF.map(([n, p, s]) => `<div class="dk-off"><b>${esc(n)}</b><span class="k-meta">${esc(p)} · ${esc(s)}</span></div>`).join("");
+// ---- the shelf ----
+let FI = [["PNG · Long bond, 8.5 × 13 in", "Chapter letterhead", "var(--k-f-budget)"], ["JPG · A4 landscape", "Certificate background", "var(--k-f-cert)"], ["PNG, transparent", "AUF-ACM logo", "var(--k-f-min)"], ["PNG, transparent", "AUF CCS logo", "var(--k-f-min)"]];
+if (stress) FI = [...FI, ...FI, ...FI].map(([f, n, c], i) => i % 4 === 1 ? [f, "Certificate background for the " + LONG, c] : [f, n, c]);
+$("#shFiles").innerHTML = FI.map(([f, n, c]) => `<div class="k-folder sh-file" style="--f:${c}"><span class="k-tab">${esc(f)}</span><div class="k-fbody"><b>${esc(n)}</b><button class="k-btn ghost" type="button">Download</button></div></div>`).join("");
+let HOW = ["In Events, open an event and tap Budget Request. Send it to the AUF-ACM Chair once every line has an amount.", "The Chair signs, the Adviser notes, the CSC Treasurer receives it and the CSC approves. Record the CSC’s steps here.", "The day after the event, liquidate it: add each receipt, and the winners’ IDs if there were cash prizes.", "Send the liquidation report the same way. Finished documents live in Events."];
+if (stress) HOW = [...HOW, ...HOW, ...HOW];
+$("#shHow").innerHTML = HOW.map((h) => `<li><span>${esc(h)}</span></li>`).join("");
+let DUE = [["Day after", "the event", "Liquidation report", "Due the day after each event."], ["Set per", "event", "Budget request", "Due on the date set in Events → Edit."]];
+if (stress) DUE = [...DUE, ...DUE, ...DUE].map((d, i) => i === 2 ? [d[0], d[1], "Liquidation report for the " + LONG, d[3]] : d);
+$("#shDue").innerHTML = DUE.map(([a, b, t, s]) => `<div class="sh-due"><span class="sh-day"><b>${a}</b>${b}</span><div class="sh-txt"><b>${esc(t)}</b><span class="k-meta">${esc(s)}</span></div></div>`).join("");
+$("#shSeg").addEventListener("pick", (e) => { $("#shHow").hidden = e.detail !== "how"; $("#shDue").hidden = e.detail !== "due"; });
+segs();
+if (location.hash === "#due") document.querySelector('#shSeg [data-v="due"]').click();
+</script>
+</body>
+</html>

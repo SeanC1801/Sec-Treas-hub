@@ -1,0 +1,578 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Glass on controls only · The Bureau · mockup G</title>
+<link rel="preload" href="/fonts/inter-500.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:"Inter";src:url(/fonts/inter-400.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:"Inter";src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700;font-display:swap}
+:root{
+  --navy:#0A2342; --navy-2:#123766; --sky:#62B6F2; --pale:#EAF5FD; --mist:#D3EAFA; --ink:#0B2A4A; --ink-2:#3D5A78; --rule:#D6E6F3; --rail:#BFD9F2;
+  /* glass: a blue-white tint (never grey), blur plus saturate; --g-a is tuned per surface by tune() */
+  --g-tint:236,246,255; --g-a:.66; --g-blur:14px; --g-sat:1.8; --g-solid:#EEF6FE;
+  --p-tint:18,55,102; --p-a:.9;              /* the one tinted thing: the primary action, navy (no cyan on glass) */
+  --rim:inset 1.5px 1.5px 0 rgba(255,255,255,.95), inset -1px -1px 0 rgba(10,35,66,.10); /* light from the top-left */
+  --drop:6px 10px 24px -12px rgba(6,26,51,.5);                                              /* shadow falls down-right */
+  --t-fast:180ms; --t-morph:380ms; --t-card:320ms; --t-lens:240ms; --t-rm:150ms;
+  --ease:cubic-bezier(.22,1,.36,1); --settle:cubic-bezier(.34,1.3,.64,1);
+  font:500 15px/1.5 "Inter",Arial,sans-serif; color:var(--ink);
+}
+*{box-sizing:border-box} body{margin:0;background:#F4F9FE}
+button{font:inherit;color:inherit;cursor:pointer}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+:focus-visible{outline:2px solid var(--navy);outline-offset:3px}
+
+/* ---------- the page around the mockup (opaque, not part of the design) ---------- */
+.top{max-width:1180px;margin:0 auto;padding:32px 24px 8px}
+.top h1{font-size:40px;letter-spacing:-.05em;line-height:1;margin:6px 0 10px;color:var(--navy)}
+.top p{max-width:760px;margin:0 0 8px;color:var(--ink-2)}
+.panel{max-width:1180px;margin:12px auto 0;padding:12px 24px;display:flex;flex-wrap:wrap;gap:10px 22px;align-items:center}
+.panel fieldset{border:0;margin:0;padding:0;display:flex;gap:6px;align-items:center}
+.panel legend{float:left;margin-right:8px;font-size:13px;color:var(--ink-2)}
+.panel label{display:inline-flex;align-items:center;gap:4px;padding:6px 10px;border:1px solid var(--rule);border-radius:10px;background:#fff;font-size:13px;cursor:pointer}
+.panel input{accent-color:var(--navy)}
+.gal{max-width:1180px;margin:0 auto;padding:12px 24px 40px;display:grid;grid-template-columns:minmax(0,1fr) 375px;gap:24px;align-items:start}
+.gal .wide{grid-column:1/-1}
+@media (max-width:900px){.gal{grid-template-columns:1fr}}
+.cap{font-size:13px;color:var(--ink-2);margin:8px 2px 0}
+.cap b{color:var(--navy)}
+.read{font:500 12px/1.4 ui-monospace,Menlo,monospace;color:var(--ink-2);margin:6px 2px 0;min-height:2.8em}
+.read.bad{color:#9b1c1c}
+.spec{max-width:1180px;margin:0 auto;padding:0 24px 60px}
+.spec h2{font-size:24px;letter-spacing:-.04em;color:var(--navy);margin:28px 0 8px}
+.spec table{border-collapse:collapse;font-size:13px;background:#fff}
+.spec td,.spec th{border:1px solid var(--rule);padding:5px 9px;text-align:left;font-variant-numeric:tabular-nums}
+.film figure{margin:0 0 18px}
+.film img{display:block;max-width:100%;border:1px solid var(--rule);border-radius:8px;background:#fff}
+.film figcaption{font-size:13px;color:var(--ink-2);margin-top:4px}
+
+/* ---------- the scenes: the app's own surfaces, all opaque ---------- */
+.frame{position:relative;overflow:hidden;border-radius:18px;box-shadow:0 1px 0 var(--rule),0 18px 40px -26px rgba(6,26,51,.5);isolation:isolate}
+.sky{background-color:var(--sky);background-image:
+  radial-gradient(28% 11% at 22% 18%,rgba(255,255,255,.62),rgba(255,255,255,0) 72%),
+  radial-gradient(20% 8% at 30% 21%,rgba(255,255,255,.5),rgba(255,255,255,0) 70%),
+  radial-gradient(24% 9% at 78% 12%,rgba(255,255,255,.55),rgba(255,255,255,0) 72%),
+  radial-gradient(34% 12% at 88% 58%,rgba(255,255,255,.45),rgba(255,255,255,0) 72%),
+  radial-gradient(26% 10% at 12% 72%,rgba(255,255,255,.4),rgba(255,255,255,0) 72%),
+  linear-gradient(180deg,#4FA8EC 0%,var(--sky) 55%,#8CCAF5 100%)}
+.frame.evening.sky,.frame.evening .sky{background:radial-gradient(70% 60% at 70% 18%,#173E70 0%,var(--navy) 62%,#061A33 100%)}
+.side{position:absolute;left:12px;top:12px;bottom:12px;width:168px;background:var(--navy);border-radius:24px;padding:18px 14px;color:var(--rail)}
+.side b{display:block;color:#fff;margin-bottom:18px}
+.side span{display:block;padding:8px 10px;border-radius:4px 14px 14px 14px;font-size:14px}
+.side span.on{background:var(--sky);color:var(--navy);font-weight:700}
+.paper{background:#fff;font-family:Arial,sans-serif;color:#111;border-radius:4px;box-shadow:4px 8px 22px -14px rgba(6,26,51,.45)}
+.paper h3{font:700 15px Arial;text-align:center;margin:0 0 2px}
+.paper .sub{text-align:center;font-size:12px;color:#333;margin:0 0 14px}
+.paper table{width:100%;border-collapse:collapse;font-size:12.5px}
+.paper td,.paper th{border-bottom:1px solid #d9d9d9;padding:6px 6px;text-align:left}
+.paper td.n,.paper th.n{text-align:right;font-variant-numeric:tabular-nums}
+
+/* A · desktop document */
+.sa{height:560px}
+.sa .main{position:absolute;left:192px;right:0;top:0;bottom:0;overflow:auto;padding:22px 28px 110px;scrollbar-width:none}
+.sa .main::-webkit-scrollbar{display:none}
+.sa .paper{max-width:620px;margin:0 auto;padding:26px 30px}
+.sa[data-bd="paper"] .tail{height:220px}
+.sa[data-bd="paper"] .main{padding-bottom:0}
+.sa[data-bd="sky"] .paper{margin-bottom:180px}
+.sa .tail{height:0}
+.dockwrap{position:absolute;left:192px;right:0;bottom:18px;display:flex;justify-content:center;pointer-events:none}
+.dockwrap>*{pointer-events:auto}
+
+/* B · Events header */
+.sb{height:330px;padding:28px 32px}
+.sb .kick{font-weight:500;color:var(--navy);font-size:14px}
+.sb h2{font:500 56px/.96 "Inter",Arial;letter-spacing:-.06em;color:var(--navy);margin:6px 0 18px}
+.sb .row{display:flex;gap:12px;flex-wrap:wrap;align-items:center;margin-bottom:18px}
+.sb .row .lab{font-size:13px;color:var(--navy);margin-right:-4px}
+.blk{background:var(--pale);border-radius:24px;padding:10px 16px}
+.blk ul{list-style:none;margin:0;padding:0}
+.blk li{display:flex;gap:14px;padding:9px 4px;border-bottom:1px solid var(--rule);font-size:14px}
+.blk li:last-child{border:0}
+.blk li b{width:60px;color:var(--navy)}
+.blk.grid ul{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.blk.grid li{flex-direction:column;gap:2px;background:#fff;border:0;border-radius:4px 14px 14px 14px;padding:12px}
+.blk.grid li b{width:auto}
+
+/* C · phone document */
+.sc{width:375px;height:720px;border-radius:36px}
+.sc .head{position:absolute;left:10px;right:10px;top:10px;height:56px;background:var(--navy);border-radius:20px;color:#fff;display:flex;align-items:center;gap:10px;padding:0 16px;z-index:1}
+.sc .head small{color:var(--rail);display:block;font-size:12px}
+.sc .main{position:absolute;inset:0;overflow:auto;padding:78px 12px 190px;scrollbar-width:none}
+.sc .main::-webkit-scrollbar{display:none}
+.sc .paper{padding:18px 14px}
+
+/* ---------- GLASS: the only three places it appears ---------- */
+/* rung 0, the floor: an opaque blue-white surface (also for reduced transparency and forced colours) */
+.g{background:var(--g-solid);box-shadow:var(--rim),var(--drop);color:var(--navy);position:relative}
+/* rung 1: real glass where the browser can blur what is behind */
+@supports ((-webkit-backdrop-filter:blur(1px)) or (backdrop-filter:blur(1px))){
+  html:not(.solid) .g{background:rgba(var(--g-tint),var(--g-a));
+    -webkit-backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat));backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat))}
+}
+/* rung 2 (Chromium only): edge refraction on small controls. The SVG filter is written into the DOM before --refract names it. */
+@supports (backdrop-filter:url(#x)){
+  html.g-refract:not(.solid) .g[data-refract]{backdrop-filter:blur(var(--g-blur)) saturate(var(--g-sat)) var(--refract,)}
+}
+html.solid .g{background:var(--g-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.g.g-op{background:var(--g-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important} /* tune() could not reach 4.5:1 */
+@media (prefers-reduced-transparency:reduce){.g{background:var(--g-solid)!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}}
+@media (forced-colors:active){.g{background:Canvas!important;border:1px solid CanvasText;backdrop-filter:none!important;box-shadow:none}.lens{background:Highlight!important}.goo{display:none}}
+
+/* a · the dock: a floating glass bar. Outer radius 30 = inner 24 + padding 6 (concentric). */
+.dock{display:flex;gap:6px;align-items:center;padding:6px;border-radius:30px;height:60px}
+.pbtn{height:48px;min-width:48px;border:0;border-radius:24px;padding:0 18px;background:transparent;white-space:nowrap;font-weight:500;color:var(--navy);display:inline-flex;align-items:center;justify-content:center;gap:8px}
+.pbtn.ghost:hover{background:rgba(10,35,66,.06)}
+.pbtn.round{padding:0;width:48px}
+.pbtn svg{width:20px;height:20px;flex:none}
+.pbtn.primary{background:rgba(var(--p-tint),var(--p-a));color:#fff;box-shadow:inset 1.5px 1.5px 0 rgba(255,255,255,.28),2px 4px 10px -6px rgba(6,26,51,.6)}
+html.solid .pbtn.primary,.g-op .pbtn.primary{background:var(--navy)}
+.slot{position:relative;height:48px}
+.slot>.one,.slot>.pair,.slot>.done{position:absolute;inset:0;display:flex;gap:6px;justify-content:center}
+.slot>.one .pbtn,.slot>.done .pbtn{width:100%}
+.slot [inert]{opacity:0}
+.goo{position:absolute;inset:-14px;filter:url(#goo-v1);pointer-events:none;opacity:0}
+.goo i{position:absolute;top:14px;height:48px;border-radius:24px;background:rgb(var(--p-tint));transform-origin:50% 50%}
+.dock .side-acts{display:flex;gap:6px;transition:opacity var(--t-fast) var(--ease)}
+.dock.confirming .side-acts{opacity:.45}
+
+/* b · the segmented control. Track radius 22 = lens radius 18 + padding 4. The lens is the track's own thicker glass, not a second layer. */
+.seg{display:inline-flex;padding:0;border-radius:22px;height:44px;position:relative}
+.seg button{position:relative;z-index:1;border:0;background:transparent;height:44px;padding:0 18px;color:var(--ink-2);font-weight:500;border-radius:22px}
+.seg button[aria-checked="true"]{color:var(--navy)}
+.lens{position:absolute;top:4px;left:0;height:36px;border-radius:18px;background:rgba(255,255,255,.86);
+  box-shadow:inset 1.5px 1.5px 0 #fff,inset -1px -1px 0 rgba(10,35,66,.12),2px 3px 8px -4px rgba(6,26,51,.45);transform-origin:0 50%;pointer-events:none}
+
+/* c · phone: the routing slip collapses into a bar with a grabber. The clip box is not glass; only .slip is. */
+.slipbox{position:absolute;left:12px;right:12px;bottom:84px;height:300px;overflow:hidden;border-radius:0 0 26px 26px;pointer-events:none}
+.slip{position:absolute;left:0;right:0;bottom:0;height:300px;border-radius:26px;padding:0 16px 14px;pointer-events:auto;touch-action:none;box-shadow:var(--rim)}
+.slipshade{position:absolute;left:12px;right:12px;bottom:84px;height:300px;border-radius:26px;box-shadow:var(--drop);transform-origin:50% 100%;pointer-events:none}
+.slip .grab{display:block;width:100%;height:52px;border:0;background:transparent;padding:0;text-align:left;position:relative;color:var(--navy);touch-action:none}
+.slip .grab::before{content:"";position:absolute;left:50%;top:6px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:rgba(10,35,66,.35)}
+.slip .grab span{display:block;padding-top:12px;font-weight:500}
+.slip .grab span em{font-style:normal;color:var(--ink-2)}
+.slip .body{opacity:1}
+.slip ol{list-style:none;margin:2px 0 0;padding:0}
+.slip li{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:10px;font-size:14px}  /* row radius 10 = slip 26 − padding 16 */
+.slip li.now{background:rgba(255,255,255,.7);font-weight:700}
+.slip li svg{width:16px;height:16px;flex:none;color:var(--navy)}
+.slip li i{font-style:normal;color:var(--ink-2);margin-left:auto;font-size:13px;font-weight:500}
+.sc .dockwrap{left:12px;right:12px;bottom:14px}
+.sc .dock{width:100%}
+.sc .slot{flex:1}
+</style>
+</head>
+<body>
+<!-- Filters live in the DOM before any CSS names them (no flash of no-filter). Ids carry a version: Safari caches filters by id. -->
+<svg id="fx" width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <filter id="goo-v1" x="-20%" y="-60%" width="140%" height="220%" color-interpolation-filters="sRGB">
+      <feGaussianBlur in="SourceGraphic" stdDeviation="7" result="b"/>
+      <feColorMatrix in="b" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 24 -11"/>
+    </filter>
+    <symbol id="m-done" viewBox="0 0 16 16"><g transform="rotate(-8 8 8)" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round"><rect x="2" y="2" width="12" height="12" rx="2"/><path d="M5 8.2l2 2 4-4.4"/></g></symbol>
+    <symbol id="m-now" viewBox="0 0 16 16"><path d="M2.5 5V4a1 1 0 0 1 1-1H6l1.4 1.4h5.1a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" fill="currentColor"/></symbol>
+    <symbol id="m-todo" viewBox="0 0 16 16"><path d="M2.5 5V4a1 1 0 0 1 1-1H6l1.4 1.4h5.1a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></symbol>
+    <symbol id="i-back" viewBox="0 0 20 20"><path d="M12 4l-6 6 6 6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-print" viewBox="0 0 20 20"><g fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"><path d="M6 7V3h8v4"/><rect x="3" y="7" width="14" height="7" rx="2"/><path d="M6 12h8v5H6z"/></g></symbol>
+  </defs>
+</svg>
+
+<header class="top">
+  <p><b>Mockup G</b> · The Bureau · a little Liquid Glass, controls only · not in the app yet</p>
+  <h1>Glass on three controls, and nowhere else</h1>
+  <p>(a) The document dock floats as glass; "Send to the AUF-ACM Chair" stretches and splits into Cancel and Send, the way the Select pill splits in clip 1. (b) The Treasurer / Secretary and List / Grid switches are glass with a lens that slides and stretches. (c) On a phone the routing slip folds into a bar with a grabber, as the card does in clip 2. Paper, lists, folders, the sidebar and the stamp stay solid.</p>
+</header>
+
+<form class="panel" id="panel" onsubmit="return false">
+  <fieldset><legend>Motion</legend>
+    <label><input type="radio" name="motion" value="system" checked> System</label>
+    <label><input type="radio" name="motion" value="full"> Full</label>
+    <label><input type="radio" name="motion" value="reduced"> Reduced</label></fieldset>
+  <fieldset><legend>Glass</legend>
+    <label><input type="radio" name="glass" value="system" checked> System</label>
+    <label><input type="radio" name="glass" value="solid"> Solid (rung 0)</label></fieldset>
+  <fieldset><legend>Refraction</legend>
+    <label><input type="radio" name="refr" value="auto" checked> Auto</label>
+    <label><input type="radio" name="refr" value="off"> Off</label></fieldset>
+  <fieldset><legend>Under the dock</legend>
+    <label><input type="radio" name="bd" value="rows" checked> Paper rows</label>
+    <label><input type="radio" name="bd" value="paper"> White paper</label>
+    <label><input type="radio" name="bd" value="sky"> Light sky</label>
+    <label><input type="radio" name="bd" value="navy"> Navy</label></fieldset>
+</form>
+
+<main class="gal">
+  <div class="wide">
+    <section class="frame sky sa" id="sa" data-bd="rows" aria-label="(a) Desktop document with the glass dock">
+      <div class="side"><b>SecTreas Hub</b><span>Events</span><span class="on">Inbox</span><span>Budget Tracker</span><span>Profile</span></div>
+      <div class="main" id="saMain">
+        <article class="paper">
+          <h3>AUF-ACM Student Chapter</h3><p class="sub">Budget Request · Christmas Party · December 19, 2026</p>
+          <table><thead><tr><th>Item</th><th class="n">Qty</th><th class="n">Unit cost</th><th class="n">Amount</th></tr></thead><tbody id="saRows"></tbody></table>
+          <div class="tail"></div>
+        </article>
+      </div>
+      <div class="dockwrap" id="saDock"></div>
+    </section>
+    <p class="read" id="readA"></p>
+  </div>
+  <div>
+    <section class="frame sky sb" id="sb" aria-label="(b) Events header with glass switches">
+      <div class="kick">AUF-ACM Student Chapter</div>
+      <h2>Events</h2>
+      <div class="row">
+        <div class="g seg" data-refract role="radiogroup" aria-label="Work as"><span class="lens" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="true" data-v="tr">Treasurer</button><button type="button" role="radio" aria-checked="false" data-v="se">Secretary</button></div>
+        <div class="g seg" data-refract role="radiogroup" aria-label="View"><span class="lens" aria-hidden="true"></span>
+          <button type="button" role="radio" aria-checked="true" data-v="list">List</button><button type="button" role="radio" aria-checked="false" data-v="grid">Grid</button></div>
+      </div>
+      <div class="blk" id="sbList"><ul>
+        <li><b>Dec 19</b><span>Christmas Party</span></li>
+        <li><b>Jan 24</b><span>Code in the Dark</span></li>
+        <li><b>Feb 14</b><span>ACM-AUF Hackathon 2027</span></li></ul></div>
+    </section>
+    <p class="read" id="readB"></p>
+  </div>
+
+  <div>
+    <section class="frame sky sc" id="sc" aria-label="(c) Phone document with the routing slip bar">
+      <div class="head"><svg width="20" height="20" aria-hidden="true"><use href="#i-back"/></svg><div><small>Christmas Party</small>Budget Request</div></div>
+      <div class="main"><article class="paper"><h3>AUF-ACM Student Chapter</h3><p class="sub">Budget Request · December 19, 2026</p>
+        <table><thead><tr><th>Item</th><th class="n">Amount</th></tr></thead><tbody id="scRows"></tbody></table></article></div>
+      <div class="slipshade" id="shade" aria-hidden="true"></div>
+      <div class="slipbox"><div class="g slip" id="slip">
+        <button type="button" class="grab" id="grab" aria-expanded="false" aria-controls="slipBody"><span>With the Adviser <em>· 3 of 5</em></span></button>
+        <div class="body" id="slipBody">
+          <ol>
+            <li><svg aria-hidden="true"><use href="#m-done"/></svg>Treasurer<i>Sent Dec 15</i></li>
+            <li><svg aria-hidden="true"><use href="#m-done"/></svg>AUF-ACM Chair<i>Signed Dec 16</i></li>
+            <li class="now"><svg aria-hidden="true"><use href="#m-now"/></svg>Adviser<i>Has it</i></li>
+            <li><svg aria-hidden="true"><use href="#m-todo"/></svg>CSC Treasurer<i>Next</i></li>
+            <li><svg aria-hidden="true"><use href="#m-todo"/></svg>CSC<i>Last</i></li>
+          </ol></div>
+      </div></div>
+      <div class="dockwrap" id="scDock"></div>
+    </section>
+    <p class="read" id="readC"></p>
+  </div>
+</main>
+
+<section class="spec">
+  <h2>Legibility: text on glass, worst backdrops</h2>
+  <p class="cap">tune() reads what sits under each glass surface, then raises the tint until every label passes 4.5:1 and the glass itself stays pale blue (over navy a thin tint turns slate grey, so it goes up to about 0.87 there). If even the highest tint (0.94) can't pass, the surface drops to the opaque rung. A backdrop with text under it (paper rows) counts as busy and gets 0.06 more tint.</p>
+  <div id="ctab"></div>
+  <h2>Filmstrips (each morph paused and stepped in headless Brave, tiled by ffmpeg; read left to right, top to bottom)</h2>
+  <div class="film" id="film">
+    <figure><img src="shots/glass-a-send.png" alt="Filmstrip: the Send pill stretches and splits into Cancel and Send"><figcaption>(a) Send → Cancel / Send, 380 ms, one frame every 38 ms (desktop dock over paper rows)</figcaption></figure>
+    <figure><img src="shots/glass-a-cancel.png" alt="Filmstrip: Cancel and Send merge back into one Send pill"><figcaption>(a) Cancel: the pair merges back, 380 ms, one frame every 38 ms</figcaption></figure>
+    <figure><img src="shots/glass-b-lens.png" alt="Filmstrip: the lens slides from Treasurer to Secretary and stretches on the way"><figcaption>(b) The lens slides and stretches, 240 ms, one frame every 30 ms</figcaption></figure>
+    <figure><img src="shots/glass-c-collapse.png" alt="Filmstrip: the routing slip folds down into a bar with a grabber"><figcaption>(c) Slip → bar, 320 ms, one frame every 40 ms</figcaption></figure>
+    <figure><img src="shots/glass-c-expand.png" alt="Filmstrip: the bar grows back into the routing slip"><figcaption>(c) Bar → slip, 320 ms, one frame every 40 ms</figcaption></figure>
+    <figure><img src="shots/glass-a-send-reduced.png" alt="Filmstrip: with reduced motion, Send cross-fades to the pair"><figcaption>Reduced motion: every morph is a 150 ms cross-fade, one frame every 25 ms</figcaption></figure>
+  </div>
+</section>
+
+<script type="module">
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const html = document.documentElement;
+
+/* ---------- prefs from the panel ---------- */
+const P = { motion: "system", glass: "system", refr: "auto", bd: "rows" };
+const reduced = () => P.motion === "reduced" || (P.motion === "system" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+$("#panel").addEventListener("change", (e) => { P[e.target.name] = e.target.value; apply(); });
+function apply() {
+  html.classList.toggle("solid", P.glass === "solid");
+  html.classList.toggle("g-refract", P.refr === "auto" && refractOK);
+  $("#sa").dataset.bd = P.bd; $("#sa").classList.toggle("evening", P.bd === "navy");
+  const m = $("#saMain"); m.scrollTop = P.bd === "rows" ? 0 : m.scrollHeight;
+  requestAnimationFrame(tuneAll);
+}
+
+/* ---------- sample paper ---------- */
+const ITEMS = [["Venue reservation", 1, 1500], ["Sound system rental", 1, 1200], ["Tarpaulin 3×6 ft", 2, 360], ["Name tags", 60, 6], ["Certificates (Long bond)", 60, 9], ["Snacks for volunteers", 20, 75], ["Bottled water (case)", 4, 210], ["Raffle prizes", 5, 300], ["Decorations", 1, 850], ["Extension cords", 3, 180], ["Masking tape", 4, 45], ["Printing, programmes", 80, 4], ["Photographer's meal", 2, 150], ["Transport, supplies", 1, 400], ["Contingency", 1, 500]];
+const peso = (n) => "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2 });
+$("#saRows").innerHTML = ITEMS.map(([i, q, u]) => `<tr><td>${i}</td><td class="n">${q}</td><td class="n">${peso(u)}</td><td class="n">${peso(q * u)}</td></tr>`).join("");
+$("#scRows").innerHTML = ITEMS.map(([i, q, u]) => `<tr><td>${i}</td><td class="n">${peso(q * u)}</td></tr>`).join("");
+
+/* ---------- animation helper: WAAPI, transform and opacity only, every part of a morph starts in the same tick ---------- */
+const parts = [];
+function a(el, frames, dur, delay = 0, easing = "cubic-bezier(.22,1,.36,1)") {
+  const an = el.animate(frames, { duration: dur, delay, easing, fill: "both" }); parts.push(an); return an;
+}
+const settle = (list) => Promise.all(list.map((x) => x.finished.catch(() => {}))).then(() => list.forEach((x) => x.cancel()));
+
+/* =========================================================
+   (a) the dock: Send → Cancel / Send (clip 1), and back
+   ========================================================= */
+function makeDock(host, phone) {
+  host.innerHTML = `<div class="g dock" data-refract role="toolbar" aria-label="Document actions">
+    <div class="side-acts">
+      <button class="pbtn ghost ${phone ? "round" : ""}" type="button" aria-label="Back to draft">${phone ? `<svg aria-hidden="true"><use href="#i-back"/></svg>` : "Back to draft"}</button>
+      <button class="pbtn ghost ${phone ? "round" : ""}" type="button" aria-label="Print"><svg aria-hidden="true"><use href="#i-print"/></svg>${phone ? "" : "Print"}</button>
+    </div>
+    <div class="slot">
+      <div class="one"><button class="pbtn primary" type="button" data-send>Send to the AUF-ACM Chair</button></div>
+      <div class="pair" inert><button class="pbtn ghost" type="button" data-cancel>Cancel</button><button class="pbtn primary" type="button" data-confirm>Send</button></div>
+      <div class="done" inert><button class="pbtn ghost" type="button" data-unsend>Sent · Unsend</button></div>
+      <div class="goo" aria-hidden="true"><i class="b0"></i><i class="b1"></i><i class="b2"></i></div>
+    </div>
+    <p class="sr" aria-live="polite" data-live></p></div>`;
+  const dock = $(".dock", host), slot = $(".slot", dock), one = $(".one", slot), pair = $(".pair", slot), done = $(".done", slot), goo = $(".goo", slot);
+  const [b0, b1, b2] = $$("i", goo), live = $("[data-live]", dock), acts = $(".side-acts", dock);
+  // the slot is as wide as the wider of its two states; both centre in it
+  const meas = (t) => { const b = document.createElement("button"); b.className = "pbtn"; b.style.cssText = "position:absolute;visibility:hidden"; b.textContent = t; dock.appendChild(b); const w = Math.ceil(b.getBoundingClientRect().width); b.remove(); return w; };
+  const wOne = meas("Send to the AUF-ACM Chair"), wC = meas("Cancel"), wS = meas("Send");
+  const W = Math.max(wOne, wC + 6 + wS); if (!phone) slot.style.width = W + "px";
+  const geo = () => { const sw = slot.clientWidth, one = Math.min(Math.max(wOne, W), sw), pw = wC + 6 + wS, px = (sw - pw) / 2;
+    return { sw, one: [(sw - one) / 2, one], c: [px, wC], s: [px + wC + 6, wS] }; };
+  const place = () => { const g = geo(); [[b0, g.one], [b1, g.c], [b2, g.s]].forEach(([b, [x, w]]) => { b.style.left = 14 + x + "px"; b.style.width = w + "px"; });
+    $$(".pair .pbtn", slot)[0].style.width = wC + "px"; $$(".pair .pbtn", slot)[1].style.width = wS + "px"; };
+  place(); addEventListener("resize", place);
+  let state = "one";
+  const show = (el) => { [one, pair, done].forEach((x) => (x.inert = x !== el)); };
+
+  // forward: one pill → stretches → bumps → two pills (clip 1, compressed from ~900 ms to 380 ms)
+  function split(from, to, focus) {
+    parts.length = 0; place(); const g = geo(), D = 380;
+    if (reduced()) { a(from, [{ opacity: 1 }, { opacity: 0 }], 150); a(to, [{ opacity: 0 }, { opacity: 1 }], 150); }
+    else {
+      const cx = g.one[0] + g.one[1] / 2, dc = cx - (g.c[0] + g.c[1] / 2), ds = cx - (g.s[0] + g.s[1] / 2);
+      a(from, [{ opacity: 1 }, { opacity: 0 }], 90);
+      a(goo, [{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1, offset: .8 }, { opacity: 0 }], D, 0, "linear");
+      a(b0, [{ transform: "scaleX(1)", opacity: 1 }, { transform: "scaleX(.9)", opacity: 1, offset: .35 }, { transform: "scaleX(.35)", opacity: 0 }], 220, 40);
+      a(b1, [{ transform: `translateX(${dc}px) scaleX(.5)`, opacity: 0 }, { transform: `translateX(${dc * .35}px) scaleX(.95)`, opacity: 1, offset: .35 }, { transform: "translateX(0) scaleX(1)", opacity: 1 }], 300, 60, "cubic-bezier(.34,1.25,.64,1)");
+      a(b2, [{ transform: `translateX(${ds}px) scaleX(.5)`, opacity: 0 }, { transform: `translateX(${ds * .35}px) scaleX(.95)`, opacity: 1, offset: .35 }, { transform: "translateX(0) scaleX(1)", opacity: 1 }], 300, 60, "cubic-bezier(.34,1.25,.64,1)");
+      a(to, [{ opacity: 0 }, { opacity: 1 }], 110, 270);
+    }
+    show(to); dock.classList.add("confirming"); acts.inert = true;
+    const list = parts.slice(); settle(list).then(() => { from.style.opacity = ""; }); focus?.focus({ preventScroll: true });
+    return list;
+  }
+  // backward: two pills → merge → one pill
+  function merge(from, to, focus) {
+    parts.length = 0; place(); const g = geo(), D = 380;
+    if (reduced()) { a(from, [{ opacity: 1 }, { opacity: 0 }], 150); a(to, [{ opacity: 0 }, { opacity: 1 }], 150); }
+    else {
+      const cx = g.one[0] + g.one[1] / 2, dc = cx - (g.c[0] + g.c[1] / 2), ds = cx - (g.s[0] + g.s[1] / 2);
+      a(from, [{ opacity: 1 }, { opacity: 0 }], 90);
+      a(goo, [{ opacity: 0 }, { opacity: 1, offset: .18 }, { opacity: 1, offset: .8 }, { opacity: 0 }], D, 0, "linear");
+      a(b1, [{ transform: "translateX(0) scaleX(1)", opacity: 1 }, { transform: `translateX(${dc * .7}px) scaleX(.9)`, opacity: 1, offset: .6 }, { transform: `translateX(${dc}px) scaleX(.5)`, opacity: 0 }], 260, 30);
+      a(b2, [{ transform: "translateX(0) scaleX(1)", opacity: 1 }, { transform: `translateX(${ds * .7}px) scaleX(.9)`, opacity: 1, offset: .6 }, { transform: `translateX(${ds}px) scaleX(.5)`, opacity: 0 }], 260, 30);
+      a(b0, [{ transform: "scaleX(.4)", opacity: 0 }, { transform: "scaleX(1.04)", opacity: 1, offset: .7 }, { transform: "scaleX(1)", opacity: 1 }], 240, 120, "cubic-bezier(.34,1.25,.64,1)");
+      a(to, [{ opacity: 0 }, { opacity: 1 }], 110, 270);
+    }
+    show(to); dock.classList.toggle("confirming", to === pair); acts.inert = to === pair;
+    const list = parts.slice(); settle(list).then(() => { from.style.opacity = ""; }); focus?.focus({ preventScroll: true });
+    return list;
+  }
+  const api = {
+    toPair() { if (state !== "one") return []; state = "pair"; live.textContent = "Send to the AUF-ACM Chair? Choose Send to confirm, or Cancel."; return split(one, pair, $("[data-cancel]", pair)); },
+    cancel() { if (state !== "pair") return []; state = "one"; live.textContent = "Not sent."; return merge(pair, one, $("[data-send]", one)); },
+    confirm() { if (state !== "pair") return []; state = "done"; live.textContent = "Sent to the AUF-ACM Chair."; return merge(pair, done, $("[data-unsend]", done)); },
+    reset() { state = "one"; show(one); dock.classList.remove("confirming"); acts.inert = false; [one, pair, done].forEach((x) => (x.style.opacity = "")); live.textContent = ""; },
+    dock,
+  };
+  dock.addEventListener("click", (e) => {
+    if (e.target.closest("[data-send]")) api.toPair();
+    else if (e.target.closest("[data-cancel]")) api.cancel();
+    else if (e.target.closest("[data-confirm]")) api.confirm();
+    else if (e.target.closest("[data-unsend]")) { live.textContent = "Unsent. Back to draft."; api.reset(); $("[data-send]", one).focus(); }
+  });
+  dock.addEventListener("keydown", (e) => { if (e.key === "Escape" && state === "pair") api.cancel(); });
+  return api;
+}
+let dockA, dockC;
+
+/* =========================================================
+   (b) the segmented switch: a lens that slides and stretches
+   ========================================================= */
+function makeSeg(seg, onPick) {
+  const lens = $(".lens", seg), btns = $$("button", seg);
+  const at = (b) => [b.offsetLeft + 4, b.offsetWidth - 8];
+  const put = (b) => { const [x, w] = at(b); lens.style.width = w + "px"; lens.style.transform = `translateX(${x}px)`; };
+  put(btns.find((b) => b.getAttribute("aria-checked") === "true"));
+  function pick(b) {
+    const cur = btns.find((x) => x.getAttribute("aria-checked") === "true"); if (b === cur) return [];
+    btns.forEach((x) => x.setAttribute("aria-checked", x === b));
+    const [x0, w0] = at(cur), [x1, w1] = at(b); lens.style.width = w1 + "px"; parts.length = 0;
+    if (reduced()) { a(lens, [{ opacity: 0 }, { opacity: 1 }], 150); lens.style.transform = `translateX(${x1}px)`; }
+    else {
+      const left = Math.min(x0, x1), span = Math.max(x0 + w0, x1 + w1) - left, mx = left + (span - span * .78) / 2;
+      a(lens, [{ transform: `translateX(${x0}px) scaleX(${w0 / w1}) scaleY(1)` },
+               { transform: `translateX(${mx}px) scaleX(${(span * .78) / w1}) scaleY(.9)`, offset: .45 },
+               { transform: `translateX(${x1}px) scaleX(1) scaleY(1)` }], 240, 0, "cubic-bezier(.3,1.2,.5,1)");
+      lens.style.transform = `translateX(${x1}px)`;
+    }
+    onPick?.(b.dataset.v); return parts.slice();
+  }
+  seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (b) pick(b); });
+  seg.addEventListener("keydown", (e) => { const i = btns.indexOf(document.activeElement); if (i < 0) return;
+    const d = e.key === "ArrowRight" || e.key === "ArrowDown" ? 1 : e.key === "ArrowLeft" || e.key === "ArrowUp" ? -1 : 0; if (!d) return;
+    e.preventDefault(); const n = btns[(i + d + btns.length) % btns.length]; n.focus(); pick(n); });
+  btns.forEach((b) => (b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1));
+  seg.addEventListener("click", () => btns.forEach((b) => (b.tabIndex = b.getAttribute("aria-checked") === "true" ? 0 : -1)));
+  return { pick, btns, relayout: () => put(btns.find((b) => b.getAttribute("aria-checked") === "true")) };
+}
+const [segRole, segView] = $$("#sb .seg").map((s, i) => makeSeg(s, i === 1 ? (v) => {
+  const l = $("#sbList"); a(l, [{ opacity: 0 }, { opacity: 1 }], 150); l.classList.toggle("grid", v === "grid"); } : null));
+
+/* =========================================================
+   (c) phone: the routing slip folds into a bar (clip 2), tap or drag
+   ========================================================= */
+const slip = $("#slip"), grab = $("#grab"), body = $("#slipBody");
+const H = 300, BAR = 52, DOWN = H - BAR, shade = $("#shade"); let open = false, y = DOWN;
+const sc = (v) => `scaleY(${(H - Math.max(0, Math.min(DOWN, v))) / H})`;
+const setY = (v) => { y = v; slip.style.transform = `translateY(${v}px)`; shade.style.transform = sc(v); };
+setY(DOWN); body.style.opacity = "0"; body.inert = true;
+function slipTo(toOpen) {
+  parts.length = 0; const from = y, to = toOpen ? 0 : DOWN; open = toOpen; grab.setAttribute("aria-expanded", toOpen); body.inert = !toOpen;
+  if (reduced()) { a(slip, [{ opacity: 0, transform: `translateY(${to}px)` }, { opacity: 1, transform: `translateY(${to}px)` }], 150); a(body, [{ opacity: toOpen ? 0 : 1 }, { opacity: toOpen ? 1 : 0 }], 150); }
+  if (!reduced()) a(shade, [{ transform: sc(from) }, { transform: sc(to) }], 320, 0, toOpen ? "cubic-bezier(.3,.7,.2,1)" : "cubic-bezier(.4,0,.2,1)");
+  if (reduced()) {} else if (toOpen) { a(slip, [{ transform: `translateY(${from}px) scaleX(.97)` }, { transform: "translateY(-6px) scaleX(1.005)", offset: .7 }, { transform: "translateY(0) scaleX(1)" }], 320, 0, "cubic-bezier(.3,.7,.2,1)");
+    a(body, [{ opacity: 0 }, { opacity: 1 }], 180, 120); }
+  else { a(body, [{ opacity: 1 }, { opacity: 0 }], 120); a(slip, [{ transform: `translateY(${from}px) scaleX(1)` }, { transform: `translateY(${DOWN}px) scaleX(.97)`, offset: .85 }, { transform: `translateY(${DOWN}px) scaleX(1)` }], 320, 0, "cubic-bezier(.4,0,.2,1)"); }
+  setY(to); body.style.opacity = toOpen ? "1" : "0";
+  const list = parts.slice(); settle(list).then(tuneAll); return list;
+}
+let drag = null;
+grab.addEventListener("pointerdown", (e) => { drag = { y0: e.clientY, from: y, moved: 0, t: performance.now() }; grab.setPointerCapture(e.pointerId); });
+grab.addEventListener("pointermove", (e) => { if (!drag) return; const dy = e.clientY - drag.y0; drag.moved = Math.max(drag.moved, Math.abs(dy));
+  let v = drag.from + dy; if (v < 0) v = v / 3; if (v > DOWN) v = DOWN + (v - DOWN) / 3; setY(v); body.style.opacity = String(1 - Math.min(1, Math.max(0, v / DOWN))); });
+grab.addEventListener("pointerup", (e) => { if (!drag) return; const d = drag; drag = null;
+  if (d.moved < 6) { slipTo(!open); return; } const vel = (e.clientY - d.y0) / (performance.now() - d.t); slipTo(vel < -0.3 ? true : vel > 0.3 ? false : y < DOWN / 2); });
+grab.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) slipTo(false); });
+slip.addEventListener("keydown", (e) => { if (e.key === "Escape" && open) { slipTo(false); grab.focus(); } });
+
+/* =========================================================
+   Legibility: tune each glass surface's tint to 4.5:1 against what is really under it
+   ========================================================= */
+const lin = (c) => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+const L = ([r, g, b]) => .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b);
+const CR = (x, y) => { const a1 = L(x), b1 = L(y); return (Math.max(a1, b1) + .05) / (Math.min(a1, b1) + .05); };
+const mix = (top, bot, al) => top.map((v, i) => v * al + bot[i] * (1 - al));
+const rgb = (s) => { const m = s.match(/[\d.]+/g); return m ? m.slice(0, 4).map(Number) : null; };
+const TINT = [236, 246, 255], PTINT = [18, 55, 102], MIN = .62, MAX = .94;
+// what is under (x, y), ignoring every glass surface: the colour of the first opaque background, and any text colour there
+function under(x, y) {
+  const els = document.elementsFromPoint(x, y).filter((el) => !el.closest(".g,.dockwrap,.slipbox"));
+  let text = null;
+  for (const el of els) {
+    if (!text && el.childNodes && [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) text = rgb(getComputedStyle(el).color);
+    const cs = getComputedStyle(el), bg = rgb(cs.backgroundColor);
+    if (bg && (bg[3] === undefined || bg[3] > .9)) return { bg: bg.slice(0, 3), text };
+    if (cs.backgroundImage.includes("gradient")) { // the sky: sample its darkest and lightest stops
+      const stops = (cs.backgroundImage.match(/rgba?\([^)]+\)|#[0-9a-f]{6}/gi) || []).map((s) => s[0] === "#" ? [1, 3, 5].map((i) => parseInt(s.slice(i, i + 2), 16)) : rgb(s)).filter((c) => !c[3] || c[3] > .9);
+      return { bg: stops.length ? stops.reduce((m, c) => (L(c) < L(m) ? c : m)).slice(0, 3) : [98, 182, 242], text, sky: true };
+    }
+  }
+  return { bg: [255, 255, 255], text };
+}
+const pale = (bg) => { for (let al = MIN; al <= MAX + 1e-9; al += .01) if (L(mix(TINT, bg, al)) >= .68) return al; return 1; }; // over navy, a thin tint reads slate grey
+const need = (fg, tint, bg) => { for (let al = MIN; al <= MAX + 1e-9; al += .01) if (CR(fg, mix(tint, bg, al)) >= 4.5) return al; return null; };
+function tune(g) {
+  const r = g.getBoundingClientRect(); if (!r.width) return null;
+  const pts = []; for (let i = 0; i < 5; i++) for (let j = 0; j < 3; j++) pts.push(under(r.left + r.width * (i + .5) / 5, r.top + r.height * (j + .5) / 3));
+  const fgs = [...new Set($$("button,span,em,i,li", g).filter((el) => el.offsetParent && !el.closest("[inert]") && !el.closest(".pbtn.primary") && el.textContent.trim()).map((el) => getComputedStyle(el).color))].map(rgb).map((c) => c.slice(0, 3));
+  let al = MIN, worst = 99, busy = false, bgs = [];
+  for (const p of pts) {
+    let bg = p.bg; if (p.text) { busy = true; bg = mix(p.text.slice(0, 3), bg, .25); } // blurred text ≈ a quarter of the pixels
+    bgs.push(bg);
+    al = Math.max(al, pale(bg)); for (const fg of fgs) { const n = need(fg, TINT, bg); al = Math.max(al, n ?? 1); }
+  }
+  if (busy) al = Math.min(1, al + .06);
+  const solid = al > MAX; g.classList.toggle("g-op", solid);
+  if (!solid) g.style.setProperty("--g-a", al.toFixed(2));
+  const eff = solid || html.classList.contains("solid") ? 1 : al;
+  for (const bg of bgs) for (const fg of fgs) worst = Math.min(worst, CR(fg, mix(TINT.map((v, i) => solid ? [238, 246, 254][i] : v), bg, eff)));
+  // the primary pill: navy tint, white text
+  const prim = $$(".pbtn.primary", g).filter((b) => b.offsetParent && !b.closest("[inert]"));
+  let pa = .9, pw = 99; for (const bg of bgs) { const n = need([255, 255, 255], PTINT, bg) ?? 1; pa = Math.max(pa, n); }
+  g.style.setProperty("--p-a", Math.min(1, pa).toFixed(2)); for (const bg of bgs) pw = Math.min(pw, CR([255, 255, 255], mix(PTINT, bg, pa)));
+  return { al: +al.toFixed(2), solid, busy, worst: +worst.toFixed(2), primary: prim.length ? +pw.toFixed(2) : null };
+}
+
+/* ---------- rung 2: edge refraction maps, Chromium only ---------- */
+const refractOK = !!(navigator.userAgentData?.brands || []).some((b) => /Chromium/.test(b.brand)) && CSS.supports("backdrop-filter", "url(#x)");
+function edgeMap(w, h, r, band) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const x = c.getContext("2d"), im = x.createImageData(w, h);
+  const sd = (px, py) => { const qx = Math.abs(px - w / 2) - (w / 2 - r), qy = Math.abs(py - h / 2) - (h / 2 - r);
+    return Math.hypot(Math.max(qx, 0), Math.max(qy, 0)) + Math.min(Math.max(qx, qy), 0) - r; };
+  for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) {
+    const d = -sd(i + .5, j + .5), k = (j * w + i) * 4; let dx = 0, dy = 0;
+    if (d > 0 && d < band) { const t = (1 - d / band) ** 2, gx = sd(i + 1.5, j + .5) - sd(i - .5, j + .5), gy = sd(i + .5, j + 1.5) - sd(i + .5, j - .5), gl = Math.hypot(gx, gy) || 1;
+      dx = (gx / gl) * t; dy = (gy / gl) * t; }
+    im.data[k] = 128 + dx * 127; im.data[k + 1] = 128 + dy * 127; im.data[k + 2] = 128; im.data[k + 3] = 255;
+  }
+  x.putImageData(im, 0, 0); return c.toDataURL();
+}
+function refract(el) {
+  if (!refractOK) return; const w = Math.round(el.offsetWidth), h = Math.round(el.offsetHeight), r = Math.min(h / 2, parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0), band = Math.min(12, h / 3), sc = 12;
+  const id = `edge-${w}x${h}-r${Math.round(r)}-b${Math.round(band)}-s${sc}-v1`; // a new map gets a new id (Safari and Chromium cache filters by id)
+  if (!document.getElementById(id)) {
+    const ns = "http://www.w3.org/2000/svg", f = document.createElementNS(ns, "filter");
+    f.id = id; f.setAttribute("x", 0); f.setAttribute("y", 0); f.setAttribute("width", w); f.setAttribute("height", h);
+    f.setAttribute("filterUnits", "userSpaceOnUse"); f.setAttribute("primitiveUnits", "userSpaceOnUse"); f.setAttribute("color-interpolation-filters", "sRGB");
+    f.innerHTML = `<feImage href="${edgeMap(w, h, r, band)}" x="0" y="0" width="${w}" height="${h}" preserveAspectRatio="none" result="m"/><feDisplacementMap in="SourceGraphic" in2="m" scale="${sc}" xChannelSelector="R" yChannelSelector="G"/>`;
+    $("#fx defs").appendChild(f); // in the DOM first …
+  }
+  el.style.setProperty("--refract", `url(#${id})`); // … then named
+}
+
+/* ---------- the rules, checked live: where glass may appear, how many, never nested ---------- */
+const ALLOWED = ".dock, .seg, .slip";
+function audit(frame) {
+  const fr = frame.getBoundingClientRect(), gs = $$(".g", frame), vis = gs.filter((g) => { const r = g.getBoundingClientRect(); return r.width && r.bottom > fr.top && r.top < fr.bottom && getComputedStyle(g).opacity !== "0"; });
+  const stray = gs.filter((g) => !g.matches(ALLOWED)), nested = gs.filter((g) => g.parentElement.closest(".g"));
+  return { n: vis.length, stray: stray.length, nested: nested.length };
+}
+function tuneAll() {
+  const out = {};
+  for (const [k, frame, read] of [["A", $("#sa"), $("#readA")], ["B", $("#sb"), $("#readB")], ["C", $("#sc"), $("#readC")]]) {
+    const au = audit(frame), t = $$(".g", frame).map((g) => (g.matches("[data-refract]") && refract(g), [g.className.replace("g ", "").split(" ")[0], tune(g)]));
+    const rung = html.classList.contains("solid") ? "0 opaque" : !CSS.supports("backdrop-filter", "blur(1px)") && !CSS.supports("-webkit-backdrop-filter", "blur(1px)") ? "0 opaque (no blur here)" : html.classList.contains("g-refract") ? "2 blur + edge refraction" : "1 blur";
+    const bad = au.n > 3 || au.stray || au.nested || t.some(([, v]) => v && v.worst < 4.5);
+    read.classList.toggle("bad", !!bad);
+    read.textContent = `glass on screen ${au.n}/3 · rung ${rung} · ` + t.map(([n, v]) => v ? `${n}: tint ${v.solid ? "opaque" : v.al}${v.busy ? " (busy)" : ""}, text ≥ ${v.worst}:1${v.primary ? `, Send ${v.primary}:1` : ""}` : `${n}: hidden`).join(" · ");
+    out[k] = { ...au, surfaces: Object.fromEntries(t) };
+  }
+  window.__glass.last = out; return out;
+}
+
+/* ---------- contrast table: every surface over every worst backdrop ---------- */
+function table() {
+  const B = { "Light sky (cloud)": [210, 234, 251], "AUF sky": [98, 182, 242], "White paper": [255, 255, 255], "Paper rows (busy)": mix([11, 42, 74], [255, 255, 255], .25), "Navy (evening)": [10, 35, 66] };
+  const F = { "Navy label": [10, 35, 66], "Unselected segment (#3D5A78)": [61, 90, 120] };
+  let h = `<table><tr><th>Backdrop</th>${Object.keys(F).map((f) => `<th>${f}: tint needed → ratio</th>`).join("")}<th>Send (white on navy tint)</th></tr>`;
+  for (const [bn, bg] of Object.entries(B)) {
+    h += `<tr><td>${bn}</td>`;
+    for (const fg of Object.values(F)) { let n = need(fg, TINT, bg); n = n && Math.max(n, pale(bg)); const busy = /busy/.test(bn); if (n && busy) n = Math.min(1, n + .06);
+      h += n && n <= MAX ? `<td>${n.toFixed(2)} → ${CR(fg, mix(TINT, bg, n)).toFixed(1)}:1</td>` : `<td>opaque rung → ${CR(fg, [238, 246, 254]).toFixed(1)}:1</td>`; }
+    const p = Math.max(.9, need([255, 255, 255], PTINT, bg) ?? 1); h += `<td>${p.toFixed(2)} → ${CR([255, 255, 255], mix(PTINT, bg, p)).toFixed(1)}:1</td></tr>`;
+  }
+  $("#ctab").innerHTML = h + "</table>";
+}
+
+/* ---------- hooks for the shot script ---------- */
+window.__glass = {
+  run(name) {
+    if (name === "a-send") return dockA.toPair(); if (name === "a-cancel") return dockA.cancel(); if (name === "a-confirm") return dockA.confirm();
+    if (name === "a-reset") { dockA.reset(); dockC.reset(); return []; }
+    if (name === "b-lens") return segRole.pick(segRole.btns[segRole.btns[0].getAttribute("aria-checked") === "true" ? 1 : 0]);
+    if (name === "b-view") return segView.pick(segView.btns[segView.btns[0].getAttribute("aria-checked") === "true" ? 1 : 0]);
+    if (name === "c-expand") return slipTo(true); if (name === "c-collapse") return slipTo(false);
+    if (name === "c-send") return dockC.toPair();
+    return [];
+  },
+  set(k, v) { const i = $(`#panel input[name="${k}"][value="${v}"]`); i.checked = true; P[k] = v; apply(); },
+  tuneAll, table,
+};
+addEventListener("resize", () => { segRole.relayout(); segView.relayout(); tuneAll(); });
+$("#saMain").addEventListener("scroll", () => requestAnimationFrame(tuneAll), { passive: true });
+document.fonts.ready.then(() => { dockA = makeDock($("#saDock"), false); dockC = makeDock($("#scDock"), true); segRole.relayout(); segView.relayout(); apply(); table(); });
+</script>
+</body>
+</html>

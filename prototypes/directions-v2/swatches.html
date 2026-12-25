@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Round 4 · colour without cyan · swatches</title>
+<style>
+@font-face{font-family:"Inter";src:url(/fonts/inter-500.woff2) format("woff2");font-weight:500}
+@font-face{font-family:"Inter";src:url(/fonts/inter-700.woff2) format("woff2");font-weight:700}
+body{margin:0;padding:28px;font:500 15px/1.5 Inter,Arial,sans-serif;color:#0B2A4A;background:#F4F9FE}
+h1{font-size:26px;letter-spacing:-.04em;margin:0 0 4px;color:#0A2342}
+p{margin:0 0 18px;color:#3D5A78;max-width:760px}
+.grid{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;max-width:1100px}
+.sw{border-radius:4px 18px 18px 18px;overflow:hidden;background:#fff;box-shadow:4px 8px 18px -14px rgba(6,26,51,.5)}
+.chip{height:84px;display:flex;align-items:flex-end;padding:10px 12px;font-weight:700}
+.meta{padding:10px 12px 12px;font-size:13px;line-height:18px}
+.meta b{display:block;font-size:15px;color:#0A2342}
+.lines{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;max-width:1100px;margin-top:22px}
+.ln{border-radius:18px;padding:18px;min-height:110px;position:relative}
+.ln svg{width:100%;height:46px;display:block}
+.ln span{font-size:13px;font-weight:500}
+.old{margin-top:22px;max-width:1100px;display:flex;gap:14px;align-items:center;font-size:13px}
+.old i{width:60px;height:24px;border-radius:6px;background:#00B4D8;display:inline-block}
+</style>
+</head>
+<body>
+<h1>Colour without cyan</h1>
+<p>The AUF-ACM logo blues, navy, off-white and white. The routing string becomes a quiet line: ice on navy, steel blue on light blocks, deep blue on the sky. Every value below was chosen by measurement: at least 3:1 against its background, and low saturation. The ratios are computed on this page.</p>
+<div class="grid" id="grid"></div>
+<div class="lines" id="lines"></div>
+<div class="old"><i></i> Removed: cyan #00B4D8 (saturation 1.00), the letterhead aqua #5CE1E6 and the teal #1F7A75, from the interface. The printed letterhead keeps its own bars (the chapter's format).</div>
+<script>
+const lin = (c) => { c /= 255; return c <= .04045 ? c / 12.92 : ((c + .055) / 1.055) ** 2.4; };
+const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
+const L = (h) => { const [r, g, b] = hex(h); return .2126 * lin(r) + .7152 * lin(g) + .0722 * lin(b); };
+const CR = (a, b) => { const x = L(a), y = L(b); return ((Math.max(x, y) + .05) / (Math.min(x, y) + .05)).toFixed(1); };
+const SAT = (h) => { const [r, g, b] = hex(h).map((v) => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2; return mx === mn ? 0 : ((mx - mn) / (1 - Math.abs(2 * l - 1))).toFixed(2); };
+const S = [["Navy", "#0A2342", "#fff", "sidebar, routing slip, keys"], ["AUF-ACM sky", "#62B6F2", "#0A2342", "the sky, the active item"], ["Mist", "#D3EAFA", "#0A2342", "folder tabs, the waiting tab"], ["Pale", "#EAF5FD", "#0A2342", "list blocks"],
+  ["Off-white", "#F4F9FE", "#0A2342", "page around blocks"], ["Stamp ink", "#1D4FA8", "#fff", "APPROVED; over budget, returned"], ["Ice (string on navy)", "#B7CCE0", "#0A2342", "routing string on navy"], ["Steel (string on light)", "#577A9E", "#fff", "routing string on white and pale"]];
+document.getElementById("grid").innerHTML = S.map(([n, c, t, use]) => `<div class="sw"><div class="chip" style="background:${c};color:${t}">${c}</div><div class="meta"><b>${n}</b>${use}<br>saturation ${SAT(c)} · on white ${CR(c, "#FFFFFF")}:1 · on navy ${CR(c, "#0A2342")}:1</div></div>`).join("");
+const LN = [["On navy: ice", "#0A2342", "#B7CCE0", "#BFD9F2"], ["On white and pale: steel", "#EAF5FD", "#577A9E", "#3D5A78"], ["On the sky: deep blue", "#62B6F2", "#2E4F74", "#0A2342"]];
+document.getElementById("lines").innerHTML = LN.map(([n, bg, c, tx]) => `<div class="ln" style="background:${bg}"><svg viewBox="0 0 300 46" preserveAspectRatio="none"><path d="M4 34 C 70 34, 80 10, 150 10 S 230 36, 296 18" fill="none" stroke="${c}" stroke-width="2.5" stroke-linecap="round"/></svg><span style="color:${tx}">${n} ${c} · ${CR(c, bg)}:1 against ${bg} · saturation ${SAT(c)}</span></div>`).join("");
+</script>
+</body>
+</html>
