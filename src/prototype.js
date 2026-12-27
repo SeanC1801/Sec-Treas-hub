@@ -1203,4 +1203,5 @@ const brPaper=()=>{const keep=AREA;AREA="req";const h=paperHTML();AREA=keep;retu
 const lrPaper=()=>{const keep=AREA;AREA="liq";const h=lpaperHTML();AREA=keep;return h;};
 const refreshBR=()=>{S.shown=total();syncDetails();renderLedger();saved();};
 export const TR={openPastBR,brPaper,lrPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
-  area:()=>AREA,doc:()=>D(),stampFmt};
+  area:()=>AREA,showArea:a=>{AREA=a;}, /* which document Print, Download and Copy use while one is only being viewed */
+  doc:()=>D(),stampFmt};

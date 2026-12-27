@@ -82,7 +82,8 @@ Ideas set aside for now, with why they wait. When one is built, it comes off thi
 
 **Meetings and minutes** (from Jums' ideas, Dec 15, 2026). Meeting mode already does these on the device, with open-source models from Hugging Face:
 - live or typed notes, decisions and action items
-- transcribing an uploaded recording: Whisper, 76 MB once
+- Tagalog, English or both, live or from an uploaded recording ("Language spoken"): Whisper large-v3-turbo, 540 MB once, on a computer whose graphics chip can run it; Whisper small, about 240 MB once, on phones and other computers
+- English only, for a recording: Whisper base, 76 MB once
 - speaker labels: pyannote, 6 MB once
 - transcript editing
 
@@ -96,6 +97,8 @@ Still waiting:
 - **Seminar and presentation mode:** study notes, key concepts, Q&A. Useful for the chapter's seminars, but not one of the Secretary's documents. It waits until the minutes side is settled.
 - **Search inside transcripts across meetings.** Comes with the backend's full-text search.
 - **Hosting note for Meeting mode.** Its speech engine ships as one 27 MB file (6.7 MB compressed). Vercel serves it as it is. Cloudflare Pages caps a file at 25 MiB, so it would need the engine loaded from a public CDN instead.
+
+- **A speech model trained on Taglish.** None was found on Hugging Face in December 2026 that is open, tested on mixed speech and ready for the browser. The general Whisper model did well enough to use; a chapter-trained one would need many hours of consented recordings.
 
 **Look and feel** (the redesign: Stage 1 and Stage 2 built on Dec 20, 2026 in Direction 1 "The brief, kept"; the other two directions are in `prototypes/directions/`)
 - **A "what was checked" line on approved paper** ("5 lines, totals checked, signed by 3 offices"). Shown in the mockup, not built.

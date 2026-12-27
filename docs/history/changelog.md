@@ -4,6 +4,27 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 28, 2026: the Chair's Budget Tracker, and Tagalog in Meeting mode
+
+- **Budget Tracker for the Chair, view only** (`src/hub.js`, `src/review.js`): the same figures, both views and the CSV, from the sidebar and the phone's bottom bar. Each event's Budget Request and Liquidation Report opens as the finished paper, with where it is in the approval chain, and Print, Download PDF, Download Word and Copy as image. Nothing can be typed, started, signed or sent there, and comments and marks stay off the paper, since the faculty may be looking at it. Signing stays in the Inbox and Events. The Treasurer's tracker is as before; the Adviser and the Secretary still have none.
+- **Tagalog and English in Meeting mode** (`src/speech.js`, `src/listen.js`, `src/ai-worker.js`, `src/meeting.js`): a "Language spoken" switch. "Tagalog and English" works live and for recordings, and turns speech into text on the device. "English" is what Meeting mode did before, unchanged.
+  - Why Tagalog failed: the microphone was fixed to English, and the recording model was never told the language, so it took Tagalog for English and wrote English that nobody said.
+  - Now a recording is cut at its pauses, and each part is written in the language heard in it. A Tagalog sentence keeps its English words.
+  - Models: Whisper large-v3-turbo on a computer whose graphics chip can run it (540 MB, once), else Whisper small (about 240 MB, once).
+- `npm run check:notes` also tests the Chair's tracker and the language switch, four parts at a time.
+- Tested on real recordings (FLEURS Filipino and English, and unscripted Taglish from Hugging Face; none is kept in the repository). Words wrong with the large model: 8 to 9% on the clearer Taglish clips, 18% on the harder ones, about 5% on English. The small model gets about 31% of the clearer clips wrong.
+- Fixed in the sidebar's movement: opening a document moved the page in a way that made the browser lay it out again at every step, and once in a while the sidebar stayed half open.
+
+## December 28, 2026: the sidebar moves
+
+After a recording Sean chose (`src/side.js`, `src/soft.css`). Same pages, order, sizes and colours.
+
+- **Opening and closing:** the panel's edge slides, the page slides with it, the mark on the current page stretches from a circle into a bar, and the names fade in last. The button is now round and sits on the panel's edge.
+- **Hover:** one highlight glides between items. On the narrow rail a small tag names the icon, for the keyboard too (Escape hides it); it replaces the browser's own tooltip.
+- **Click:** the mark slides to the page you chose, and the page comes up into place.
+- With reduced motion, the sidebar changes at once.
+- **One motion for every switch:** the Budget Tracker's "At a glance / Chapter sheet", the guides' switch and Motion in Settings now slide like List / Grid (`src/kit.js`), and so does the mark on the phone's bottom bar. The first group also ignored the hub's own Reduced motion choice; it no longer does.
+
 ## December 26, 2026: the Chair's comments and messages, and a role lock
 
 All of this is demo only: kept in this browser and hidden on screen by role. The server has none of it yet, and live mode does not show it.

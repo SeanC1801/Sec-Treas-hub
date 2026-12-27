@@ -141,7 +141,7 @@ export function openReview(adapter, o = {}) {
   A = adapter;
   const u = me(), st = A.st, signer = (u.role === "president" && st.stage === 1) || (u.role === "adviser" && st.stage === 2);
   const mode = o.read ? "read" : signer && st.review?.kind !== "confirm" ? "mark" : A.isOwner() && st.review ? "respond" : "read";
-  screen = { mode, picked: null, read: !!o.read, cm: { panel: !!o.comments, on: null, note: null, choosing: false } };
+  screen = { mode, picked: null, read: !!o.read, view: o.view || "", cm: { panel: !!o.comments, on: null, note: null, choosing: false } };
   let el = box();
   if (!el) {
     el = document.createElement("div"); el.id = "review"; el.className = "rv";
@@ -158,7 +158,7 @@ export function openReview(adapter, o = {}) {
     el.addEventListener("mousedown", (e) => { if (e.target.closest("#cmSel,[data-cmtext]")) e.preventDefault(); });
   }
   el.dataset.kind = A.kind;
-  el.innerHTML = `<div class="rv-bar surf"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span>${maySee(A.doc) ? `<button class="ghost sm cm-tg" type="button" data-cmpanel aria-controls="cmPanel" aria-expanded="false"></button>` : ""}<button class="icon-btn" type="button" data-rvx aria-label="Close. Your ${screen.read ? "comments" : "marks"} are saved"><svg class="i"><use href="#i-x"/></svg></button></div>
+  el.innerHTML = `<div class="rv-bar surf"><b id="rvT" tabindex="-1">${esc(A.title())}</b><span>${esc(A.type)}</span>${maySee(A.doc) ? `<button class="ghost sm cm-tg" type="button" data-cmpanel aria-controls="cmPanel" aria-expanded="false"></button>` : ""}<button class="icon-btn" type="button" data-rvx aria-label="${screen.view ? "Close" : `Close. Your ${screen.read ? "comments" : "marks"} are saved`}"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="rv-body"><div class="rv-scroll"><p class="rv-hint"></p><div class="rv-doc"></div><div class="rv-list"></div><button class="key sm" type="button" id="cmSel" hidden><svg class="i" aria-hidden="true"><use href="#i-comment"/></svg>Comment</button></div>
       ${maySee(A.doc) ? `<aside class="cm" id="cmPanel" aria-labelledby="cmT"></aside>` : ""}</div>
     <div class="rv-edit" hidden></div><div class="rv-foot"></div>`;
@@ -172,7 +172,7 @@ function close() { box().hidden = true; behind(false); screen = null; const done
 
 function draw() {
   const el = box(), list = marks(), who = A.st.review?.by, st = A.st;
-  el.querySelector(".rv-hint").textContent = screen.mode === "mark" ? "Tap any part of the paper to mark a change for when you send it back. To comment without sending it back, select the text."
+  el.querySelector(".rv-hint").textContent = screen.view ? `View only · ${screen.view}` : screen.mode === "mark" ? "Tap any part of the paper to mark a change for when you send it back. To comment without sending it back, select the text."
     : screen.mode === "respond" ? `${who} ${st.review.kind === "confirm" ? `${A.kind === "br" ? "signed" : "approved"} with these changes. Confirm them, or edit it yourself.` : "sent this back with these marks."}`
       : st.review?.kind === "confirm" ? `Waiting for the ${A.owner} to confirm the changes.` : "";
   const doc = el.querySelector(".rv-doc");
@@ -204,7 +204,10 @@ function drawFoot() {
   const list = marks(), edits = list.some((c) => c.action !== "comment"), u = me();
   const btn = (id, label, cls = "ghost", off = false) => `<button class="${cls}" type="button" data-rvact="${id}"${off ? " disabled" : ""}>${label}</button>`;
   let h = "";
-  if (screen.mode === "mark")
+  // only being viewed (the Chair, from the Budget Tracker): the document's own Print, Download and Copy (src/prototype.js)
+  if (screen.view)
+    h = `<button class="ghost" type="button" data-copyimg="all">Copy as image</button><button class="ghost" type="button" data-act="word">Download Word</button><button class="ghost" type="button" data-act="pdf">Download PDF</button><button class="key" type="button" data-act="print">Print</button>`;
+  else if (screen.mode === "mark")
     h = btn("back", "Send back") + (edits ? btn("applyApprove", "Apply my changes and approve", "key") : btn("approve", A.approveLabel(u.role), "key"));
   else if (screen.mode === "respond")
     h = btn("edit", "Edit it myself") + (A.st.review.kind === "confirm" ? btn("confirm", "Confirm the changes", "key") : btn("resend", edits ? "Apply and send to the Chair" : "Send to the Chair again", "key"));
@@ -336,7 +339,7 @@ function compose(anchor) {
 }
 // words selected on the paper: a Comment button appears right under them
 function offerComment() {
-  const el = box(), b = el?.querySelector("#cmSel"); if (!b || !A || !screen || !mayComment() || screen.cm.choosing) return;
+  const el = box(), b = el?.querySelector("#cmSel"); if (!b || !A || !screen || !mayComment() || screen.view || screen.cm.choosing) return;
   const s = getSelection(), r = s.rangeCount && !s.isCollapsed ? s.getRangeAt(0) : null, doc = cmDoc();
   const inside = r && doc.contains(r.commonAncestorContainer) ? r : null;
   pending = inside && anchorOf(doc, inside); b.hidden = !pending; if (!pending) return;

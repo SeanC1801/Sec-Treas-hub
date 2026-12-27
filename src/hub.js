@@ -7,6 +7,7 @@ import { TR } from "./prototype.js";
 import { inbox, listRow, inboxHTML, openReview, brReview, lrReview, CHAIR, secLabel, secCls } from "./review.js";
 import { ROLES, getSession, setSession, me, TEST_OFFICER, isTester, setLens, workRole } from "./session.js";
 import { maySee, mayComment, openCount, hasComments, ownerRole } from "./comments.js";
+import { sideBody, before as sideBefore, after as sideAfter, drawTabs, pageIn } from "./side.js";
 import { startMessages, canWrite, draftOpen, closeDraft, inboxMessages, waitingMessages, urgentRefs, urgentStrip } from "./messages.js";
 import { minutesList, openMinutes, showMinutes, newMinutes, minutesReview, saveMinutes, curMinutes } from "./minutes.js";
 import { certList, openCerts, showCerts, newBatch, certsReview, saveCerts, curCerts, TYPES as CERT_TYPES } from "./certs.js";
@@ -196,7 +197,8 @@ $("#apphead .hd-mark")?.addEventListener("click", (e) => { e.preventDefault(); s
 
 /* ---------------- hub chrome: the sidebar and the phone tabs (Events is the landing page) ---------------- */
 const ALL_TABS = [["events", "Events", "i-cal"], ["inbox", "Inbox", "i-inbox"], ["tracker", "Budget Tracker", "i-sheet"], ["profile", "Settings", "i-sliders"]]; // "profile" is only the saved key; the page is Settings
-const trackerOK = () => !signerRole() && lensRole() !== "secretary"; // the Budget Tracker is the Treasurer's alone
+const trackerOK = () => trackerView() || (!signerRole() && lensRole() !== "secretary"); // the Budget Tracker is the Treasurer's to work in, and the Chair's to look at
+const trackerView = () => me().role === "president"; // the Chair: the same figures and documents, view only, to show to the faculty
 // every officer has an Inbox: the Treasurer's documents, the Secretary's, and the signers' (src/review.js)
 const inboxRole = () => (signerRole() ? me().role : lensRole() === "secretary" ? "secretary" : "treasurer");
 // for an officer: their documents with a comment still open (the Chair sees the same as "Comments still open")
@@ -221,7 +223,7 @@ function whereNow() {
 // beside a document the sidebar is a narrow rail; beside a list it keeps the width you chose, when there is room
 const WIDE = 1500;
 const sideMinNow = (w) => !!ui.sideMin || w.isDoc || (w.out && device.clientWidth < WIDE);
-let chromeKey = "";
+let chromeKey = "", sideHTML = "", sideWas = null, tabsHTML = "";
 const chromeNow = () => { const w = whereNow(); return [w.k, w.isDoc, w.out, sideMinNow(w)].join(); };
 /* the sidebar: brand, the shared pages, the role's own documents, then guides, settings and you */
 function renderChrome() {
@@ -232,27 +234,33 @@ function renderChrome() {
   chromeKey = chromeNow();
   const cur = (k) => (k === where.k ? ' aria-current="page"' : "");
   const waiting = myInbox().count + waitingMessages() + commented().length;
-  device.classList.toggle("side-min", min);
   const initials = u.name.replace(/^(Ms\.|Mr\.)\s*/, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(0, 2).join("");
-  const item = ([k, l, i, kind = "tab"]) => `<button type="button" data-${kind}="${k}"${cur(k)} title="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"${min ? ` aria-label="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"` : ""}><span class="nav-ic"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg></span><span class="lbl">${l}</span>${k === "inbox" && waiting ? `<span class="lbl nav-count">${waiting} waiting</span>` : ""}</button>`;
+  const item = ([k, l, i, kind = "tab"]) => `<button type="button" data-${kind}="${k}"${cur(k)}${min ? ` aria-label="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"` : ""}><span class="nav-ic"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg></span><span class="lbl">${l}</span>${k === "inbox" && waiting ? `<span class="lbl nav-count">${waiting} waiting</span>` : ""}</button>`;
   const mine = docNav(), working = isTester() && u.role !== lensRole();
   const had = document.activeElement?.closest?.("#side button"), hadKey = had && (had.id ? "#" + had.id : had.dataset.tool ? `[data-tool="${had.dataset.tool}"]` : `[data-tab="${had.dataset.tab}"]`);
-  $("#side").innerHTML = `<div class="side-brand">${logoHTML("dark")}<span class="wm lbl">sectreas hub</span>
-      <button class="icon-btn side-min-btn" type="button" id="sideMin"${where.isDoc || (where.out && !ui.sideMin && min) ? " hidden" : ""} aria-label="${min ? "Expand the sidebar" : "Collapse the sidebar"}" aria-pressed="${min}"><svg class="i"><use href="#i-collapse"/></svg></button></div>
+  const html = `<div class="side-brand">${logoHTML("dark")}<span class="wm lbl">sectreas hub</span></div>
     <nav class="side-nav" aria-label="Hub">${tabsNow().filter((t) => t[0] !== "profile").map(item).join("")}
       ${mine.length ? `<div class="side-docs" role="group" aria-labelledby="sideDocsL"><span class="side-docs-l" id="sideDocsL"><span>${roleWord()}</span> documents</span>${mine.map(item).join("")}</div>` : ""}</nav>
     <nav class="side-nav side-end" aria-label="Help and settings">${[["guides", "Templates and guides", "i-book"], ...tabsNow().filter((t) => t[0] === "profile")].map(item).join("")}</nav>
     <div class="side-foot"><div class="me"><span class="av" aria-hidden="true">${esc(initials)}</span><span class="lbl"><b>${esc(u.name)}</b><span>${working ? `Working as ${roleWord()}` : esc(ROLES[u.role])}</span></span></div><button class="icon-btn" type="button" id="sideOut" aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-out"/></svg></button></div>`;
-  if (hadKey) $("#side " + hadKey)?.focus({ preventScroll: true }); // redrawing never drops the keyboard
+  const toggle = $("#sideMin"), say = min ? "Expand the sidebar" : "Collapse the sidebar";
+  toggle.hidden = where.isDoc || (where.out && !ui.sideMin && min); toggle.setAttribute("aria-label", say); toggle.setAttribute("aria-pressed", String(min));
+  if (html !== sideHTML || min !== sideWas) { // drawn again only when something changed, so a movement is never cut short (src/side.js)
+    const was = sideBefore(); device.classList.toggle("side-min", min);
+    if (html !== sideHTML) sideBody.innerHTML = html;
+    sideHTML = html; sideWas = min; sideAfter(was);
+    if (hadKey) $("#side " + hadKey)?.focus({ preventScroll: true }); // redrawing never drops the keyboard
+  }
   // phones: Events, Inbox (with its count), the role's documents, and More (the full menu).
   // The Secretary's two are tabs of their own; the Treasurer also has the Tracker, so their two open from one Documents tab
   const tb = ([k, l, i, kind = "tab"], short) => `<button type="button" data-${kind}="${k}"${cur(k)}><span class="ic"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg>${k === "inbox" && waiting ? `<span class="tb-n" aria-hidden="true">${waiting}</span>` : ""}</span><span>${short || l}</span>${k === "inbox" && waiting ? `<span class="sr">, ${waiting} waiting</span>` : ""}</button>`;
   const docsTab = mine.some((d) => d[0] === where.k);
-  $("#phoneTabs").innerHTML = tb(["events", "Events", "i-cal"]) + tb(["inbox", "Inbox", "i-inbox"])
-    + (!mine.length ? "" : !trackerOK() ? mine.map((d) => tb(d)).join("")
+  const bar = tb(["events", "Events", "i-cal"]) + tb(["inbox", "Inbox", "i-inbox"])
+    + (!mine.length ? (trackerOK() ? tb(["tracker", "Tracker", "i-sheet"]) : "") : !trackerOK() ? mine.map((d) => tb(d)).join("")
       : `<button type="button" id="tbDocs" aria-expanded="false" aria-controls="tbDocsMenu"${docsTab ? ' aria-current="page"' : ""}><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-lib"/></svg></span><span>Documents</span></button>${tb(["tracker", "Tracker", "i-sheet"])}`)
     + `<button type="button" id="tbMore" aria-controls="side" aria-expanded="false"><span class="ic"><svg class="i" aria-hidden="true"><use href="#i-menu"/></svg></span><span>More</span></button>`
     + (mine.length && trackerOK() ? `<div class="tb-docs" id="tbDocsMenu" role="group" aria-label="${roleWord()} documents" hidden><span class="side-docs-l" aria-hidden="true">${roleWord()} documents</span>${mine.map(item).join("")}</div>` : "");
+  if (bar !== tabsHTML) drawTabs(tabsHTML = bar); else docsMenu(false); // the same bar: only its Documents menu closes
 }
 // a document opened, a list opened, or the window changed width: the sidebar follows
 const syncChrome = () => { if (getSession() && device.dataset.view && device.dataset.view !== "signin" && chromeNow() !== chromeKey) renderChrome(); };
@@ -260,13 +268,15 @@ addEventListener("hub:where", () => queueMicrotask(() => { syncChrome(); fillSlo
 new ResizeObserver(() => syncChrome()).observe(device);
 // to a hub page, from anywhere (work is saved as it is typed)
 function goTab(k) {
+  const other = ui.tab !== k || !!ui.evPage || device.dataset.view !== "hub";
   ui.tab = k; ui.evPage = null; TR.BACK.hub = false; TR.BACK.label = null; keep(); closeSide(false);
   if (device.dataset.view === "hub") renderHub(); else setView("hub");
   $("#hub").scrollTop = 0; $("#hubMain h1")?.focus?.();
+  if (other) pageIn($("#hubMain"));
 }
 // to a list screen: the keyboard stays on the item in the sidebar, or goes to the screen's heading when the sidebar is away
 function goTool(k) {
-  closeSide(false); openTool(k);
+  const other = whereNow().k !== k || whereNow().isDoc; closeSide(false); openTool(k); if (other) pageIn($(k === "lr" ? "#app" : k === "minutes" ? "#secMain" : "#certMain"));
   const b = $(`#side [data-tool="${k}"]`); if (b?.offsetParent) b.focus(); else $(k === "lr" ? "#hT" : k === "minutes" ? "#secMain h2" : "#certMain h2")?.focus({ preventScroll: true });
 }
 const docsMenu = (open) => { const m = $("#tbDocsMenu"); if (!m) return; m.hidden = !open; $("#tbDocs").setAttribute("aria-expanded", String(open)); if (open) m.querySelector("button").focus(); };
@@ -287,7 +297,7 @@ document.addEventListener("keydown", (e) => { if (e.key !== "Escape") return; if
 $("#side").addEventListener("click", (e) => {
   const c = (s) => e.target.closest(s);
   const t = c("[data-tab]"); if (t) { goTab(t.dataset.tab); return; }
-  if (c("#sideMin")) { ui.sideMin = !ui.sideMin; keep(); renderChrome(); $("#sideMin").focus(); return; }
+  if (c("#sideMin")) { ui.sideMin = !ui.sideMin; keep(); renderChrome(); return; }
   if (c("#sideOut")) { closeSide(false); setSession(null); closeDraft(); TR.toast("Signed out"); setView("signin"); }
 });
 document.addEventListener("click", (e) => {
@@ -778,7 +788,7 @@ const SIGN = [
 const ROSTER_ROLE = { president: "AUF-ACM Chair", adviser: "Adviser", t0: "Treasurer · 1", t1: "Treasurer · 2", s0: "Secretary · 1", s1: "Secretary · 2", through: "CSC Treasurer", to: "CSC President" };
 // what each signer does to the paper, on their stamp
 const ROSTER_VERB = { president: "Signs", adviser: "Notes", t0: "Prepares", t1: "Prepares", s0: "Prepares", s1: "Prepares", through: "Receives", to: "Approves" };
-/* ---- Budget Tracker (Treasurer only): the chapter's Breakdown of Expenses sheet, same columns and merged cells.
+/* ---- Budget Tracker (the Treasurer's; the Chair views it): the chapter's Breakdown of Expenses sheet, same columns and merged cells.
    It fills itself from the liquidation reports; nothing is typed here. ---- */
 const amt = (n) => (n < 0 ? `(${nf.format(-n)})` : nf.format(n));
 // the tracker's rows: every request in the tracker, with its receipts and totals
@@ -795,8 +805,8 @@ function trackerDocs(r, Al, items) {
   };
 }
 function renderTracker() {
-  const { T, A } = TR.semTotals(), df = A - T;
-  const head = `<header class="k-head"><p class="k-kicker">1st semester, A.Y. 2026–27</p><h1 class="k-title" tabindex="-1">Budget Tracker</h1></header>`;
+  const { T, A } = TR.semTotals(), df = A - T, see = trackerView();
+  const head = `<header class="k-head"><p class="k-kicker">1st semester, A.Y. 2026–27${see ? " · View only" : ""}</p><h1 class="k-title" tabindex="-1">Budget Tracker</h1></header>`;
   const data = trackerRows();
   const nOver = data.filter((x) => x.Al != null && x.Tt > x.Al).length;
   const stats = `<div class="k-stats"><div class="k-stat"><span>Allotted</span><b>${peso(A)}</b></div><div class="k-stat"><span>Spent</span><b>${peso(T)}</b></div><div class="k-stat${df < 0 ? " over" : ""}"><span>${df < 0 ? "Deficit" : "Excess"}</span><b>${peso(Math.abs(df))}</b></div>${nOver ? `<div class="k-stat"><span>Events</span>${kmark("over", String(nOver))}</div>` : ""}</div>`;
@@ -810,8 +820,10 @@ function renderTracker() {
     const d = trackerDocs(r, Al, items);
     const lr = `<button class="k-btn ghost dr-lr" type="button" data-tkdoc="lr:${r.id}" aria-label="${d.lr.open ? "Liquidation report" : "Start the liquidation report"}, ${esc(name)}"><span>${d.lr.open ? "Liquidation" : "Start liquidation"}</span></button>`;
     const br = `<button class="k-btn ghost dr-br" type="button" data-tkdoc="br:${r.id}" aria-label="${d.br.open ? "Budget request" : "Start the budget request"}, ${esc(name)}"><span>${d.br.open ? "Budget request" : "Start budget request"}</span></button>`;
+    // view only: the documents there are, with where each one is; nothing is started here
+    const seen = (k, name0, x) => (x.open ? `<button class="k-btn ghost dr-${k}" type="button" data-tkdoc="${k}:${r.id}" aria-label="View the ${name0}, ${esc(name)}, ${esc(x.status)}"><span>${k === "lr" ? "Liquidation" : "Budget request"}</span></button>` : `<p class="k-meta dr-no">No ${name0} yet</p>`);
     // the two documents sit below the drawer's floor, so a folder's height stays its budget
-    const docs = `<div class="dr-docs">${br}${lr}</div>`;
+    const docs = `<div class="dr-docs">${see ? seen("br", "budget request", d.br) + seen("lr", "liquidation report", d.lr) : br + lr}</div>`;
     if (Al == null) return `<div class="dr-col"><div class="k-folder dr-f dr-none"><span class="k-tab">${kesc(name)}</span><div class="k-fbody" style="--h:72px"><span class="k-meta">${r.provisional ? "Budget not approved yet" : "No approved budget yet"}</span></div></div>${docs}</div>`;
     const over = Tt > Al, h = Math.round(96 + (Al / max) * 160), fill = Al ? Math.round(Math.min(1, Tt / Al) * 100) : 0;
     const body = !items.length ? `<span class="k-num">Nothing spent of ${peso(Al)}</span>` : `${over ? `<div class="dr-over">${kmark("over")}<span class="k-num">${peso(Tt - Al)} over</span></div>` : ""}<span class="k-num">${peso(Tt)} of ${peso(Al)}</span>${over ? "" : `<span class="k-meta k-num">${peso(Al - Tt)} left</span>`}`;
@@ -822,7 +834,7 @@ function renderTracker() {
   // documents, then its receipts in four columns. Every one of the chapter's 13 column titles stays on screen, grouped where the
   // sheet merges them; the CSV download carries the 13 columns as they are.
   const fig = (t, v, cls = "") => `<div class="tks-fig"><dt>${t}</dt><dd class="k-num${cls}">${v}</dd></div>`;
-  const docCell = (t, key, d) => `<div class="tk-doc"><span class="k-meta">${t}</span><button class="k-btn ghost" type="button" data-tkdoc="${key}"><span>${d.open ? "Open" : "Start"}</span></button></div>`;
+  const docCell = (t, key, d) => `<div class="tk-doc"><span class="k-meta">${t}</span>${see ? `<span class="k-meta tk-st8">${esc(d.status)}</span>` : ""}${see && !d.open ? "" : `<button class="k-btn ghost" type="button" data-tkdoc="${key}"><span>${see ? "View" : d.open ? "Open" : "Start"}</span></button>`}</div>`;
   const ITEMS_HEAD = `<thead><tr><th scope="col">Particulars</th><th scope="col">Brand / Store<span class="tk-sub">Invoice Number</span></th><th scope="col" class="n">Units × Unit Price</th><th scope="col" class="n">Total Unit Price</th></tr></thead>`;
   const events = data.map(({ r, name, items, Al, Tt, pend }) => {
     const d = trackerDocs(r, Al, items), dd = Al == null ? null : Al - Tt;
@@ -870,6 +882,7 @@ document.addEventListener("click", (e) => {
 });
 // Budget Tracker → the document itself, in the same viewer Events uses (its stamp when approved; Copy as image, Download, Print)
 function openTrackerDoc(key) {
+  if (trackerView()) return viewTrackerDoc(key);
   const [kind, id] = key.split(":"), r = REQS.find((x) => x.id === id), ev = eventById(id) || r || {}, pre = { name: ev.name || (r && r.name) || "", date: ev.date || "", venue: ev.venue || "" };
   TR.BACK.label = "Budget Tracker";
   if (kind === "br") {
@@ -882,6 +895,14 @@ function openTrackerDoc(key) {
   if (!r || !r.ok) { markSetup("started"); TR.ensureReq(id, pre); }
   TR.BACK.hub = true; openFlow("liq", id);
   const st = lrState(id); if (st.stage === 0 && TR.evData(id).items.length) TR.go("review", { force: true, instant: true, noFocus: true });
+}
+// the Chair's: the same paper as it prints, with Print, Download and Copy, and nothing to change, sign or start.
+// Comments and marks are the officers' own business, so they stay off a paper the faculty may be looking at
+function viewTrackerDoc(key) {
+  const [kind, id] = key.split(":"), d = kind === "br" ? doc("br:" + id) || doc("bp:" + id) : doc("lr:" + id); if (!d) return;
+  const area = TR.area(), done = () => { TR.showArea(area); renderHub(); $(`#hub [data-tkdoc="${key}"]`)?.focus({ preventScroll: true }); };
+  const A = adapterOf(d, { isOwner: () => false, onClose: done }); A.doc = null; TR.showArea(kind === "lr" ? "liq" : "req");
+  openReview(A, { read: true, view: statusLabel(d) });
 }
 document.addEventListener("click", (e) => { const b = e.target.closest("[data-tkdoc]"); if (!b || !b.closest("#hub")) return; openTrackerDoc(b.dataset.tkdoc); });
 // said on the sign-in screen and in Settings, so sample records are never taken for the chapter's own

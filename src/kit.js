@@ -1,20 +1,30 @@
 // The kit's shared script (src/kit.js): the segmented control's lens, which follows the chosen option even when the options
 // wrap onto two lines; escaping that keeps hyphenated names whole; the status marks. The app and the mockups use this same file.
 export const stress = new URLSearchParams(location.search).has("stress");
-const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("rm");
+// the lens slides and stretches as the List / Grid switch does (src/glass.js), also when choosing draws the whole screen again:
+// "last" holds where it was, by the switch's name, for the length of one click
+const last = new Map(), nameOf = (seg) => seg.getAttribute("aria-label") || seg.getAttribute("aria-labelledby");
+function slide(lens, a, b) {
+  if (reduced()) { lens.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 150, easing: "cubic-bezier(.22,1,.36,1)" }); return; }
+  const left = Math.min(a[0], b[0]), span = Math.max(a[0] + a[2], b[0] + b[2]) - left, at = (x, y, sx, sy) => `translate(${x}px,${y}px) scale(${sx},${sy})`;
+  lens.animate([{ transform: at(a[0], a[1], a[2] / b[2], 1) }, { transform: at(left + span * .11, (a[1] + b[1]) / 2, (span * .78) / b[2], .9), offset: .45 }, { transform: at(b[0], b[1], 1, 1) }], { duration: 240, easing: "cubic-bezier(.3,1.2,.5,1)" });
+}
 function place(seg, animate) {
   const lens = seg.querySelector(".k-lens"), b = seg.querySelector('[aria-checked="true"]'); if (!lens || !b) return;
   const from = lens.dataset.at ? lens.dataset.at.split(",").map(Number) : null, to = [b.offsetLeft, b.offsetTop, b.offsetWidth, b.offsetHeight];
   Object.assign(lens.style, { width: to[2] + "px", height: to[3] + "px", transform: `translate(${to[0]}px,${to[1]}px)` }); lens.dataset.at = to.join(",");
-  if (animate && from && !reduced()) lens.animate([{ transform: `translate(${from[0]}px,${from[1]}px) scaleX(${from[2] / to[2]})` }, { transform: `translate(${to[0]}px,${to[1]}px) scaleX(1)` }], { duration: 240, easing: "cubic-bezier(.3,1.2,.5,1)" });
+  const a = animate ? from : last.get(nameOf(seg)); if (!a || !to[2] || a.join() === to.join()) return;
+  if (!animate) last.delete(nameOf(seg));
+  slide(lens, a, to);
 }
 export function segs(root = document) {
   root.querySelectorAll(".k-seg").forEach((seg) => {
     if (!seg.querySelector(".k-lens")) seg.insertAdjacentHTML("afterbegin", '<span class="k-lens" aria-hidden="true"></span>');
-    place(seg, false);
-    if (seg.dataset.on) return; seg.dataset.on = "1";
+    if (seg.dataset.on) { place(seg, false); return; }
+    place(seg, false); seg.dataset.on = "1";
     new ResizeObserver(() => place(seg, false)).observe(seg);
-    seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", x === b)); place(seg, true); seg.dispatchEvent(new CustomEvent("pick", { detail: b.dataset.v })); });
+    seg.addEventListener("click", (e) => { const b = e.target.closest("button"); if (!b || b.disabled) return; const lens = seg.querySelector(".k-lens"), n = nameOf(seg); if (lens?.dataset.at) { last.set(n, lens.dataset.at.split(",").map(Number)); setTimeout(() => last.delete(n)); } seg.querySelectorAll("button").forEach((x) => x.setAttribute("aria-checked", x === b)); place(seg, true); seg.dispatchEvent(new CustomEvent("pick", { detail: b.dataset.v })); });
     seg.addEventListener("keydown", (e) => { const bs = [...seg.querySelectorAll("button")], i = bs.indexOf(document.activeElement), d = /Right|Down/.test(e.key) ? 1 : /Left|Up/.test(e.key) ? -1 : 0; if (i < 0 || !d) return; e.preventDefault(); const n = bs[(i + d + bs.length) % bs.length]; n.focus(); n.click(); });
   });
 }

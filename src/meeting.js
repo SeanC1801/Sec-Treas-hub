@@ -1,17 +1,30 @@
-// Meeting mode: take the minutes live. A running transcript (spoken, where the browser can turn speech into text,
-// or typed), each line marked as a note, a decision or an action item, and who said it. "Build the minutes draft"
+// Meeting mode: take the minutes live. A running transcript (spoken, in Tagalog, English or both, or typed), each line marked as a note, a decision or an action item, and who said it. "Build the minutes draft"
 // turns it into the Notes and Action items of the minutes. Everything stays on this device; the Secretary checks the
 // draft, and nothing is official until the AUF-ACM Chair approves it (the AI version waits for the backend).
 import { TR } from "./prototype.js";
+import { openMic } from "./listen.js";
+import { segs } from "./kit.js";
 
 const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const KINDS = [["note", "Note"], ["decision", "Decision"], ["action", "Action item"]];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
+const CONSENT = "Listen only when everyone in the meeting agrees.";
+/* "Tagalog and English" is heard and written on this device (src/listen.js, src/ai-worker.js), live or from a recording.
+   "English" is as before: the browser's own speech service when live, the small English model for a recording. */
+const LANG_KEY = "sectreas:meetlang:v1", GOT_KEY = "sectreas:speechmodel:v1";
+const keepKey = (k, v) => { try { localStorage.setItem(k, v); } catch {} }, readKey = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+let tongue = readKey(LANG_KEY) === "english" ? "english" : "mixed";
+const micOK = !!(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
+const canListen = () => (tongue === "mixed" ? micOK : !!SR);
+const phone = () => matchMedia("(pointer: coarse)").matches && Math.min(screen.width, screen.height) < 600; // too little memory for the large model
+let mic = null, opening = 0, partId = 0;
+const parts = new Map(); // what was said and is still being written: which minutes it belongs to, so closing the screen loses nothing
+
 let M = null, opts = null, rec = null, listening = false, interim = "", started = 0, tick = null, whoFor = null;
 // on-device AI (src/ai-worker.js): one worker, started the first time it is needed
 let worker = null, ai = { busy: null, loaded: 0, total: 0, since: 0 }, wantSpeakers = true;
-const AI_WORDS = { speech: ["Downloading the speech model", "Turning the recording into text on this device"], speakers: ["Downloading the speaker model", "Telling the voices apart"] };
+const AI_WORDS = { live: ["", "Writing what was said"], speech: ["Downloading the speech model", "Turning the recording into text on this device"], speakers: ["Downloading the speaker model", "Telling the voices apart"] };
 const mb = (n) => `${Math.round(n / 1048576)} MB`;
 const SILENCE = /^[\s.,!?…-]*(you|thank you|thanks|thanks for watching|bye|okay|\[[^\]]*\]|\([^)]*\))?[\s.,!?…-]*$/i;
 function aiWorker() {
@@ -19,7 +32,11 @@ function aiWorker() {
   worker = new Worker(new URL("./ai-worker.js", import.meta.url), { type: "module" });
   worker.onmessage = ({ data }) => {
     if (data.type === "progress") { ai.loaded = data.loaded; ai.total = data.total; ai.busy = data.task; ai.phase = 0; return aiStatus(); }
-    if (data.type === "stage") { ai.busy = data.task; ai.phase = 1; ai.since = Date.now(); return aiStatus(); }
+    if (data.type === "stage") { if (data.size) { ai.size = data.size; keepKey(GOT_KEY, data.size); } ai.busy = data.task; ai.phase = 1; ai.part = ""; ai.since = Date.now(); return aiStatus(); }
+    if (data.type === "ready") { keepKey(GOT_KEY, data.size); ai.size = data.size; ai.busy = null; if (M) redraw(); return; }
+    if (data.type === "part") { ai.part = data.all > 1 ? `, part ${Math.min(data.done + 1, data.all)} of ${data.all}` : ""; return aiStatus(); }
+    if (data.type === "heard") return heard(data);
+    if (data.type === "error" && (data.task === "live" || data.task === "ready")) { ai.busy = null; parts.delete(data.id); if (M) redraw(); TR.toast(data.task === "live" ? "A few words couldn’t be turned into text on this device" : "The speech model couldn’t be downloaded. Check the connection, then listen again"); if (data.task === "ready") stopListening(), M && redraw(); console.warn("Meeting mode AI:", data.message); return; }
     if (data.type === "transcript") { ai.busy = null; if (M) addTranscript(data.chunks, data.turns); return; }
     if (data.type === "error") { ai.busy = null; if (M) draw(); TR.toast("The recording couldn’t be transcribed on this device"); console.warn("Meeting mode AI:", data.message); }
   };
@@ -28,10 +45,10 @@ function aiWorker() {
 // the line under the buttons while a model downloads or works: real numbers, no spinner
 function aiStatus() {
   const el = box()?.querySelector("#mtAI"); if (!el) return;
-  if (!ai.busy) { el.hidden = true; return; }
+  if (!ai.busy) { el.hidden = !mic; el.textContent = mic ? "The words appear a few seconds after each pause." : ""; return; }
   const [dl, work] = AI_WORDS[ai.busy] || ["", ""], pct = ai.total ? Math.min(100, (ai.loaded / ai.total) * 100) : 0;
   el.hidden = false;
-  el.innerHTML = ai.phase ? `<span>${work}…</span>` : `<span>${dl} · ${mb(ai.loaded)} of ${mb(ai.total)}</span><span class="mt-ai-bar" role="img" aria-label="${Math.round(pct)}% downloaded"><span style="width:${pct.toFixed(1)}%"></span></span><small>Once only. After this it works offline.</small>`;
+  el.innerHTML = ai.phase ? `<span>${work}${ai.part || ""}…</span>${ai.size === "small" && tongue === "mixed" ? "<small>This device uses the smaller speech model, so check the words with care.</small>" : ""}` : `<span>${!ai.total || (tongue === "mixed" && ai.busy === "speech" && readKey(GOT_KEY)) ? "Opening the speech model" : dl}${ai.total ? ` · ${mb(ai.loaded)} of ${mb(ai.total)}` : ""}</span><span class="mt-ai-bar" role="img" aria-label="${Math.round(pct)}% downloaded"><span style="width:${pct.toFixed(1)}%"></span></span><small>Once only. After this it works offline.${mic ? " Keep talking: what is said now is written when it’s ready." : ""}</small>`;
 }
 // a recording, as 16 kHz mono samples (what Whisper and pyannote expect)
 async function decode(file) {
@@ -66,6 +83,31 @@ function addTranscript(chunks, turns) {
   });
   opts.save(); draw();
   TR.toast(`Transcribed ${chunks.length} ${chunks.length === 1 ? "line" : "lines"}${turns ? `, ${Math.max(order.length, 1)} ${order.length === 1 ? "voice" : "voices"}` : ""}. Check names and words before building the draft`);
+}
+// what was just said, now written. It goes to the minutes it was said in, even if the screen was closed meanwhile
+function heard({ id, at, chunks }) {
+  const p = parts.get(id); parts.delete(id); if (!parts.size) ai.busy = null; if (!p) return;
+  const to = (p.m.transcript ||= []), was = to.length;
+  for (const c of chunks) {
+    const text = String(c.text || "").trim(); if (!text || SILENCE.test(text)) continue;
+    // the model breaks a sentence at every breath: the pieces of one sentence make one line
+    const line = to.length > was ? to.at(-1) : null;
+    if (line && !/[.?!]["”']?$/.test(line.text) && line.text.length < 200) line.text = `${line.text} ${text}`;
+    else to.push({ t: p.from + at + (c.timestamp?.[0] || 0) * 1000, text, kind: "note", who: null, spk: 1 });
+  }
+  if (to.length > was) p.save();
+  if (M !== p.m) return;
+  const editing = document.activeElement?.closest?.(".mt-line");
+  redraw(); if (to.length > was && !editing) box().querySelector(".mt-lines").lastElementChild?.scrollIntoView({ block: "nearest" });
+}
+// drawn again while someone may be typing: their words, and their place in them, stay
+function redraw() {
+  const el = box(), f = el.contains(document.activeElement) ? document.activeElement : null, note = el.querySelector("#mtIn")?.value || "";
+  const find = !f ? "" : f.id ? "#" + f.id : ["mttext", "mtkind", "mtwho", "mtdel", "mtadd", "mtlang"].filter((k) => k in f.dataset).map((k) => `[data-${k}="${f.dataset[k]}"]`)[0], at = f && "selectionStart" in f && f.type !== "checkbox" ? [f.selectionStart, f.selectionEnd] : null;
+  const top = el.querySelector(".mt-body")?.scrollTop || 0;
+  draw(); el.querySelector(".mt-body").scrollTop = top;
+  const inp = el.querySelector("#mtIn"); if (note) inp.value = note;
+  const back = find && el.querySelector(find); if (back) { back.focus({ preventScroll: true }); if (at?.[0] != null) back.setSelectionRange(...at); }
 }
 const box = () => document.querySelector("#meet");
 const lines = () => (M.transcript ||= []);
@@ -133,12 +175,13 @@ function draw() {
   el.innerHTML = `<div class="rv-bar surf"><b id="mtT" tabindex="-1">Meeting mode</b><span>${esc(opts.title())}</span><button class="icon-btn" type="button" data-mtx aria-label="Close. The transcript is saved"><svg class="i"><use href="#i-x"/></svg></button></div>
     <div class="mt-body">
       <section class="mt-live">
-        <div class="mt-mic">${SR ? `<button class="${listening ? "key" : "ghost"} mt-rec" type="button" id="mtRec" aria-pressed="${listening}"><span class="dot" aria-hidden="true"></span>${listening ? "Listening · Pause" : M.listened ? "Continue listening" : "Start listening"}</button>` : `<p class="mt-no">This browser can’t turn speech into text. Type the notes below; Chrome and Edge can listen.</p>`}
+        <div class="mt-lang"><span id="mtLangL">Language spoken</span><div class="k-seg" role="radiogroup" aria-labelledby="mtLangL">${[["mixed", "Tagalog and English"], ["english", "English"]].map(([k, l]) => `<button type="button" role="radio" data-mtlang="${k}" aria-checked="${tongue === k}"${listening || (ai.busy && ai.busy !== "live") ? " disabled" : ""}>${l}</button>`).join("")}</div></div>
+        <div class="mt-mic">${canListen() ? `<button class="${listening ? "key" : "ghost"} mt-rec" type="button" id="mtRec" aria-pressed="${listening}"><span class="dot" aria-hidden="true"></span>${listening ? "Listening · Pause" : M.listened ? "Continue listening" : "Start listening"}</button>` : `<p class="mt-no">This browser can’t turn speech into text. Type the notes below${micOK ? ", or choose Tagalog and English, which this browser can listen to" : "; Chrome and Edge can listen"}.</p>`}
           <span class="mt-clock" id="mtClock" aria-label="Time listening">${clock(L.length ? L[L.length - 1].t || 0 : 0)}</span></div>
-        ${SR ? `<p class="mt-priv">Speech is turned into text by the browser’s speech service. Listen only when everyone in the meeting agrees.</p>` : ""}
+        ${!canListen() ? "" : tongue === "mixed" ? `<p class="mt-priv">Speech is turned into text on this device, and nothing said is sent anywhere. ${readKey(GOT_KEY) ? "" : `The first time, it downloads a speech model (${phone() ? "about 240 MB" : "up to 540 MB"}, so use Wi-Fi). `}${CONSENT}</p>` : `<p class="mt-priv">Speech is turned into text by the browser’s speech service. ${CONSENT}</p>`}
         <div class="mt-add"><label class="sr" for="mtIn">Type a note</label><input class="line-in" id="mtIn" autocomplete="off" placeholder="Type a note, then Enter">
           <div class="mt-addk">${KINDS.map(([k, l]) => `<button class="ghost sm" type="button" data-mtadd="${k}">${l}</button>`).join("")}</div></div>
-        <div class="mt-rec-file"><button class="ghost sm" type="button" id="mtFile"${ai.busy ? " disabled" : ""}><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg>Transcribe a recording</button>
+        <div class="mt-rec-file"><button class="ghost sm" type="button" id="mtFile"${ai.busy && ai.busy !== "live" ? " disabled" : ""}><svg class="i" aria-hidden="true"><use href="#i-wave"/></svg>Transcribe a recording</button>
           <label class="mt-check"><input type="checkbox" id="mtSpk"${wantSpeakers ? " checked" : ""}> Label speakers</label><input type="file" id="mtFileIn" accept="audio/*,video/mp4,video/webm" hidden></div>
         <p class="mt-ai" id="mtAI" role="status" aria-live="polite" hidden></p>
         ${interim ? `<p class="mt-interim" aria-live="polite">${esc(interim)}…</p>` : ""}
@@ -151,7 +194,7 @@ function draw() {
       </aside>
     </div>
     <div class="rv-foot"><span class="mt-count">${fresh.length ? `${fresh.length} new ${fresh.length === 1 ? "line" : "lines"}` : L.length ? "Everything is in the draft" : ""}</span><button class="key" type="button" id="mtBuild">Build the minutes draft</button></div>`;
-  aiStatus();
+  segs(el); aiStatus();
 }
 function line(l, i) {
   const who = l.who ? esc(l.who) : `Speaker ${l.spk || 1}`;
@@ -170,7 +213,27 @@ function add(text, kind = "note") {
 }
 
 /* ---------------- listening (the browser's speech-to-text, where it exists) ---------------- */
+async function startMic() {
+  const mine = ++opening, m = M, save = opts.save;
+  if (!lines().length) started = Date.now();
+  const from = Date.now() - started;
+  let got;
+  try {
+    got = await openMic({ busy: () => parts.size > 0, onPart(audio, at) {
+      const id = ++partId; parts.set(id, { m, save, from });
+      aiWorker().postMessage({ type: "live", id, at, audio, phone: phone() }, [audio.buffer]);
+    } });
+  } catch (e) {
+    if (mine === opening && M) TR.toast(e?.name === "NotAllowedError" ? "Allow the microphone to listen, or type the notes" : "No microphone was found. Type the notes, or transcribe a recording");
+    return;
+  }
+  if (mine !== opening || M !== m) { got.stop(); return; } // closed, or started again, while the browser was asking
+  mic = got; listening = true; M.listened = true; ai.busy = ai.busy || "speech"; ai.phase = 1; if (!ai.size) { ai.phase = 0; ai.loaded = ai.total = 0; }
+  aiWorker().postMessage({ type: "ready", phone: phone() }); // fetched now, so the first words don't wait for it
+  redraw();
+}
 function startListening() {
+  if (tongue === "mixed") return void startMic();
   if (!SR) return;
   rec = new SR(); rec.lang = "en-PH"; rec.continuous = true; rec.interimResults = true;
   rec.onresult = (e) => {
@@ -184,10 +247,12 @@ function startListening() {
   try { rec.start(); } catch {}
   draw();
 }
-function stopListening() { listening = false; interim = ""; try { rec && rec.stop(); } catch {} rec = null; }
+function stopListening() { opening++; if (mic) { mic.stop(); mic = null; } listening = false; interim = ""; try { rec && rec.stop(); } catch {} rec = null; }
 
 /* ---------------- turning the transcript into the minutes ---------------- */
 function build() {
+  if (mic) { stopListening(); redraw(); }
+  if (parts.size) { TR.toast("The last words are still being written. Build the draft again in a moment"); return; }
   const L = lines(), fresh = L.filter((l) => !l.used), roster = opts.roster();
   // never a dead button: with no new lines, it says why
   if (!fresh.length) { TR.toast(L.length ? "Everything is already in the draft. Add a line to build again" : "Add a line first: type it, listen, or transcribe a recording"); return; }
@@ -209,7 +274,8 @@ function build() {
 function onClick(e) {
   const c = (q) => e.target.closest(q), L = lines();
   if (c("[data-mtx]")) return close();
-  if (c("#mtRec")) { listening ? (stopListening(), draw()) : startListening(); return; }
+  const lg = c("[data-mtlang]"); if (lg) { tongue = lg.dataset.mtlang; keepKey(LANG_KEY, tongue); redraw(); return; }
+  if (c("#mtRec")) { listening ? (stopListening(), redraw()) : startListening(); return; }
   const a = c("[data-mtadd]"); if (a) { const inp = box().querySelector("#mtIn"); add(inp.value, a.dataset.mtadd); box().querySelector("#mtIn").focus(); return; }
   const k = c("[data-mtkind]"); if (k) { const [i, kind] = k.dataset.mtkind.split(":"); L[+i].kind = kind; L[+i].used = false; opts.save(); draw(); box().querySelector(`[data-mtkind="${i}:${kind}"]`)?.focus(); return; }
   const d = c("[data-mtdel]"); if (d) { const i = +d.dataset.mtdel, was = L.splice(i, 1)[0]; opts.save(); draw(); TR.toast("Line removed", () => { L.splice(i, 0, was); opts.save(); draw(); }); return; }
@@ -232,7 +298,7 @@ async function onFile(e) {
   const f = e.target.files[0]; e.target.value = "";
   let audio; try { audio = await decode(f); } catch { TR.toast("That file isn’t a recording this browser can read"); return; }
   ai.busy = "speech"; ai.phase = 0; ai.loaded = ai.total = 0; draw();
-  aiWorker().postMessage({ type: "transcribe", audio, speakers: wantSpeakers }, [audio.buffer]);
+  aiWorker().postMessage({ type: "transcribe", audio, speakers: wantSpeakers, lang: tongue, phone: phone() }, [audio.buffer]);
 }
 function onInput(e) {
   const t = e.target.closest("[data-mttext]"); if (!t) return;
