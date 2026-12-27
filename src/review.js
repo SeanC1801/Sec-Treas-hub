@@ -4,9 +4,9 @@
 import { TR } from "./prototype.js";
 import { me } from "./session.js";
 import { commentsFor, openCount, maySee, mayComment, addComment, resolveComment, removeComment, restoreComment, anchorOf, paint } from "./comments.js";
+import { esc, dtf } from "./text.js";
 // Nothing is stored here: the lists are worked out from each document's status, so they cannot drift.
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const when = (t) => new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(t));
+const when = (t) => dtf("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(t));
 
 export const CHAIR = "AUF-ACM Chair";
 const WHERE = { 1: "With the Chair", 2: "With the Adviser", 3: "With the CSC Treasurer" };
@@ -106,7 +106,7 @@ export function inboxHTML({ todo, progress, done }, role, more = false) { // mor
      canSend() → a message when it can't be sent yet, send(), save(), refresh(), onEdit(), onClose()
    A part's path is "<line>.<key>" when it belongs to a line that can be removed (like "item:3.amt" in "item:3"). */
 const money = (n) => "₱" + new Intl.NumberFormat("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 }).format(Number(n) || 0);
-export const longDate = (d) => (d ? new Intl.DateTimeFormat("en-PH", { month: "long", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "");
+export const longDate = (d) => (d ? dtf("en-PH", { month: "long", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "");
 export const time12 = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const lineOf = (path) => (path.includes(".") ? path.slice(0, path.lastIndexOf(".")) : null);
 
@@ -429,7 +429,7 @@ export function secUpgrade(st, approved) {
 }
 // the note at the top of a Secretary document: where it is, and the one thing to do about it
 const approvedAt = (st) => ((st.log || []).filter((l) => l.to === 4).pop() || {}).at || 0;
-const stampDay = (t) => (t ? new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(t)).toUpperCase().replace(",", "") : "");
+const stampDay = (t) => (t ? dtf("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(t)).toUpperCase().replace(",", "") : "");
 export function secNote(st, kindName, ids) {
   const last = st.log[st.log.length - 1];
   let text = "", btn = "";

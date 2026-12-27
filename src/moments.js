@@ -4,10 +4,10 @@
 // Budget Requests and Liquidation Reports: the stamp on the paper (#paperBox). Minutes and Certificates:
 // the stamp in the "Approved by the Chair" note. Remembered per document and approval time on this device.
 import { anim, sfx, reduced, T } from "./feel.js";
+import { KEYS, load, save } from "./store.js";
 
-const KEY = "sectreas:seen:v1";
-const seen = (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })();
-const remember = (k, at) => { seen[k] = at; try { localStorage.setItem(KEY, JSON.stringify(seen)); } catch {} };
+const seen = load(KEYS.seen) || {};
+const remember = (k, at) => { seen[k] = at; save(KEYS.seen, seen); };
 // on screen: rendered, and inside the view the person is looking at (not behind the hub while the app starts)
 const onScreen = (el) => !!el && el.getClientRects().length > 0 && !el.closest("[hidden]") && (() => { const r = el.getBoundingClientRect(); return r.bottom > 0 && r.top < innerHeight; })();
 

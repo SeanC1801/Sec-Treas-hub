@@ -6,13 +6,13 @@
 import { TR } from "./prototype.js";
 import { me, workRole } from "./session.js";
 import { DEMO, DEMO_MARK } from "./mode.js";
+import { KEYS, load as stored, save as keep } from "./store.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate } from "./review.js";
+import { esc, dtf } from "./text.js";
 
 const $ = (s, r = document) => r.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ORG = TR.ORG;
-const KEY = "sectreas:certs:v1";
 
 export const TYPES = {
   facilitator: { label: "Facilitator", title: ["CERTIFICATE OF", "RECOGNITION"],
@@ -42,8 +42,7 @@ const blank = () => ({
 });
 let DB = load();
 function load() {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  let d = stored(KEYS.certs);
   if (!(d && d.v === 1)) d = { v: 1, list: DEMO ? [SAMPLE()] : [], cur: null, step: "list", at: 0 };
   d.list.forEach((c) => secUpgrade(c, c.id === "c-ga-fac")); // the sample batch was given in October, so it counts as approved
   return d;
@@ -51,7 +50,7 @@ function load() {
 let saveT;
 function save(touch = true) {
   const c = cur(); if (c && touch) c.updated = Date.now();
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch {}
+  keep(KEYS.certs, DB);
   const b = $("#certSave"); if (b) { b.classList.add("saving"); b.querySelector(".t").textContent = "Saving…"; clearTimeout(saveT); saveT = setTimeout(() => { b.classList.remove("saving"); b.querySelector(".t").textContent = "Saved"; }, 600); }
 }
 const cur = () => DB.list.find((c) => c.id === DB.cur) || null;
@@ -101,7 +100,7 @@ const ord = (n) => { const s = ["th", "st", "nd", "rd"], v = n % 100; return n +
 function givenLine(c) {
   if (!c.date) return "";
   const d = new Date(c.date + "T00:00");
-  const month = new Intl.DateTimeFormat("en-US", { month: "long" }).format(d);
+  const month = dtf("en-US", { month: "long" }).format(d);
   return `<span data-rv="c.date">Given this ${ord(d.getDate())} of ${month}, ${d.getFullYear()}</span> at <span data-rv="c.venue">${esc(c.venue)}</span>.`;
 }
 function reasonHTML(c, award) {
@@ -182,7 +181,7 @@ function sendProblem(c) {
 /* ---------------- flow UI ---------------- */
 const STEPS = [["details", "Details"], ["names", "Names"], ["review", "Preview & print"]];
 const root = $("#cert");
-const dShort = (d) => (d ? new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "No date");
+const dShort = (d) => (d ? dtf("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "No date");
 const batchTitle = (c) => `${TYPES[c.type].label} · ${c.event || "Untitled event"}`;
 
 export function openCerts(id) { DB.back = id ? "hub" : null; DB.cur = id || null; DB.step = id ? "review" : "list"; DB.at = 0; save(false); render(); root.scrollTop = 0; }

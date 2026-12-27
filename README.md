@@ -29,6 +29,8 @@ npm install
 npm run dev                 # demo mode at http://localhost:5173
 npm run check               # browser and layout checks (needs the dev server running; about 25 minutes)
 npm run check:mode          # demo and live builds never mix (builds and serves its own copies)
+npm run check:safe          # builds, then: typed HTML never runs, live mode against a stand-in server, and a large made-up archive (about two minutes)
+npm run check:load          # measures how fast the build in dist/ opens on a slow phone connection
 npm run check:notes         # the Chair's comments, the Chair's and the Adviser's messages, and who can see or switch what (needs the dev server; about a minute and a half)
 npm run build               # logo check, then the production build in dist/
 ```
@@ -59,7 +61,8 @@ others' changes, and use one tab at a time.
 | Folder | What it holds |
 |---|---|
 | `src/` | The app: the hub and Inbox (`hub.js`, `review.js`), the Treasurer's flows (`prototype.js`), Minutes (`minutes.js`), Certificates (`certs.js`); the mode switch (`mode.js`, `demo.css`) |
-| `scripts/` | The checks (`hub-check.mjs`, `fit-check.mjs`, `logo-check.mjs`, `mode-check.mjs`) and screenshot scripts |
+| `scripts/` | The checks (`hub-check.mjs`, `fit-check.mjs`, `logo-check.mjs`, `mode-check.mjs`, `safe-check.mjs`, `load-check.mjs`) and screenshot scripts |
+| `src/store.js`, `src/live/` | The only doors to the browser's storage and to the server. What must exist before real records: [docs/backend-readiness.md](docs/backend-readiness.md) |
 | `docs/history/` | Why each choice was made ([decisions.md](docs/history/decisions.md)) and what changed when ([changelog.md](docs/history/changelog.md)) |
 | `docs/design/` | The design brief, UX map and design reviews |
 | `prototypes/` | Mockups and the component kit page used by the layout check |
@@ -96,7 +99,7 @@ Still waiting:
 - **AI-written minutes and action items.** These would improve on today's rule-based draft, which reads names and dates from each line. Same model question as the summary.
 - **Seminar and presentation mode:** study notes, key concepts, Q&A. Useful for the chapter's seminars, but not one of the Secretary's documents. It waits until the minutes side is settled.
 - **Search inside transcripts across meetings.** Comes with the backend's full-text search.
-- **Hosting note for Meeting mode.** Its speech engine ships as one 27 MB file (6.7 MB compressed). Vercel serves it as it is. Cloudflare Pages caps a file at 25 MiB, so it would need the engine loaded from a public CDN instead.
+- **Hosting note for Meeting mode.** Its speech engine ships with the site: one 27 MB file (6.7 MB compressed), and a 14 MB one for Safari before version 26. Only one is downloaded, and only when Meeting mode transcribes. Vercel serves it as it is. Cloudflare Pages caps a file at 25 MiB, so it would need the engine loaded from a public CDN instead.
 
 - **A speech model trained on Taglish.** None was found on Hugging Face in December 2026 that is open, tested on mixed speech and ready for the browser. The general Whisper model did well enough to use; a chapter-trained one would need many hours of consented recordings.
 

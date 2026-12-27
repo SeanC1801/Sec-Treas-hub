@@ -6,13 +6,13 @@ import { TR } from "./prototype.js";
 import { openMeeting } from "./meeting.js";
 import { me, workRole } from "./session.js";
 import { DEMO, DEMO_MARK } from "./mode.js";
+import { KEYS, load as stored, save as keep } from "./store.js";
 import { landStamp } from "./moments.js";
 import { SEC_CHAIN, sendSec, secUpgrade, secLabel, secCls, secNote, secReturned, secDock, CHAIR, longDate, time12 } from "./review.js";
+import { esc, dtf } from "./text.js";
 
 const $ = (s, r = document) => r.querySelector(s);
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const ORG = TR.ORG;
-const KEY = "sectreas:minutes:v1";
 
 /* ---------------- data ---------------- */
 /* the sample meeting is fictional (Dec 22): made-up members, made-up decisions, fictional events. No real person's name appears in
@@ -55,8 +55,7 @@ const blank = () => ({ id: "m" + Date.now().toString(36), date: (() => { const d
 
 let DB = load();
 function load() {
-  let d = null;
-  try { d = JSON.parse(localStorage.getItem(KEY) || "null"); } catch {}
+  let d = stored(KEYS.minutes);
   if (!(d && d.v === 1)) d = { v: 1, roster: DEMO ? ROSTER0.slice() : [], list: DEMO ? [SAMPLE()] : [], cur: null, step: "list" };
   d.list.forEach((m) => secUpgrade(m, m.final)); // minutes marked final before approvals existed count as approved
   return d;
@@ -65,7 +64,7 @@ let saveT;
 function save(touch = true) {
   const m = cur(); if (m && touch) m.updated = Date.now();
   DB.list.forEach((x) => { x.final = x.stage === 4; }); // approved minutes are the final ones
-  try { localStorage.setItem(KEY, JSON.stringify(DB)); } catch {}
+  keep(KEYS.minutes, DB);
   const b = $("#secSave"); if (b) { b.classList.add("saving"); b.querySelector(".t").textContent = "Saving…"; clearTimeout(saveT); saveT = setTimeout(() => { b.classList.remove("saving"); b.querySelector(".t").textContent = "Saved"; }, 600); }
 }
 const cur = () => DB.list.find((m) => m.id === DB.cur) || null;
@@ -74,8 +73,8 @@ export const saveMinutes = () => save(false);
 const isFinal = (m) => m.stage === 4;
 
 /* ---------------- formatting ---------------- */
-const dLong = (d) => (d ? new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "");
-const dShort = (d) => (d ? new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "No date");
+const dLong = (d) => (d ? dtf("en-US", { month: "long", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "");
+const dShort = (d) => (d ? dtf("en-PH", { month: "short", day: "numeric", year: "numeric" }).format(new Date(d + "T00:00")) : "No date");
 const t12 = (t) => { if (!t) return ""; const [h, m] = t.split(":").map(Number); return `${((h + 11) % 12) + 1}:${String(m).padStart(2, "0")} ${h < 12 ? "AM" : "PM"}`; };
 const lines = (s) => String(s || "").split("\n").map((x) => x.trim()).filter(Boolean);
 const secretary = (m) => (m && m.preparedBy) || ORG.secretaries[0];

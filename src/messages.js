@@ -5,13 +5,14 @@
 // A message never changes a document. It is urgent only when its writer turns Urgent on; the words are never read for it. That lasts until someone in the role it was sent to acknowledges it.
 import { DEMO } from "./mode.js";
 import { me, getSession, workRole } from "./session.js";
+import { KEYS, load, save as keep } from "./store.js";
+import { rows } from "./rows.js";
+import { esc, dtf } from "./text.js";
 
-const KEY = "sectreas:messages:v1";
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
-const when = (t) => new Intl.DateTimeFormat("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(t));
-const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.v === 1 && Array.isArray(d.list)) return d.list; } catch {} return []; };
-const LIST = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, list: LIST })); } catch {} };
+const when = (t) => dtf("en-PH", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }).format(new Date(t));
+const had = load(KEYS.messages);
+const LIST = had && had.v === 1 && Array.isArray(had.list) ? had.list : [];
+const save = () => keep(KEYS.messages, { v: 1, list: LIST });
 const TO = { treasurer: "Treasurer", secretary: "Secretary", president: "Chair", adviser: "Adviser" };
 const FROM = { president: "AUF-ACM Chair", adviser: "Adviser" };
 const toWords = (to) => to.map((r) => TO[r]).join(", ").replace(/, ([^,]*)$/, " and $1");
@@ -58,19 +59,19 @@ function row(m) {
   return `<li class="ms-r${m.urgent ? " urgent" : ""}${my ? " my" : ""}"><div class="ms-h"><b>${my ? `${direct(m) ? "You, to" : "To"} the ${toWords(m.to)}` : esc(m.by)}</b><span>${my ? "" : `${FROM[from(m)]}${also} · `}${when(m.at)}</span>${m.urgent ? urgentTag : ""}</div>
     <p class="ms-b">${body(m)}</p>${state ? `<p class="ms-s">${state}</p>` : ""}${acts ? `<div class="ms-acts">${acts}</div>` : ""}</li>`;
 }
-const list = (ms) => `<ul class="ms-list">${ms.map(row).join("")}</ul>`;
+const list = (ms, name) => `<ul class="ms-list">${name ? rows(name, ms, row) : ms.map(row).join("")}</ul>`; // a name: a list that keeps growing, drawn in parts
 // officers: new messages in a folder of their own at the top, the ones already handled at the end of the page
 function officerHTML() {
   const all = messagesFor(), fresh = all.filter(isNew).sort((a, b) => b.urgent - a.urgent || b.at - a.at), old = all.filter((m) => !isNew(m));
   const senders = Object.keys(FROM).filter((r) => fresh.some((m) => from(m) === r)).map((r) => `the ${TO[r]}`).join(" and ");
   return { top: fresh.length ? `<section class="sheet inbox-sheet desk-folder"><h2 class="ftab" id="msT" tabindex="-1">From ${senders}<span>${fresh.length}</span></h2>${list(fresh)}</section>` : "",
-    end: old.length ? `<section class="sheet inbox-sheet"><h2 class="lgrp" id="msOld" tabindex="-1">Acknowledged messages<span>${old.length}</span></h2>${list(old)}</section>` : "" };
+    end: old.length ? `<section class="sheet inbox-sheet"><h2 class="lgrp" id="msOld" tabindex="-1">Acknowledged messages<span>${old.length}</span></h2>${list(old, "ms-old")}</section>` : "" };
 }
 // the Chair and the Adviser: the composer, their conversation with each other (oldest first, at the top while something in it waits), and what they sent the officers
 function writerHTML() {
   const all = messagesFor(), talk = all.filter(direct).reverse(), sent = all.filter((m) => !direct(m)), n = talk.filter(isNew).length, other = OTHER[workRole()];
   const conv = talk.length ? `<section class="sheet inbox-sheet${n ? " desk-folder" : ""}"><h2 class="${n ? "ftab" : "lgrp"}" id="msConv" tabindex="-1">You and the ${TO[other]}<span${n ? ` title="${n} new"` : ""}>${n || talk.length}</span></h2>${list(talk)}</section>` : "";
-  return { top: composerHTML() + (n ? conv : ""), end: (n ? "" : conv) + (sent.length ? `<section class="sheet inbox-sheet"><h2 class="lgrp" id="msSent" tabindex="-1">Messages you sent<span>${sent.length}</span></h2>${list(sent)}</section>` : "") };
+  return { top: composerHTML() + (n ? conv : ""), end: (n ? "" : conv) + (sent.length ? `<section class="sheet inbox-sheet"><h2 class="lgrp" id="msSent" tabindex="-1">Messages you sent<span>${sent.length}</span></h2>${list(sent, "ms-sent")}</section>` : "") };
 }
 export const inboxMessages = () => (canWrite() ? writerHTML() : officerHTML());
 

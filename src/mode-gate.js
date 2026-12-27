@@ -2,12 +2,13 @@
 // place first (src/live/boot.js). Otherwise it shows a notice. Whenever the app must not load yet, it throws, which
 // stops every later import, so no sample data, test user or demo storage key ever loads outside demo mode (src/mode.js).
 import { MODE, DEMO } from "./mode.js";
+import { KEYS, loadText, dropAll } from "./store.js";
 import { configured } from "./live/api.js";
 import { bootLive } from "./live/boot.js";
 
 if (DEMO) {
   // a copy of server data left in this browser is never shown as demo data
-  if (localStorage.getItem("sectreas:mode")) Object.keys(localStorage).filter((k) => k.startsWith("sectreas:")).forEach((k) => localStorage.removeItem(k));
+  if (loadText(KEYS.mode)) dropAll();
 } else if (MODE === "live" && configured()) {
   if (!bootLive()) throw new Error("SecTreas Hub: waiting for the server");
 } else {

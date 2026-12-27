@@ -2,14 +2,11 @@
 // and sends every change back. The server is the source of truth for who may do what and for each paper's stage.
 // Connected: events, budget requests and their approvals. Everything else stays in this browser (see the live band).
 import * as api from "./api.js";
+import { KEYS, load as read, save } from "../store.js";
 
-const K = {
-  app: "sectreas:treasurer:v1", events: "sectreas:events:v1", org: "sectreas:org:v1", ui: "sectreas:ui:v1",
-  who: "sectreas:session:v1", mode: "sectreas:mode",
-};
+const K = { app: KEYS.treasurer, events: KEYS.events, org: KEYS.org, ui: KEYS.ui, who: KEYS.session, mode: KEYS.mode };
 const BLANK_D = () => ({ name: "", date: "", venue: "", participants: "", fund: "Org funds", fundOther: "", allot: "", purpose: "", program: [], cohost: { on: false, partner: "", total: "" } });
-const read = (k) => { try { return JSON.parse(localStorage.getItem(k) || "null"); } catch { return null; } };
-const write = (k, v) => localStorage.setItem(k, JSON.stringify(v));
+const write = (k, v) => { if (!save(k, v)) throw new Error("This browser is out of space for the hub's records."); };
 const stable = (v) => JSON.stringify(v, (_, x) => (x && typeof x === "object" && !Array.isArray(x) ? Object.fromEntries(Object.entries(x).sort()) : x));
 const contentOf = (s) => ({ items: s.items || [], uid: s.uid || 0, d: s.d || BLANK_D(), preparedBy: s.preparedBy || null });
 const linesOf = (s) => (s.items || []).filter((i) => Number(i.amt) > 0).map((i) => ({ category: i.cat || "Other", notes: i.note || "", amount_centavos: Math.round(Number(i.amt) * 100) }));
@@ -36,9 +33,9 @@ export async function pull() {
   const holders = (role) => live.filter((m) => m.org_id === org.id && m.role === role).map((m) => nameOf(m.user_id));
 
   const [events, docs, history] = await Promise.all([
-    api.select("events", `select=id,name,event_date,venue,budget_due&org_id=eq.${org.id}&archived_at=is.null&order=created_at`),
-    api.select("documents", `select=id,event_id,title,step,flag,draft,lock_version,current_version_id,owner_id,updated_at&org_id=eq.${org.id}&kind=eq.budget_request&archived_at=is.null`),
-    api.select("document_events", `select=document_id,action,to_step,actor,note,created_at&org_id=eq.${org.id}&order=id`),
+    api.selectAll("events", `select=id,name,event_date,venue,budget_due&org_id=eq.${org.id}&archived_at=is.null&order=created_at,id`),
+    api.selectAll("documents", `select=id,event_id,title,step,flag,draft,lock_version,current_version_id,owner_id,updated_at&org_id=eq.${org.id}&kind=eq.budget_request&archived_at=is.null&order=id`),
+    api.selectAll("document_events", `select=document_id,action,to_step,actor,note,created_at&org_id=eq.${org.id}&order=id`),
   ]);
 
   Object.assign(known, { org: org.id, me: s.user, role: mine.role });

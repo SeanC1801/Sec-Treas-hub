@@ -1,5 +1,6 @@
 // The kit's shared script (src/kit.js): the segmented control's lens, which follows the chosen option even when the options
 // wrap onto two lines; escaping that keeps hyphenated names whole; the status marks. The app and the mockups use this same file.
+import { esc as plain } from "./text.js";
 export const stress = new URLSearchParams(location.search).has("stress");
 const reduced = () => matchMedia("(prefers-reduced-motion: reduce)").matches || document.documentElement.classList.contains("rm");
 // the lens slides and stretches as the List / Grid switch does (src/glass.js), also when choosing draws the whole screen again:
@@ -30,7 +31,7 @@ export function segs(root = document) {
 }
 export const peso = (n) => "₱" + n.toLocaleString("en-PH", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 // escaped, and every hyphenated word kept whole so a name never breaks at its hyphen
-export const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c])).replace(/\S+-\S+/g, (w) => `<span class="k-nw">${w}</span>`);
+export const esc = (s) => plain(s).replace(/\S+-\S+/g, (w) => `<span class="k-nw">${w}</span>`);
 export const MARK = {
   todo: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5V4a1 1 0 0 1 1-1H6l1.4 1.4h5.1a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.5" stroke-dasharray="2 2"/></svg>',
   prog: '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 5V4a1 1 0 0 1 1-1H6l1.4 1.4h5.1a1 1 0 0 1 1 1V12a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M2.5 9h11v3a1 1 0 0 1-1 1h-9a1 1 0 0 1-1-1Z" fill="currentColor"/></svg>',

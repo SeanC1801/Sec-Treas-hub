@@ -4,16 +4,17 @@
 import { TR } from "./prototype.js";
 import { openMic } from "./listen.js";
 import { segs } from "./kit.js";
+import { KEYS, loadText as readKey, saveText as keepKey } from "./store.js";
+import { trouble } from "./diag.js";
+import { esc, dtf } from "./text.js";
 
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const KINDS = [["note", "Note"], ["decision", "Decision"], ["action", "Action item"]];
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 
 const CONSENT = "Listen only when everyone in the meeting agrees.";
 /* "Tagalog and English" is heard and written on this device (src/listen.js, src/ai-worker.js), live or from a recording.
    "English" is as before: the browser's own speech service when live, the small English model for a recording. */
-const LANG_KEY = "sectreas:meetlang:v1", GOT_KEY = "sectreas:speechmodel:v1";
-const keepKey = (k, v) => { try { localStorage.setItem(k, v); } catch {} }, readKey = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
+const LANG_KEY = KEYS.language, GOT_KEY = KEYS.speechModel;
 let tongue = readKey(LANG_KEY) === "english" ? "english" : "mixed";
 const micOK = !!(navigator.mediaDevices?.getUserMedia && window.AudioWorkletNode);
 const canListen = () => (tongue === "mixed" ? micOK : !!SR);
@@ -36,9 +37,9 @@ function aiWorker() {
     if (data.type === "ready") { keepKey(GOT_KEY, data.size); ai.size = data.size; ai.busy = null; if (M) redraw(); return; }
     if (data.type === "part") { ai.part = data.all > 1 ? `, part ${Math.min(data.done + 1, data.all)} of ${data.all}` : ""; return aiStatus(); }
     if (data.type === "heard") return heard(data);
-    if (data.type === "error" && (data.task === "live" || data.task === "ready")) { ai.busy = null; parts.delete(data.id); if (M) redraw(); TR.toast(data.task === "live" ? "A few words couldn’t be turned into text on this device" : "The speech model couldn’t be downloaded. Check the connection, then listen again"); if (data.task === "ready") stopListening(), M && redraw(); console.warn("Meeting mode AI:", data.message); return; }
+    if (data.type === "error" && (data.task === "live" || data.task === "ready")) { ai.busy = null; parts.delete(data.id); if (M) redraw(); TR.toast(data.task === "live" ? "A few words couldn’t be turned into text on this device" : "The speech model couldn’t be downloaded. Check the connection, then listen again"); if (data.task === "ready") stopListening(), M && redraw(); trouble("meeting-" + (data.task || "recording")); return; }
     if (data.type === "transcript") { ai.busy = null; if (M) addTranscript(data.chunks, data.turns); return; }
-    if (data.type === "error") { ai.busy = null; if (M) draw(); TR.toast("The recording couldn’t be transcribed on this device"); console.warn("Meeting mode AI:", data.message); }
+    if (data.type === "error") { ai.busy = null; if (M) draw(); TR.toast("The recording couldn’t be transcribed on this device"); trouble("meeting-" + (data.task || "recording")); }
   };
   return worker;
 }
@@ -126,7 +127,7 @@ function namesIn(text, roster) {
 }
 const MON = ["jan", "feb", "mar", "apr", "may", "jun", "jul", "aug", "sep", "oct", "nov", "dec"];
 const DAYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
-const fmt = (d) => new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(d);
+const fmt = (d) => dtf("en-US", { month: "short", day: "numeric", year: "numeric" }).format(d);
 // "by Sep 14", "on September 14", "Friday", "tomorrow", "next week", "before the event" → a deadline the minutes can print
 function deadlineIn(text, today = new Date()) {
   const t = text.toLowerCase();

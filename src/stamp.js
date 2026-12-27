@@ -4,6 +4,7 @@
 // the date of approval on a smaller second line; rough edges, uneven ink with small dropouts, and heavier ink
 // along one edge as if it was pressed off-centre. Its tilt (-4° to -7°) and small offset come from the
 // document's id, so it lands in the same place on every reload. "Approved" is also real text for screen readers.
+import { dtf } from "./text.js";
 const INK = "#1D4FA8";
 const W = 600, H = 250, SCALE = 1.5;
 const cache = new Map(), waiting = new Map();
@@ -69,9 +70,9 @@ export async function stampURL(id, line2, word = "APPROVED") {
 
 // markup for the paper's first page: the image (filled in as soon as it is drawn) and the words for screen readers
 export function stampHTML(id, signer, date, word = "APPROVED") {
-  const line2 = `${signer} · ${new Intl.DateTimeFormat("en-US", { month: "short", day: "numeric", year: "numeric" }).format(date).toUpperCase().replace(",", "")}`;
+  const line2 = `${signer} · ${dtf("en-US", { month: "short", day: "numeric", year: "numeric" }).format(date).toUpperCase().replace(",", "")}`;
   const key = `${id}|${line2}|${word}`, p = placement(id);
   stampURL(id, line2, word);
-  const said = `${word === "APPROVED" ? "Approved" : word} by the ${signer} on ${new Intl.DateTimeFormat("en-US", { month: "long", day: "numeric", year: "numeric" }).format(date)}`;
+  const said = `${word === "APPROVED" ? "Approved" : word} by the ${signer} on ${dtf("en-US", { month: "long", day: "numeric", year: "numeric" }).format(date)}`;
   return `<div class="bstamp" data-rot="${p.rot.toFixed(2)}deg" style="--rot:${p.rot.toFixed(2)}deg;--dx:${p.dx.toFixed(2)}cqi;--dy:${p.dy.toFixed(2)}cqi"><img data-stamp="${key.replace(/"/g, "&quot;")}" src="${cache.get(key) || "data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"}" alt="" width="${W}" height="${H}"><span class="sr">${said}</span></div>`;
 }

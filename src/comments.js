@@ -5,11 +5,11 @@
 // A comment never touches the document: not its text, not its stage, not its history.
 import { DEMO } from "./mode.js";
 import { me, getSession, workRole } from "./session.js";
+import { KEYS, load, save as keep } from "./store.js";
 
-const KEY = "sectreas:comments:v1";
-const load = () => { try { const d = JSON.parse(localStorage.getItem(KEY) || "null"); if (d && d.v === 1 && Array.isArray(d.list)) return d.list; } catch {} return []; };
-let LIST = load();
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify({ v: 1, list: LIST })); } catch {} };
+const had = load(KEYS.comments);
+let LIST = had && had.v === 1 && Array.isArray(had.list) ? had.list : [];
+const save = () => keep(KEYS.comments, { v: 1, list: LIST });
 
 // d: a document of the hub's list (key, kind, prep)
 export const ownerRole = (d) => (d.kind === "mn" || d.kind === "ct" ? "secretary" : "treasurer");
