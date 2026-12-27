@@ -4,6 +4,10 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 28, 2026: Vercel no longer skips a preview by mistake
+
+- Vercel compared only the last commit, so a push that ended in a merge got no preview. It now compares with the version it last published, and builds when there is none. Changes to documents alone still do not build.
+
 ## December 28, 2026: bigger on a computer, and a quieter sidebar button
 
 - On a computer everything is drawn 110% of its earlier size (99% scale instead of 90%). Phones and touch screens did not change.

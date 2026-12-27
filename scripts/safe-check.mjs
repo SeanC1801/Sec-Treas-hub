@@ -87,6 +87,8 @@ async function history() {
   console.log(`history: ${kb} KB saved in the browser. Screen: [milliseconds to draw, elements]`); console.table(out);
   ok("every screen still draws with a large archive", !b.errors.length, b.errors.slice(0, 3));
 }
+// waits for the screen itself, up to 15 seconds, so a busy computer is not a failure
+const until = async (what) => { for (let i = 0; i < 150 && !(await b.js(`!!(${what})`)); i++) await sleep(100); };
 async function live() {
   const port = 20000 + (process.pid % 20000), url = `http://127.0.0.1:${port}`, out = mkdtempSync(join(tmpdir(), "hub-live-")), asked = [], writes = []; let broken = false;
   Object.assign(process.env, { VITE_HUB_MODE: "live", VITE_SUPABASE_URL: url, VITE_SUPABASE_ANON_KEY: "stand-in", VITE_TEST_PASSWORD: "stand-in" });
@@ -101,12 +103,12 @@ async function live() {
     if (q.method !== "GET") { writes.push(q.method + " " + u.pathname); return { json: [] }; }
     const all = D[u.pathname.split("/").pop()] || [], from = +(u.searchParams.get("offset") || 0), n = Math.min(+(u.searchParams.get("limit") || 1000), 1000); asked.push(u.pathname); return { json: all.slice(from, from + n) };
   };
-  const s = await serve(out, api, port); await b.go(url + "/?state=filled&reset", 700); await b.js(`document.querySelector("[data-mail]").click()`); await sleep(2500);
+  const s = await serve(out, api, port); await b.go(url + "/?state=filled&reset", 700); await until(`document.querySelector("[data-mail]")`); await b.js(`document.querySelector("[data-mail]").click()`); await until(`document.querySelector("#hubMain h1")`); await sleep(1500);
   const r = await b.js(`({text:document.body.innerText,log:JSON.parse(localStorage["sectreas:treasurer:v1"]||"{}").BRS?.e1?.log?.length,events:JSON.parse(localStorage["sectreas:events:v1"]||"{}").list?.length,all:JSON.stringify(localStorage)})`);
   ok("live: every row of a long history arrives", r.log === ROWS, r.log); ok("live: only the server's event is there", r.events === 1 && /Server event|Server request/.test(r.text), [r.events, r.text.slice(0, 200)]);
   ok("live: a demo link adds no sample data", !/Hackathon|Sample Mart|Night Code/.test(r.all + r.text)); ok("live: nothing was written to the server", !writes.length, writes.slice(0, 5));
   ok("live: no saved key holds the sign-in token", !/access_token|"token"/.test(r.all));
-  broken = true; await b.js(`sessionStorage.removeItem("sectreas-live:ready")`); await b.go(url, 900); const t = await b.js("document.body.innerText"); ok("live: a server's error page is not shown, only its number", /502/.test(t) && !/private detail|Unexpected token/.test(t), t);
+  broken = true; await b.js(`sessionStorage.removeItem("sectreas-live:ready")`); await b.go(url, 100); await until(`/502/.test(document.body.innerText)`); const t = await b.js("document.body.innerText"); ok("live: a server's error page is not shown, only its number", /502/.test(t) && !/private detail|Unexpected token/.test(t), t);
   b.errors.splice(0, b.errors.length, ...b.errors.filter((e) => !/waiting for the server|status of 502/.test(e))); await b.js("localStorage.clear();sessionStorage.clear()"); s.close(); rmSync(out, { recursive: true, force: true });
 }
 // one door to the browser's storage (src/store.js)
