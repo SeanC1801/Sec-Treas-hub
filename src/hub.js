@@ -226,7 +226,7 @@ function whereNow() {
   return { k: v === "hub" || docNav().some((d) => d[0] === k) ? k : ui.tab, isDoc, out: v !== "hub" };
 }
 // beside a document the sidebar is a narrow rail; beside a list it keeps the width you chose, when there is room
-const WIDE = 1500;
+const WIDE = 1364; // in the app's own px: a window about 1350 wide
 const sideMinNow = (w) => !!ui.sideMin || w.isDoc || (w.out && device.clientWidth < WIDE);
 let chromeKey = "", sideHTML = "", sideWas = null, tabsHTML = "";
 const chromeNow = () => { const w = whereNow(); return [w.k, w.isDoc, w.out, sideMinNow(w)].join(); };

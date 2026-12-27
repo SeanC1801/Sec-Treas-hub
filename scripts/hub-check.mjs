@@ -229,7 +229,7 @@ const SCAN = String.raw`(async () => {
   const out = { overflowX: false, offscreen: [], truncated: [], covered: [], small: [], contrast: [] };
   const W = innerWidth, H = innerHeight;
   out.overflowX = document.documentElement.scrollWidth > W + 1;
-  // on a computer the app's stage is drawn at 90% (like browser zoom); targets are measured in the app's own px, as the
+  // on a computer the app's stage is drawn at 99% (like browser zoom); targets are measured in the app's own px, as the
   // 44 px rule counts CSS px, and the screen size is noted in the report
   const dev = document.querySelector("#device"), Z = dev ? (dev.getBoundingClientRect().width / dev.offsetWidth || 1) : 1; out.scale = Math.round(Z * 100) / 100;
   // visible: rendered, not transparent, and not clipped shut by an ancestor (a closed editor, a collapsed section)
@@ -465,7 +465,8 @@ for (const [motion, set] of Object.entries(runs)) for (const [k, m] of Object.en
   const long = m.anims.filter((a) => a.dur > 500), wrong = m.anims.filter((a) => a.props.some((p) => !ALLOWED.has(p)));
   const moved = motion !== "full" ? m.anims.filter((a) => a.props.includes("transform") && a.dur > 0) : [];
   report.motion[`${motion}:${k}`] = { animations: m.anims.length, maxMs: Math.max(0, ...m.anims.map((a) => a.dur)), cls: +m.cls.toFixed(4), over500: long, notTransformOpacity: wrong, transformUnderReduced: moved };
-  const bad = long.length + wrong.length + moved.length + (m.cls > 0.01 ? 1 : 0) + (m.happened ? 0 : 1);
+  // the limit was 0.01 at 90%; at 99% the same movement covers 1.1 x 1.1 as much of the screen
+  const bad = long.length + wrong.length + moved.length + (m.cls > 0.0121 ? 1 : 0) + (m.happened ? 0 : 1);
   report.motion[`${motion}:${k}`].happened = m.happened;
   if (bad) fail("motion", `${motion}:${k}`);
   console.log(`${bad ? "FAIL" : "ok  "} motion ${motion}:${k}  ${m.happened ? "" : "DID NOT HAPPEN, "}${m.anims.length} animations, longest ${report.motion[`${motion}:${k}`].maxMs} ms, layout shift ${m.cls.toFixed(4)}${wrong.length ? ", not transform/opacity: " + wrong.map((a) => a.props.join("+") + "@" + a.who).join("; ") : ""}${moved.length ? ", moved under reduced motion: " + moved.map((a) => a.who).join("; ") : ""}`);

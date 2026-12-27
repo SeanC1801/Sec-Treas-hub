@@ -454,9 +454,9 @@ button.mref:focus-visible,.ev-urg:focus-visible{outline:2px solid var(--b-navy);
 html.rm :is(.side-hov,.side-tip){transition:opacity 100ms linear}
 @media (hover:hover) and (pointer:fine){ .side .side-nav button:not([aria-current]):hover{background:none;color:#fff} }
 /* the round button on the panel's edge: 28px to see, 44px to press */
-#sideMin.side-min-btn{position:absolute;z-index:2;top:44px;right:-22px;width:44px;height:44px;margin:0;border:0;background:none;box-shadow:none;color:var(--b-navy)}
+#sideMin.side-min-btn{position:absolute;z-index:2;top:calc(50% - 22px);right:-36px;width:44px;height:44px;margin:0;border:0;background:none;box-shadow:none;color:var(--b-navy)}
 #sideMin.side-min-btn[hidden]{display:none}
-#sideMin::before{content:"";position:absolute;inset:8px;border-radius:50%;background:#fff;box-shadow:var(--sf-2)}
+#sideMin::before{content:"";position:absolute;inset:8px;border-radius:50%} /* no disc: only the arrow, just outside the bar, and the ring for the keyboard */
 #sideMin svg.i{position:relative;width:16px;height:16px;transition:transform 340ms var(--ease-out)}
 #sideMin[aria-pressed="true"] svg.i{transform:rotate(180deg)!important}
 #sideMin[aria-pressed="false"] svg.i{transform:none!important}

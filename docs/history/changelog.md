@@ -4,6 +4,13 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 28, 2026: bigger on a computer, and a quieter sidebar button
+
+- On a computer everything is drawn 110% of its earlier size (99% scale instead of 90%). Phones and touch screens did not change.
+- Beside a list of documents the sidebar still stays open from a window about 1,350 px wide, as before.
+- Known, harmless: with a very large browser font, a receipt table on the Chapter sheet can reach 8 px into the empty gap below it. `check:fit` reports it at 1280 px.
+- The button that opens and closes the sidebar is now halfway down the bar, just outside its edge, as an arrow with no white circle.
+
 ## December 28, 2026: faster, safer inside, and ready for a backend
 
 Nothing was added to or taken from the screens, except where noted. Numbers and findings: `docs/backend-readiness.md`.

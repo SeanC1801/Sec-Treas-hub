@@ -67,9 +67,10 @@
 #cert .c-flip{margin-bottom:var(--s3)}
 #cert .main{padding-bottom:120px}
 
-/* On a computer the hub renders at 90%, the way it looks with the browser zoomed out to 90% (the lead's request, Dec 20).
+/* On a computer the hub renders at 99%: 110% of the 90% it had from Dec 20 (the lead's request, Dec 28). The size is set here only.
    Only the stage is scaled: exports, the Word copy and print measure outside it and keep their real sizes.
    Phones and touch screens stay at 100% so every target keeps its full 44 px. */
 @media screen and (min-width: 1024px) and (pointer: fine){
-  .stage{zoom:.9;height:calc(100dvh / .9)}
+  :root{--desk:.99}
+  .stage{zoom:var(--desk);height:calc(100dvh / var(--desk))}
 }
