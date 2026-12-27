@@ -18,6 +18,7 @@
 .dr-col > .dr-f{align-self:end;margin:0 var(--s1)}
 .dr-docs{display:grid;gap:var(--s2);padding:var(--s3) var(--s1) 0;border-top:4px solid var(--k-navy)}
 .dr-docs .k-btn{min-height:var(--ctl)}
+.dr-no{display:grid;place-items:center;min-height:var(--ctl);margin:0;text-align:center} /* the Chair's view: a document that isn't there yet */
 /* the whole folder opens its liquidation report: that button stretches over the column; the budget request sits above it */
 .dr-lr::after{content:"";position:absolute;inset:0}
 .dr-br{position:relative;z-index:1}

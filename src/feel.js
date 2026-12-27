@@ -4,9 +4,10 @@
 // approved, an error), each with a visual twin. The sounds are generated here with Web Audio: original,
 // no files, nothing taken from other apps (license: docs/design/SOUNDS.md).
 
-const KEY = "sectreas:feel:v1";
-export const feel = Object.assign({ motion: "system", sound: false, volume: 0.3 }, (() => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } })());
-const save = () => { try { localStorage.setItem(KEY, JSON.stringify(feel)); } catch {} };
+import { KEYS, load, save as keep } from "./store.js";
+
+export const feel = Object.assign({ motion: "system", sound: false, volume: 0.3 }, load(KEYS.feel) || {});
+const save = () => keep(KEYS.feel, feel);
 
 /* ---------------- motion ---------------- */
 // tokens (also in stage1.css): instant 100, fast 180, slow 320, stamp 380 ms; ease-out only

@@ -4,6 +4,9 @@ import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js"
 import { sfx, anim, T, reduced as feelReduced } from "./feel.js";
 import { stampHTML } from "./stamp.js";
 import { slotHTML as sendSlotHTML, askSend, cancelSend, prepDock, updateSlip } from "./glass.js";
+import { esc, dtf } from "./text.js";
+import { KEYS, load, save, drop } from "./store.js";
+import { trouble } from "./diag.js";
 
 /* ================= data ================= */
 /* v6: a budget request is a list of category lines (category · notes · amount), as the CSC template prints it */
@@ -59,7 +62,6 @@ if(!DEMO)REQS.length=0; /* live mode starts empty */
 /* first semester: SAMPLE receipts (made-up stores, items and invoice numbers). Every amount is fictional (Dec 22: scaled so no figure
    matches the chapter's own sheet); the real purchases are not in the app. */
 const TRACK_RC={"cid": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0001", "Receipt #1", 20.0, 12.0], [0, "Bottled water", "Sample Mart", "SAMPLE-0001", "Receipt #1", 24.0, 10.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0001", "Receipt #1", 4.0, 31.2], [0, "Certificate paper", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 4.0, 40.0], [0, "Envelopes", "Sample Office Supply", "SAMPLE-0002", "Receipt #2", 3.0, 4.0], [1, "1st Place", "", "", "", 1.0, 400.0], [1, "2nd Place", "", "", "", 1.0, 240.0], [1, "3rd Place", "", "", "", 1.0, 160.0]], "ga": [[0, "Assorted snacks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 30.0, 16.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0101", "Receipt #1", 24.0, 14.4], [0, "Bread rolls", "Sample Mart", "SAMPLE-0101", "Receipt #1", 8.0, 22.4]], "booth": [[0, "Textile paint", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 72.0], [0, "Double-sided tape", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 6.0, 20.0], [0, "Specialty paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 60.8], [0, "Sticker paper", "Sample Bookstore", "SAMPLE-0201", "Receipt #1", 4.0, 28.8], [0, "Styrofoam board", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 120.0], [0, "Cardboard", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 4.0, 16.8], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0202", "Receipt #2", 2.0, 159.2]], "lmcert": [[0, "Assorted chips", "Sample Mart", "SAMPLE-0301", "Receipt #1", 60.0, 12.4], [0, "Biscuits (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 20.0, 48.0], [0, "Wafer bars", "Sample Mart", "SAMPLE-0301", "Receipt #1", 10.0, 45.48], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0301", "Receipt #1", 4.0, 66.32], [0, "Button pins", "Sample Print Shop", "SAMPLE-0302", "Receipt #2", 100.0, 8.0], [0, "Craft board", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 2.0, 40.0], [0, "Craft sticks", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 16.0], [0, "Acrylic paint", "Sample Office Supply", "SAMPLE-0303", "Receipt #3", 1.0, 36.0], [0, "Cookies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 5.0, 80.0], [0, "Juice drinks", "Sample Mart", "SAMPLE-0304", "Receipt #4", 16.0, 14.4], [0, "Candies (pack)", "Sample Mart", "SAMPLE-0304", "Receipt #4", 11.0, 23.08]], "lmsem": [[0, "Pastry box (dozen)", "Sample Bakeshop", "SAMPLE-0401", "Receipt #1", 5.0, 256.0], [0, "Bread assortment", "Sample Bakeshop", "SAMPLE-0402", "Receipt #2", 1.0, 420.0], [0, "Vellum board", "Sample Office Supply", "SAMPLE-0403", "Receipt #3", 30.0, 26.32], [0, "Craft board", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 4.0, 48.0], [0, "Cartolina", "Sample Office Supply", "SAMPLE-0404", "Receipt #4", 14.0, 8.0], [0, "Meal set", "Sample Fast Food", "SAMPLE-0405", "Receipt #5", 4.0, 106.4]], "enroll": [], "tech": []};
-const TRACK_ALLOT={"cid": 1600.0, "ga": 1120.0, "booth": 1600.0, "lmcert": 4280.0, "lmsem": 3200.0, "enroll": null, "tech": null};
 
 /* ================= helpers ================= */
 const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
@@ -67,16 +69,14 @@ const nf=new Intl.NumberFormat("en-PH",{minimumFractionDigits:2,maximumFractionD
 const peso=n=>"₱"+nf.format(Number(n)||0);
 const amt=i=>Number(i.amt)||0;
 const priced=i=>Number(i.amt)>0;
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
 const total=()=>S.items.reduce((a,b)=>a+amt(b),0);
 const reduced=()=>feelReduced();
 const wide=()=>$("#device").clientWidth>=960;
 const touch=()=>matchMedia("(pointer: coarse)").matches;
-const dLong=d=>d?new Intl.DateTimeFormat("en-PH",{weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
-const dDoc=d=>d?new Intl.DateTimeFormat("en-PH",{month:"long",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
+const dLong=d=>d?dtf("en-PH",{weekday:"short",month:"short",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
+const dDoc=d=>d?dtf("en-PH",{month:"long",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
 const ONES=["","One","Two","Three","Four","Five","Six","Seven","Eight","Nine","Ten","Eleven","Twelve","Thirteen","Fourteen","Fifteen","Sixteen","Seventeen","Eighteen","Nineteen"],TENS=["","","Twenty","Thirty","Forty","Fifty","Sixty","Seventy","Eighty","Ninety"];
 function w3(n){let s="";if(n>=100){s+=ONES[Math.floor(n/100)]+" Hundred";n%=100;if(n)s+=" ";}if(n>=20){s+=TENS[Math.floor(n/10)];if(n%10)s+="-"+ONES[n%10];}else if(n)s+=ONES[n];return s;}
-function words(v){const c=Math.round(v*100);let n=Math.floor(c/100);const ct=c%100;if(!n&&!ct)return"Zero Pesos Only";const p=[];[[1e9,"Billion"],[1e6,"Million"],[1e3,"Thousand"],[1,""]].forEach(([d,l])=>{const q=Math.floor(n/d);if(q){p.push(w3(q)+(l?" "+l:""));n%=d;}});return(p.join(" ")||"Zero")+" Pesos"+(ct?" and "+String(ct).padStart(2,"0")+"/100":"")+" Only";}
 
 /* ================= quick add: English + Taglish [Bea] =================
    "60 packs snacks at 65" · "60 snacks tig-65" · "3 kahon tubig 660" · "2 x tape @45" · "3 cases of water for 660" */
@@ -230,8 +230,8 @@ function countTo(v){const el=$("#totV");if(!el)return;D().shown=v;el.textContent
 
 /* ================= the documents: CSC template (letter + tables, Long 8.5 × 13 in) ================= */
 const ORD=n=>{const s=["th","st","nd","rd"],v=n%100;return n+(s[(v-20)%10]||s[v]||s[0]);};
-const dOrdinal=d=>{if(!d)return"—";const x=new Date(d+"T00:00");return `${ORD(x.getDate())} of ${new Intl.DateTimeFormat("en-PH",{month:"long"}).format(x)} ${x.getFullYear()}`;};
-const dToday=dt=>new Intl.DateTimeFormat("en-PH",{month:"long",day:"numeric",year:"numeric"}).format(dt||new Date());
+const dOrdinal=d=>{if(!d)return"—";const x=new Date(d+"T00:00");return `${ORD(x.getDate())} of ${dtf("en-PH",{month:"long"}).format(x)} ${x.getFullYear()}`;};
+const dToday=dt=>dtf("en-PH",{month:"long",day:"numeric",year:"numeric"}).format(dt||new Date());
 /* "TWO THOUSAND PESOS", "ONE THOUSAND NINE HUNDRED SEVENTY ONE PESOS", "… PESOS AND 50/100" (template style, no hyphens) */
 function wordsCaps(v){const c=Math.round((Number(v)||0)*100);let n=Math.floor(c/100);const ct=c%100;const p=[];
   [[1e9,"Billion"],[1e6,"Million"],[1e3,"Thousand"],[1,""]].forEach(([dv,l])=>{const q=Math.floor(n/dv);if(q){p.push(w3(q)+(l?" "+l:""));n%=dv;}});
@@ -241,12 +241,6 @@ const listJoin=a=>a.length<2?a.join(""):a.slice(0,-1).join(", ")+(a.length>2?","
 const catPhrase=c=>c.toLowerCase().replace(/\s*\/\s*/g," and ");
 
 /* letterhead + officer footer, drawn in code; logo slots take the real images later */
-function lhHTML(){return `<div class="lh" aria-hidden="false">
-  <span class="lh-bar"></span><span class="lh-corner"></span><span class="lh-par"></span>
-  <div class="lh-row"><span class="lh-logo">Logo</span><span class="lh-logo wide">Logo</span>
-    <div class="lh-t"><b>AUF - ACM</b><b>Student Chapter</b><span>Angeles University Foundation • College of Computer Studies</span></div></div></div>`;}
-function ftHTML(){return `<div class="ft"><div class="ft-names">${ORG.officers.map(([n,r,c])=>`<div><b>${esc(n)}</b><span>${esc(r)}</span><span>${esc(c)}</span></div>`).join("")}</div>
-  <span class="ft-a"></span><span class="ft-b"></span><span class="ft-c"></span><span class="ft-bar"></span></div>`;}
 /* the APPROVED stamp sits on the first page of an approved paper only, dated the day the CSC approved it,
    so it shows on screen, in print and in the PDF alike (src/stamp.js). A sent paper has no stamp. */
 function withStamp(html,d,id){if(!d||d.stage!==4)return html;const at=((d.log||[]).filter(l=>l.to===4).pop()||{}).at;if(!at)return html;
@@ -296,7 +290,7 @@ const STAGE=[
   {b:"With Adviser",t:"With the Adviser",s:"Signed by the Chair. Waiting for the Adviser to note it."},
   {b:"With CSC",t:"With the CSC Treasurer",s:"Signed and noted. The CSC Treasurer forwards it to the CSC President."},
   {b:"Approved",t:"Approved by the CSC",s:""}];
-const stampFmt=d=>d?new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(d):"";
+const stampFmt=d=>d?dtf("en-PH",{month:"short",day:"numeric",hour:"numeric",minute:"2-digit"}).format(d):"";
 function stepOk(k){
   if(k==="review")return !!D().submitted;
   if(AREA==="liq")return k==="details"?!!L.req:k==="proof"?proofOk():L.items.length>0&&L.items.every(lp);
@@ -486,7 +480,8 @@ function doPrint(){const liq=AREA==="liq";
   $("#printArea").innerHTML=`<div class="paper"><div class="paper-in">${liq?lpaperHTML():paperHTML()}</div></div>`;
   $("#pageSize").textContent="@page{size:8.5in 13in;margin:0}";
   let framed=false;try{framed=window.self!==window.top;}catch(_){framed=true;}
-  try{window.print();}catch(_){}
+  /* at once when the letterhead is here, which is nearly always */
+  if(letterhead.complete&&letterhead.naturalWidth)window.print();else getLetterhead().then(()=>window.print());
   if(framed)toast("This preview can’t open the print dialog. Print works in the deployed app.");}
 function submit(){const liq=AREA==="liq";if(liq&&!L.req){go("review");return;}
   if(liq&&!L.items.length){toast("Add at least one receipt first");go("items");return;}
@@ -552,9 +547,15 @@ addEventListener("hub:close",()=>closePop());
    No library and nothing saved or uploaded: each page is drawn from the same HTML and styles as the preview
    (SVG foreignObject → canvas → PNG) and put on the clipboard. Long bond, 8.5 × 13 in at 96 px per inch. */
 const PIC_W=816,PIC_H=1248,PIC_GAP=24;
+/* the letterhead is fetched once the app is up, so a paper never prints or copies without it */
+const LETTERHEAD="/assets/letterhead.png",letterhead=new Image();
+const getLetterhead=()=>{if(!letterhead.src)letterhead.src=LETTERHEAD;return letterhead.decode().catch(e=>trouble("letterhead",e));};
+if(document.readyState==="complete")getLetterhead();else addEventListener("load",getLetterhead,{once:true});
 let picCSS=null;
-function pagesCSS(){if(picCSS)return picCSS;let t="";
-  for(const sh of document.styleSheets){try{for(const r of sh.cssRules)t+=r.cssText+"\n";}catch(_){/* the web font sheet can't be read; documents print in Arial */}}
+/* a page drawn as a picture can't load files, so the letterhead goes in with its styles */
+async function pagesCSS(){if(picCSS)return picCSS;let t="";
+  const b=await (await fetch(LETTERHEAD)).blob(),data=await new Promise((res,rej)=>{const f=new FileReader();f.onload=()=>res(f.result);f.onerror=()=>rej(f.error);f.readAsDataURL(b);});
+  for(const sh of document.styleSheets){try{for(const r of sh.cssRules)t+=(r.selectorText===".pg"?r.cssText.replace(/url\("[^"]*letterhead\.png"\)/,()=>`url("${data}")`):r.cssText)+"\n";}catch(_){/* the web font sheet can't be read; documents print in Arial */}}
   return picCSS=t.replace(/]]>/g,"");}
 /* lays the document out off screen once, to measure each page and copy its HTML */
 async function pagePics(){const host=document.createElement("div");host.setAttribute("aria-hidden","true");
@@ -568,8 +569,9 @@ async function pagePics(){const host=document.createElement("div");host.setAttri
   finally{host.remove();}}
 /* one or more pages, stacked with a grey gap, as a PNG (or a JPEG for the PDF download) */
 async function picBlob(pages,type="image/png",quality){const H=pages.reduce((a,p)=>a+p.h,0)+PIC_GAP*(pages.length-1),S=Math.min(2,Math.sqrt(16e6/(PIC_W*H))); /* sharp, but small enough for phones */
+  const css=await pagesCSS();
   const svg=`<svg xmlns="http://www.w3.org/2000/svg" width="${PIC_W}" height="${H}"><foreignObject x="0" y="0" width="100%" height="100%">`
-    +`<div xmlns="http://www.w3.org/1999/xhtml" style="width:${PIC_W}px;height:${H}px;background:#E6ECF2;margin:0"><style><![CDATA[${pagesCSS()}
+    +`<div xmlns="http://www.w3.org/1999/xhtml" style="width:${PIC_W}px;height:${H}px;background:#E6ECF2;margin:0"><style><![CDATA[${css}
 .pg{box-shadow:none !important;border-radius:0 !important}]]></style>`
     +`<div class="paper" style="width:${PIC_W}px"><div class="paper-in" style="gap:${PIC_GAP}px">${pages.map(p=>p.html).join("")}</div></div></div></foreignObject></svg>`;
   const img=new Image();
@@ -785,7 +787,7 @@ const lAllot=()=>L.budget.reduce((a,b)=>a+b.allot,0);
 const lPending=()=>L.items.filter(i=>!lp(i)).length;
 const reqTot=r=>r.items.reduce((a,[,,v])=>a+v,0);
 const exc=v=>v<0?"("+nf.format(-v)+")":nf.format(v);
-const dShort=d=>d?new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
+const dShort=d=>d?dtf("en-PH",{month:"short",day:"numeric",year:"numeric"}).format(new Date(d+"T00:00")):"—";
 function lGroups(){const G=L.budget.map(b=>({id:b.id,name:b.name,note:b.note,allot:b.allot,rows:L.items.filter(i=>i.g===b.id)}));
   const x=L.items.filter(i=>i.g==="x");if(x.length)G.push({id:"x",name:"Not in the request",allot:0,extra:true,rows:x});return G;}
 const gAct=g=>g.rows.reduce((a,b)=>a+lTot(b),0), gPen=g=>g.rows.some(i=>!lp(i));
@@ -821,24 +823,26 @@ function evData(id){const r=REQS.find(x=>x.id===id);
 const evAllot=r=>r.ok&&!r.provisional?reqTot(r):null; /* a draft started before approval has no allotted budget yet */
 const rcBlocks=items=>{const B=[];items.forEach(i=>{const k=[i.g,i.inv,i.ref,i.store].join("|"),b=B[B.length-1];if(b&&b.k===k)b.rows.push(i);else B.push({k,rows:[i]});});return B;};
 const LR_LABEL=["LR draft","LR with the Chair","LR with the Adviser","LR with the CSC","LR approved"];
+/* a row's receipts are written when it opens: a closed row shows none of them */
+function trkBody(id){const{r,items}=evData(id),A=evAllot(r),blocks=rcBlocks(items),cats=r.items.length>1;
+  const body=!items.length?`<p class="empty-note" style="padding-left:0">${A==null?"There’s no approved budget for this event in the tracker yet, so there’s nothing to liquidate.":"No receipts yet."}</p>`
+    :blocks.map(b=>{const r0=b.rows[0],has=r0.inv||r0.ref||r0.store,cat=(r.items[Number(r0.g.slice(1))]||[])[0]||"Not in the request",bt=b.rows.reduce((a,x)=>a+lTot(x),0);
+      return `<div class="rc"><div class="rc-h"><span class="rc-n"><b>${has?esc([r0.ref,r0.store].filter(Boolean).join(" · ")||"Receipt"):esc(cat)}</b>${has&&r0.inv?`<span>${esc(r0.inv)}</span>`:""}${has&&cats?`<span>${esc(cat)}</span>`:""}</span><span class="rc-t tab">${nf.format(bt)}</span></div>
+        <ul class="rc-l">${b.rows.map(x=>`<li><span class="p">${esc(x.name)}</span><span class="q tab">${x.units} × ${lp(x)?nf.format(x.price):"—"}</span><span class="t tab">${lp(x)?nf.format(lTot(x)):'<span class="need">needs a price</span>'}</span></li>`).join("")}</ul></div>`;}).join("");
+  const acts=A==null?"":`<div class="acts trk-acts"><button class="ghost sm" type="button" data-evprev><svg class="i"><use href="#i-zoom"/></svg>Preview report</button><button class="key sm" type="button" data-evopen>${items.length?"Open report":"Start report"}<svg class="i"><use href="#i-arrow"/></svg></button></div>`;
+  return body+acts;}
 function trkRow(id){const{r,items,stage}=evData(id),A=evAllot(r),T=items.reduce((a,b)=>a+lTot(b),0),open=L.trk===id;
   const pend=items.some(i=>!lp(i)),df=A==null?null:A-T,blocks=rcBlocks(items),nRc=blocks.filter(b=>b.rows[0].inv||b.rows[0].ref||b.rows[0].store).length;
   const name=r.short||r.name;
   const lr=!items.length?'<span class="tag-st">Not started</span>':`<span class="tag-st s${stage}">${LR_LABEL[stage]}</span>`;
   const meta=A==null?'<span class="dim">No approved budget yet</span>':`${items.length} ${items.length===1?"line":"lines"} · ${nRc} ${nRc===1?"receipt":"receipts"} · ${lr}`;
   const ex=df==null?"—":pend?'<span class="need">pending</span>':(df<0?"("+nf.format(-df)+")":nf.format(df));
-  const cats=r.items.length>1;
-  const body=!items.length?`<p class="empty-note" style="padding-left:0">${A==null?"There’s no approved budget for this event in the tracker yet, so there’s nothing to liquidate.":"No receipts yet."}</p>`
-    :blocks.map(b=>{const r0=b.rows[0],has=r0.inv||r0.ref||r0.store,cat=(r.items[Number(r0.g.slice(1))]||[])[0]||"Not in the request",bt=b.rows.reduce((a,x)=>a+lTot(x),0);
-      return `<div class="rc"><div class="rc-h"><span class="rc-n"><b>${has?esc([r0.ref,r0.store].filter(Boolean).join(" · ")||"Receipt"):esc(cat)}</b>${has&&r0.inv?`<span>${esc(r0.inv)}</span>`:""}${has&&cats?`<span>${esc(cat)}</span>`:""}</span><span class="rc-t tab">${nf.format(bt)}</span></div>
-        <ul class="rc-l">${b.rows.map(x=>`<li><span class="p">${esc(x.name)}</span><span class="q tab">${x.units} × ${lp(x)?nf.format(x.price):"—"}</span><span class="t tab">${lp(x)?nf.format(lTot(x)):'<span class="need">needs a price</span>'}</span></li>`).join("")}</ul></div>`;}).join("");
-  const acts=A==null?"":`<div class="acts trk-acts"><button class="ghost sm" type="button" data-evprev><svg class="i"><use href="#i-zoom"/></svg>Preview report</button><button class="key sm" type="button" data-evopen>${items.length?"Open report":"Start report"}<svg class="i"><use href="#i-arrow"/></svg></button></div>`;
   return `<div class="item trk${df!=null&&!pend&&df<0?" over":""}" data-ev="${id}" data-open="${open}">
     <button class="rowbtn" type="button" aria-expanded="${open}" aria-controls="tv-${id}">
       <span class="c-ev"><span class="nm">${esc(name)}</span><span class="mt">${meta}</span>${A==null?"":`<span class="mt ph tab">${peso(T)} of ${peso(A)}</span>`}</span>
       <span class="c-n tab">${A==null?"—":nf.format(T)}</span><span class="c-n tab">${A==null?"—":nf.format(A)}</span><span class="c-amt">${ex}</span>
     </button>
-    <div class="editor" id="tv-${id}"><div><div class="trk-ed">${body}${acts}</div></div></div></div>`;}
+    <div class="editor" id="tv-${id}"><div><div class="trk-ed">${open?trkBody(id):""}</div></div></div></div>`;}
 function semTotals(){let T=0,A=0,over=0;REQS.forEach(r=>{const a=evAllot(r);if(a==null)return;const its=evData(r.id).items;if(!its.length)return;/* an event counts once it has receipts */const t=its.reduce((s,b)=>s+lTot(b),0);T+=t;A+=a;if(t>a)over++;});return{T,A,over,n:REQS.length};}
 function renderTracker(){
   $("#trkRows").innerHTML=REQS.map(r=>trkRow(r.id)).join("");
@@ -847,7 +851,7 @@ function renderTracker(){
 function renderRailTrack(){const{T,A,n}=semTotals(),df=A-T;
   $("#railTrack").innerHTML=`<dt>Events</dt><dd>${n}</dd><dt>Allotted</dt><dd class="tab">${peso(A)}</dd><dt>Actual</dt><dd class="tab">${peso(T)}</dd><dt>${df<0?"Deficit":"Excess"}</dt><dd class="tab">${peso(Math.abs(df))}</dd>`;}
 $("#trkRows").addEventListener("click",e=>{const row=e.target.closest(".item.trk");if(!row)return;const id=row.dataset.ev;
-  if(e.target.closest(".rowbtn")){L.trk=L.trk===id?null:id;$$("#trkRows .item").forEach(x=>{const o=x.dataset.ev===L.trk;x.dataset.open=o;x.querySelector(".rowbtn").setAttribute("aria-expanded",o);});
+  if(e.target.closest(".rowbtn")){L.trk=L.trk===id?null:id;if(L.trk)row.querySelector(".trk-ed").innerHTML=trkBody(id);$$("#trkRows .item").forEach(x=>{const o=x.dataset.ev===L.trk;x.dataset.open=o;x.querySelector(".rowbtn").setAttribute("aria-expanded",o);});
     if(L.trk){const el=$(`#trkRows .item[data-ev="${L.trk}"]`);setTimeout(()=>el.scrollIntoView({block:"nearest",behavior:reduced()?"auto":"smooth"}),230);}return;}
   if(e.target.closest("[data-evopen]")){openEvent(id);return;}
   if(e.target.closest("[data-evprev]")){previewEvent(id);}});
@@ -1003,7 +1007,7 @@ function proofState(){const P=L.proof||(L.proof=blankProof()),pl=places();
   return{P,pl,need,extra:P.pages.reduce((n,g)=>n+g.photos.length,0)};}
 function proofOk(){const{pl,need,extra}=proofState();return (pl.length>0||extra>0)&&need===0;}
 const ph=id=>id&&PHOTOS.get(id);
-function slotHTML(key,id,label){const u=ph(id);
+function slotHTML(place,id,label){const u=ph(id),key=esc(place);/* the place holds the winner's name, which someone typed */
   return u?`<div class="ph-slot has"><img src="${u}" alt="${esc(label)}"><div class="ph-acts"><button class="textbtn" type="button" data-ph-add="${key}">Replace</button><button class="textbtn danger" type="button" data-ph-del="${key}">Remove</button></div></div>`
     :`<button class="ph-slot" type="button" data-ph-add="${key}"><svg class="i" aria-hidden="true"><use href="#i-camera"/></svg><span>${esc(label)}</span></button>`;}
 function renderProof(){const{P,pl}=proofState();let h="";
@@ -1094,7 +1098,7 @@ function syncApproved(){for(const ev of brList()){const st=brState(ev);if(!st)co
     continue;}
   const at=(st.log||[]).filter(x=>x.to===4).pop();
   const f={name:st.d.name||"Untitled event",short:st.d.name,date:st.d.date,venue:st.d.venue,fund:fundLabel(st.d),
-    approved:at?new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric"}).format(new Date(at.at)):"",items:st.items.map(i=>[i.cat,i.note||"",amt(i)])};
+    approved:at?dtf("en-PH",{month:"short",day:"numeric"}).format(new Date(at.at)):"",items:st.items.map(i=>[i.cat,i.note||"",amt(i)])};
   if(ex&&!ex.provisional&&!ex.fromBR)continue; /* an old approved request from the tracker stays as it is */
   if(ex&&ex.fromBR){Object.assign(ex,f);continue;} /* keep the same object: an open report points at it */
   if(ex)REQS.splice(REQS.indexOf(ex),1); /* the early draft becomes a real request; its receipts stay */
@@ -1124,8 +1128,8 @@ const prep=d=>byWhom(d)||ORG.treasurer;
 function logStage(doc,to,note){const u=me();doc.updated=Date.now();(doc.log||(doc.log=[])).push({to,at:Date.now(),by:u.name,role:u.role,note:note||""});}
 
 /* ================= saving on this device (front-end draft; the server comes later) ================= */
-const SAVE_KEY="sectreas:treasurer:v1";let BOOTED=false;
-function setStamp(d){$("#stampDate").textContent=new Intl.DateTimeFormat("en-PH",{month:"short",day:"numeric",year:"numeric"}).format(d).toUpperCase().replace(",","")+" · "+new Intl.DateTimeFormat("en-PH",{hour:"numeric",minute:"2-digit"}).format(d).toUpperCase();}
+let BOOTED=false;
+function setStamp(d){$("#stampDate").textContent=dtf("en-PH",{month:"short",day:"numeric",year:"numeric"}).format(d).toUpperCase().replace(",","")+" · "+dtf("en-PH",{hour:"numeric",minute:"2-digit"}).format(d).toUpperCase();}
 function persist(){if(!BOOTED)return;
   syncApproved(); /* every change keeps each liquidation report in step with its budget request */
   const lrs={...LRS};if(L.req)lrs[L.req.id]=snapL();
@@ -1133,9 +1137,9 @@ function persist(){if(!BOOTED)return;
     S:S.past?{ev:null,items:[],uid:0,step:"details",stage:0,submitted:null,d:blankD(),log:[]} /* a past request is only looked at */
       :{ev:S.ev||null,items:S.items,uid:S.uid,step:S.step,stage:S.stage,submitted:S.submitted,d:S.d,log:S.log||[],preparedBy:S.preparedBy||null,updated:S.updated||null,marks:S.marks||null,review:S.review||null},
     BRS:{...BRS},PROV:REQS.filter(r=>r.provisional),L:{step:L.step,req:L.req&&L.req.id},LRS:lrs};
-  try{localStorage.setItem(SAVE_KEY,JSON.stringify(data));}catch(e){}}
-function loadSaved(){try{const d=JSON.parse(localStorage.getItem(SAVE_KEY)||"null");return d&&d.v===1?d:null;}catch(e){return null;}}
-function wipeSaved(){try{localStorage.removeItem(SAVE_KEY);}catch(e){}}
+  save(KEYS.treasurer,data);}
+function loadSaved(){const d=load(KEYS.treasurer);return d&&d.v===1?d:null;}
+function wipeSaved(){drop(KEYS.treasurer);}
 const toDate=v=>v?new Date(v):null;
 function restore(d){
   for(const k in BRS)delete BRS[k];Object.assign(BRS,d.BRS||{});
@@ -1146,9 +1150,9 @@ function restore(d){
   clearReq();for(const k in LRS)delete LRS[k];
   for(const [k,v] of Object.entries(d.LRS||{}))LRS[k]={...v,submitted:toDate(v.submitted)};
   /* one time: drop saved copies of the old real receipts, so the sample receipts load instead */
-  try{if(!localStorage.getItem("sectreas:samples:v1")){const OLD=/Puregold|Calix|Johnny|National Book Store|Shwartz|Tarts Deli|L\.A\. Bakeshop|Revue School|McDonald|Acknowledgement Rec/;
+  try{if(!load(KEYS.samples)){const OLD=/Puregold|Calix|Johnny|National Book Store|Shwartz|Tarts Deli|L\.A\. Bakeshop|Revue School|McDonald|Acknowledgement Rec/;
     for(const k of Object.keys(LRS))if((LRS[k].items||[]).some(i=>OLD.test(i.store||"")))delete LRS[k];
-    if(d.L.req&&!LRS[d.L.req]&&TRACK_RC[d.L.req])d.L.req=null;localStorage.setItem("sectreas:samples:v1","1");}}catch(e){}
+    if(d.L.req&&!LRS[d.L.req]&&TRACK_RC[d.L.req])d.L.req=null;save(KEYS.samples,1);}}catch(e){trouble("old-samples",e);}
   if(d.L.req&&REQS.some(x=>x.id===d.L.req))pickReq(d.L.req);else d.L.step="tracker";L.step=d.L.step||"tracker";L.shown=lActual();renderReqs();renderLedgerL();
   setArea(d.area==="liq"?"liq":"req",{force:true});
   const sub=D().submitted;if(sub)setStamp(sub);
@@ -1182,14 +1186,14 @@ $$("[data-view]").forEach(b=>b.addEventListener("click",()=>{document.body.class
 $$("[data-glass]").forEach(b=>b.addEventListener("click",()=>{document.body.classList.toggle("solid",b.dataset.glass==="solid");$$("[data-glass]").forEach(x=>x.setAttribute("aria-pressed",x===b));renderDock();}));
 new ResizeObserver(()=>{const d=$("#device");d.classList.toggle("tall",d.clientHeight>d.clientWidth*1.1);sizeLens();placeholders();}).observe($("#device"));
 
-const qs=new URLSearchParams(location.search);
+const qs=new URLSearchParams(DEMO?location.search:""); /* the sample and reset links are for the demo: in live mode they would put sample data in real records */
 if(qs.get("view")==="phone"){document.body.classList.add("phone");$$("[data-view]").forEach(x=>x.setAttribute("aria-pressed",x.dataset.view==="phone"));}
 if(qs.get("glass")==="solid")document.body.classList.add("solid");
 if(qs.has("reset")){wipeSaved();qs.delete("reset");history.replaceState(null,"",location.pathname+(qs.size?"?"+qs:"")+location.hash);}
 const snap0=qs.get("state")?null:loadSaved();
 if(snap0){restore(snap0);}
 else{
-const st0=qs.get("state")||"filled";setState(st0);setStateL(st0);
+const st0=qs.get("state")||(DEMO?"filled":"empty");setState(st0);setStateL(st0);
 const a0=(qs.get("area")==="liq"||/^#liquidation/.test(location.hash))?"liq":"req";
 setArea(a0,{force:true});
 const st=qs.get("step")||(a0==="liq"?"tracker":"details");
@@ -1203,4 +1207,5 @@ const brPaper=()=>{const keep=AREA;AREA="req";const h=paperHTML();AREA=keep;retu
 const lrPaper=()=>{const keep=AREA;AREA="liq";const h=lpaperHTML();AREA=keep;return h;};
 const refreshBR=()=>{S.shown=total();syncDetails();renderLedger();saved();};
 export const TR={openPastBR,brPaper,lrPaper,refreshBR,semTotals,rcBlocks,lp,ensureReq,BRS,openBR,brState,brList,syncApproved,BACK,prep,S,L,LRS,REQS,ORG,STAGE,evData,evAllot,reqTot,lTot,total,go,setArea,pickReq,openEvent,snapL,saved,toast,logStage,setStamp,
-  area:()=>AREA,doc:()=>D(),stampFmt};
+  area:()=>AREA,showArea:a=>{AREA=a;}, /* which document Print, Download and Copy use while one is only being viewed */
+  doc:()=>D(),stampFmt};

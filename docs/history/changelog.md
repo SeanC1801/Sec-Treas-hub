@@ -4,6 +4,52 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 28, 2026: Vercel no longer skips a preview by mistake
+
+- Vercel compared only the last commit, so a push that ended in a merge got no preview. It now compares with the version it last published, and builds when there is none. Changes to documents alone still do not build.
+
+## December 28, 2026: bigger on a computer, and a quieter sidebar button
+
+- On a computer everything is drawn 110% of its earlier size (99% scale instead of 90%). Phones and touch screens did not change.
+- Beside a list of documents the sidebar still stays open from a window about 1,350 px wide, as before.
+- Known, harmless: with a very large browser font, a receipt table on the Chapter sheet can reach 8 px into the empty gap below it. `check:fit` reports it at 1280 px.
+- The button that opens and closes the sidebar is now halfway down the bar, just outside its edge, as an arrow with no white circle.
+
+## December 28, 2026: faster, safer inside, and ready for a backend
+
+Nothing was added to or taken from the screens, except where noted. Numbers and findings: `docs/backend-readiness.md`.
+
+- **Opening:** the letterhead and two old sky pictures were stored inside the stylesheet; the pictures were not used any more, and the letterhead is now loaded as a file once the app is up. The certificates' font no longer holds back the first screen. Until the app has chosen a screen only the sky shows, not an empty document frame.
+- **Drawing:** each list is made once per drawing (`src/hub.js`), long lists draw 60 rows at a time (`src/rows.js`), and a tracker row's receipts are written when it opens.
+- **Fixed:** a prize line's name could run as code on the Proof step; demo links could put sample data in live records; live histories over 1,000 rows would have lost their newest rows; a damaged document link caused an error.
+- **New message:** when the browser is out of space, the hub says the last change is not saved. Before, it said "Saved".
+- **One place for each thing:** browser storage (`src/store.js`), escaping and dates (`src/text.js`), diagnostics without private content (`src/diag.js`). Unused functions were removed.
+- **Security headers** in `vercel.json`.
+- **Meeting mode's speech engine** comes from this site instead of a public CDN (`src/ai-worker.js`). The speech models still come from Hugging Face.
+- `public/assets/sky-tall.jpg` was removed: nothing used it.
+- New checks: `npm run check:safe` and `npm run check:load`.
+
+## December 28, 2026: the Chair's Budget Tracker, and Tagalog in Meeting mode
+
+- **Budget Tracker for the Chair, view only** (`src/hub.js`, `src/review.js`): the same figures, both views and the CSV, from the sidebar and the phone's bottom bar. Each event's Budget Request and Liquidation Report opens as the finished paper, with where it is in the approval chain, and Print, Download PDF, Download Word and Copy as image. Nothing can be typed, started, signed or sent there, and comments and marks stay off the paper, since the faculty may be looking at it. Signing stays in the Inbox and Events. The Treasurer's tracker is as before; the Adviser and the Secretary still have none.
+- **Tagalog and English in Meeting mode** (`src/speech.js`, `src/listen.js`, `src/ai-worker.js`, `src/meeting.js`): a "Language spoken" switch. "Tagalog and English" works live and for recordings, and turns speech into text on the device. "English" is what Meeting mode did before, unchanged.
+  - Why Tagalog failed: the microphone was fixed to English, and the recording model was never told the language, so it took Tagalog for English and wrote English that nobody said.
+  - Now a recording is cut at its pauses, and each part is written in the language heard in it. A Tagalog sentence keeps its English words.
+  - Models: Whisper large-v3-turbo on a computer whose graphics chip can run it (540 MB, once), else Whisper small (about 240 MB, once).
+- `npm run check:notes` also tests the Chair's tracker and the language switch, four parts at a time.
+- Tested on real recordings (FLEURS Filipino and English, and unscripted Taglish from Hugging Face; none is kept in the repository). Words wrong with the large model: 8 to 9% on the clearer Taglish clips, 18% on the harder ones, about 5% on English. The small model gets about 31% of the clearer clips wrong.
+- Fixed in the sidebar's movement: opening a document moved the page in a way that made the browser lay it out again at every step, and once in a while the sidebar stayed half open.
+
+## December 28, 2026: the sidebar moves
+
+After a recording Sean chose (`src/side.js`, `src/soft.css`). Same pages, order, sizes and colours.
+
+- **Opening and closing:** the panel's edge slides, the page slides with it, the mark on the current page stretches from a circle into a bar, and the names fade in last. The button is now round and sits on the panel's edge.
+- **Hover:** one highlight glides between items. On the narrow rail a small tag names the icon, for the keyboard too (Escape hides it); it replaces the browser's own tooltip.
+- **Click:** the mark slides to the page you chose, and the page comes up into place.
+- With reduced motion, the sidebar changes at once.
+- **One motion for every switch:** the Budget Tracker's "At a glance / Chapter sheet", the guides' switch and Motion in Settings now slide like List / Grid (`src/kit.js`), and so does the mark on the phone's bottom bar. The first group also ignored the hub's own Reduced motion choice; it no longer does.
+
 ## December 26, 2026: the Chair's comments and messages, and a role lock
 
 All of this is demo only: kept in this browser and hidden on screen by role. The server has none of it yet, and live mode does not show it.

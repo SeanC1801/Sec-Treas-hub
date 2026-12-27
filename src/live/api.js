@@ -14,7 +14,8 @@ async function call(path, { method = "GET", body, token, prefer } = {}) {
     headers: { apikey: KEY, "Content-Type": "application/json", ...(token ? { Authorization: "Bearer " + token } : {}), ...(prefer ? { Prefer: prefer } : {}) },
     body: body === undefined ? undefined : JSON.stringify(body),
   });
-  const text = await r.text(), data = text ? JSON.parse(text) : null;
+  const text = await r.text(); let data = null;
+  try { data = text ? JSON.parse(text) : null; } catch { if (r.ok) throw new Error("The server's answer could not be read"); } // a proxy's error page: never shown, only its number
   if (!r.ok) throw Object.assign(new Error(data?.message || data?.msg || data?.error_description || `The server answered ${r.status}`), { status: r.status, code: data?.code });
   return data;
 }
@@ -27,6 +28,14 @@ async function authed(path, opts = {}) {
   return call(path, { ...opts, token: s.token });
 }
 export const select = (table, query) => authed(`/rest/v1/${table}?${query}`);
+// every row, a page at a time: the server gives at most 1,000 rows to one request and does not say when it left some out.
+// The query must name an order that no two rows share, so no row is skipped or read twice.
+const PAGE = 500;
+export async function selectAll(table, query) {
+  const out = [];
+  for (let rows = null; !rows || rows.length === PAGE; ) out.push(...(rows = await select(table, `${query}&limit=${PAGE}&offset=${out.length}`)));
+  return out;
+}
 export const insert = (table, row) => authed(`/rest/v1/${table}`, { method: "POST", body: row, prefer: "return=representation" }).then((r) => r[0]);
 export const update = (table, query, patch) => authed(`/rest/v1/${table}?${query}`, { method: "PATCH", body: patch });
 export const rpc = (fn, args) => authed(`/rest/v1/rpc/${fn}`, { method: "POST", body: args });

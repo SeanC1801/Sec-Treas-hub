@@ -2,10 +2,11 @@
 // otherwise it shows the sign-in (or loading) screen, fetches, and reloads the page.
 import * as api from "./api.js";
 import { pull, push } from "./sync.js";
+import { KEYS, loadText } from "../store.js";
 import "./live.css";
+import { esc } from "../text.js";
 
 const READY = "sectreas-live:ready";
-const esc = (s) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
 const gate = (html) => { document.body.innerHTML = `<main class="live-gate"><div>${html}</div></main>`; };
 // local test accounts only, created by the backend's scripts/seed-local.mjs
 const TEST = [["treasurer@auf.edu.ph", "Test Treasurer"], ["chair@auf.edu.ph", "Test Chair"], ["adviser@auf.edu.ph", "Test Adviser"]];
@@ -47,7 +48,7 @@ async function start() {
   });
   setInterval(() => {
     if (leaving) return;
-    if (!localStorage.getItem("sectreas:session:v1")) return leave(); // signed out from inside the app
+    if (!loadText(KEYS.session)) return leave(); // signed out from inside the app
     push(state);
   }, 800);
 }

@@ -9,6 +9,8 @@
     "preview": "vite preview",
     "check": "node scripts/hub-check.mjs && node scripts/fit-check.mjs",
     "check:notes": "node scripts/notes-check.mjs",
+    "check:safe": "vite build && node scripts/safe-check.mjs all",
+    "check:load": "node scripts/load-check.mjs",
     "check:mode": "node scripts/mode-check.mjs",
     "live": "vite --mode live --port 5176 --strictPort",
     "check:live": "node scripts/live-check.mjs"

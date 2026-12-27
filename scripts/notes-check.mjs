@@ -1,4 +1,4 @@
-// The Chair's comments, the role lock, and the Chair's and the Adviser's messages (npm run check:notes), with a real mouse and keyboard.
+// The Chair's comments, the role lock, the Chair's and the Adviser's messages, the Chair's view-only Budget Tracker, and Meeting mode's language (npm run check:notes), with a real mouse and keyboard.
 // It walks every account: who sees a comment, who can switch roles, who gets a message. Demo only: it checks what the interface shows, not a server.
 // Needs the dev server. Each part uses a throwaway browser profile.
 import { spawn } from "node:child_process";
@@ -7,13 +7,14 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 const [BASE, ONE] = [process.argv[2] || "http://localhost:5175", process.argv[3]];
-if (!ONE) { // every part at once, each in a browser of its own
-  const parts = ["comments", "comments-more", "marking", "roles", "messages", "adviser", "conversation", "deleting"], me = fileURLToPath(import.meta.url);
-  const codes = await Promise.all(parts.map((p) => new Promise((done) => { let out = ""; const c = spawn(process.execPath, [me, BASE, p]); c.stdout.on("data", (d) => (out += d)); c.stderr.on("data", (d) => (out += d)); c.on("close", (code) => { console.log(`== ${p}
-${out.trim()}`); done(code); }); })));
+if (!ONE) { // four parts at a time, each in a browser of its own (more than that and a laptop is too slow for a real mouse)
+  const parts = ["comments", "comments-more", "marking", "roles", "messages", "adviser", "conversation", "deleting", "tracker", "speech"], me = fileURLToPath(import.meta.url);
+  const codes = [], next = async () => { for (let p; (p = parts.shift());) codes.push(await run(p)); }, run = (p) => new Promise((done) => { let out = ""; const c = spawn(process.execPath, [me, BASE, p]); c.stdout.on("data", (d) => (out += d)); c.stderr.on("data", (d) => (out += d)); c.on("close", (code) => { console.log(`== ${p}
+${out.trim()}`); done(code); }); });
+  await Promise.all([next(), next(), next(), next()]);
   process.exit(codes.some(Boolean) ? 1 : 0);
 }
-const OUT = { comments: "cm", "comments-more": "cm3", marking: "cm2", roles: "role", messages: "ms", adviser: "adv", conversation: "adv2", deleting: "del" }[ONE];
+const OUT = { comments: "cm", "comments-more": "cm3", marking: "cm2", roles: "role", messages: "ms", adviser: "adv", conversation: "adv2", deleting: "del", tracker: "trk", speech: "sp" }[ONE];
 const BIN = process.env.CHROME || ["/Applications/Brave Browser.app/Contents/MacOS/Brave Browser", "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"].find(existsSync);
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 const PORT = 9600 + (process.pid % 3000), prof = mkdtempSync(join(tmpdir(), "r4-"));
@@ -183,5 +184,43 @@ if(OUT==="del"){
  await say(true);await js(`[...document.querySelectorAll(".ms-r")].find(r=>r.innerText.includes("India")).querySelector("[data-msdel]").click()`);ok("a sent message goes too",!(await has("India")));
  const after=await rest();ok("events, documents, comments and approvals are untouched",after===before,Object.keys({...JSON.parse(before),...JSON.parse(after)}).filter(k=>JSON.parse(before)[k]!==JSON.parse(after)[k]).map(k=>[k,JSON.parse(before)[k]?.slice(0,300),JSON.parse(after)[k]?.slice(0,300)]));
  await open("mn:m091126");await click("[data-comments]");ok("the comment is still on the document",await has("Kept comment"));
+}
+if(OUT==="trk"){
+const data=()=>js(`JSON.stringify(Object.keys(localStorage).filter(k=>/treasurer|minutes|certs|comments|messages|events/.test(k)).sort().map(k=>{const v=localStorage.getItem(k);if(!/treasurer/.test(k))return k+v;const o=JSON.parse(v);return k+JSON.stringify([o.BRS,o.REQS,Object.keys(o.LRS||{}).sort().map(i=>[i,o.LRS[i].items,o.LRS[i].stage,o.LRS[i].log,o.LRS[i].submitted])])}))`);
+await sendBR("alexis");
+for(const [w,h,m] of[[1440,900,false],[390,844,true]]){await size(w,h,m);
+ await as("chair","events");
+ ok(w+" the Chair has the tracker in the "+(m?"bar":"sidebar"),await Q(`!!document.querySelector('${m?"#phoneTabs >":"#side"} [data-tab="tracker"]')?.offsetParent`));
+  await click(`${m?"#phoneTabs >":"#side"} [data-tab="tracker"]`);ok(w+" it opens",/Budget Tracker/.test(await txt("#hubMain h1"))&&/View only/i.test(await txt("#hubMain .k-kicker")));
+ const before=await data();
+ for(const v of["glance","sheet"]){await click(`[data-tkview="${v}"]`);
+  ok(w+" "+v+" offers nothing to start",!/\bstart\b/i.test(await txt("#hubMain")),(await txt("#hubMain")).slice(0,200));
+  const keys=await js(`[...document.querySelectorAll("#hubMain [data-tkdoc]")].filter(b=>b.offsetParent).map(b=>b.dataset.tkdoc)`);
+  for(const k of keys){await js(`document.querySelector('#hubMain [data-tkdoc="${k}"]').click()`);await sleep(250);
+   const s=await js(`(()=>{const r=document.querySelector("#review");return{open:!!r&&!r.hidden,view:document.querySelector("#device").dataset.view,hint:r?.querySelector(".rv-hint").textContent,foot:[...r.querySelectorAll(".rv-foot button")].map(b=>b.textContent).join(),pages:r.querySelectorAll(".rv-doc .pg").length,stamp:!!r.querySelector(".bstamp"),inputs:r.querySelectorAll("input,textarea,[contenteditable],[role=button]").length,cm:!!r.querySelector("[data-cmpanel],.cm,.cm-hl,.rv-marked"),title:r.querySelector("#rvT").textContent,fits:r.scrollWidth<=r.clientWidth}})()`);
+   ok(w+" "+v+" "+k+" opens to read: "+s.title+" / "+s.hint,s.open&&s.view==="hub"&&/^View only · /.test(s.hint)&&s.foot==="Copy as image,Download Word,Download PDF,Print"&&s.pages>0&&!s.inputs&&!s.cm&&s.fits&&(s.stamp===/Approved/.test(s.hint)),s);
+      await key("Escape");ok(w+" "+v+" "+k+" closes back to its button",await Q(`document.querySelector("#review").hidden&&document.activeElement?.dataset.tkdoc==="${k}"`));}}
+ ok(w+" viewing changed nothing",(await data())===before);
+}
+// Print, PDF and Copy use the document on screen
+await size(1440,900,false);await as("chair","tracker");
+await js(`window.print=()=>{window.P=(window.P||[]).concat(document.querySelector("#printArea").innerText.slice(0,4000))};window.showSaveFilePicker=undefined;HTMLAnchorElement.prototype.click=function(){window.F=(window.F||[]).concat(this.download)}`);
+for(const k of["lr:cid","br:hack"]){await js(`document.querySelector('[data-tkdoc="${k}"]').click()`);await sleep(200);await click('#review [data-act="print"]');await click('#review [data-act="pdf"]');await sleep(2500);await click("[data-rvx]");}
+const P=await js("window.P.map(x=>x.replace(/\\s+/g,' ').slice(0,200))"),F=await js("window.F");ok("Print and PDF are of the document on screen",P.length===2&&/^Liquidation Report - /.test(F[0])&&/^Budget Request - /.test(F[1])&&P[0]!==P[1],{P,F});
+// the Chair's own work is unchanged
+await as("chair","inbox");ok("the Chair still signs from the Inbox",/sign|approve|Hackathon/i.test(await txt("#hubMain")));await js(`[...document.querySelectorAll("#hubMain button")].find(b=>b.offsetParent&&/Chapter Hackathon/.test(b.textContent)).click()`);await sleep(500);ok("and the signing screen still has its buttons",/Mark as signed/.test(await txt("#review .rv-foot")));
+// everyone else as before
+for(const [who,yes] of[["alexis",1],["christian",1],["trizy",0],["ian",0],["adviser",0],["testT",1],["testS",0]]){await as(who,"tracker");const t=await Q(`!!document.querySelector('#side [data-tab="tracker"]')`),h=await txt("#hubMain h1");ok(`${who}: tracker ${yes?"yes":"no"}`,t===!!yes&&/Budget Tracker/.test(h)===!!yes,{t,h});}
+await as("alexis","tracker");ok("the Treasurer still starts and opens",/Start/.test(await txt("#hubMain"))&&!/View only/i.test(await txt("#hubMain")));await click('[data-tkdoc="lr:cid"]');ok("and lands in the working screens",await Q(`document.querySelector("#device").dataset.view==="flow"`));
+}
+if(OUT==="sp"){
+ // a soft voice after a pause is never skipped, silence and room noise are, and no part is longer than the model can hear
+ const P=await js(`import("/src/speech.js").then(({parts,unstick})=>{const R=16000,room=(s)=>Float32Array.from({length:s*R},()=>(Math.random()-.5)*.0004),talk=(s,v)=>Float32Array.from({length:s*R},(_,i)=>Math.sin(i*.09)*v*(.35+.65*Math.abs(Math.sin(i/2600)))+(Math.random()-.5)*.0004),join=(...a)=>{const o=new Float32Array(a.reduce((n,x)=>n+x.length,0));let p=0;a.forEach(x=>{o.set(x,p);p+=x.length});return o},sec=(l)=>l.map(x=>x.map(v=>+(v/R).toFixed(1)));return{soft:sec(parts(join(talk(12,.4),room(2),talk(12,.006),room(2)))),noisy:sec(parts(join(talk(8,.1),talk(8,.1)).map(v=>v+(Math.random()-.5)*.1))),quiet:parts(room(30)).length,none:parts(new Float32Array(R*5)).length,long:sec(parts(talk(70,.3))),stuck:unstick("sige sige na tayo. sa mga dun, sa mga dun, sa mga dun, sa mga dun, tapos")}})`);
+ ok("a soft voice is kept",P.soft.some(([a,b])=>a<15&&b>25)||P.soft.filter(([a])=>a>12).length>0,P.soft);ok("and so is one in a noisy room",P.noisy.reduce((n,[a,b])=>n+b-a,0)>12,P.noisy);ok("silence and room noise are not speech",P.quiet===0&&P.none===0,P);
+ ok("no part is over 25 seconds, and nothing between them is lost",P.long.every(([a,b])=>b-a<=25)&&P.long[0][0]<.5&&P.long.at(-1)[1]>69.5&&P.long.every(([a],i)=>!i||a<=P.long[i-1][1]+.1),P.long);ok("a stuck phrase is written once, ordinary repeats stay",/sige sige na/.test(P.stuck)&&P.stuck.match(/sa mga dun/g).length===1,P.stuck);
+ for(const [w,h,m] of[[1440,900,false],[390,844,true]]){await size(w,h,m);const meet=async()=>{await js(SESSION(...A.trizy)+UI({view:"sec",tab:"events",lens:"secretary",evPage:null}));await send("Page.navigate",{url:BASE+"/?m="+Math.random()});await sleep(1500);await js(`document.querySelector("#mNew")?.click()`);await sleep(400);await js(`document.querySelector('[data-to="notes"]')?.click()`);await sleep(400);await js(`document.querySelector("#mLive").click()`);await sleep(400);};
+  await meet();ok(w+" Tagalog and English is the first choice, on this device",await Q(`document.querySelector('[data-mtlang="mixed"]').getAttribute("aria-checked")==="true"&&!!document.querySelector("#mtRec")&&/on this device/.test(document.querySelector(".mt-priv").innerText)`));
+  await js(`document.querySelector("#mtIn").value="half a note"`);await click('[data-mtlang="english"]');ok(w+" English is as before, and a half-typed note stays",/browser’s speech service|can’t turn speech/.test(await txt(".mt-live"))&&await Q(`document.querySelector("#mtIn").value==="half a note"`));
+  await meet();ok(w+" the choice is remembered",await Q(`document.querySelector('[data-mtlang="english"]').getAttribute("aria-checked")==="true"`));await click('[data-mtlang="mixed"]');}
 }
 console.log(errs.length ? "page errors: " + errs.slice(0, 3).join(" / ") : "no page errors"); console.log(bad ? bad + " failed" : "all passed"); process.exit(bad || errs.length ? 1 : 0);

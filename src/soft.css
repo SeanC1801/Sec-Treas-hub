@@ -429,3 +429,50 @@ button.mref:focus-visible,.ev-urg:focus-visible{outline:2px solid var(--b-navy);
   .key,.ghost,.k-btn,.tagbtn,.tool-btn,.k-stat,.evl,.inbox-sheet,.k-panel,.evg,.lst,.ibst,.cm-c,.cm-st,.mref,.ev-urg,.ms-ed,.ms-menu,.ms-urgent,.field .line-in,.k-field input{border:1px solid CanvasText}
   [aria-checked="true"],[aria-current="page"],[aria-current="step"]{outline:2px solid Highlight;outline-offset:-2px}
 }
+
+/* ========== the sidebar's parts and how they rest (src/side.js moves them) ==========
+   .side is the panel; .side-clip is its moving edge; .side-in scrolls. */
+.side{padding:0;gap:0;overflow:visible}
+.side-clip{flex:1;min-height:0;display:flex;border-radius:inherit;overflow:hidden}
+.side-in{position:relative;flex:1;min-width:0;display:flex;flex-direction:column;gap:var(--s4);padding:var(--s5) var(--s3) var(--s3);border-radius:inherit;overflow:auto;overscroll-behavior:contain}
+.side-body{display:contents}
+.side-body > *{flex:none}
+.side-nav button{position:relative;z-index:1}
+.side-glide,.side-hov{position:absolute;top:0;left:0;pointer-events:none}
+.side-glide{display:none;overflow:hidden;transform-origin:0 0}
+.side-glide i{display:block;height:100%;border-radius:inherit;background:var(--sf-sky)}
+.side:is(.moving,.sliding) .side-glide{display:block}
+.side:is(.moving,.sliding) .side-nav button[aria-current="page"]{background:none!important;box-shadow:none!important}
+.side.moving{background:none!important;box-shadow:none!important;border-color:transparent!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important}
+.side.moving::before,.side.moving::after{opacity:0}
+.side.moving .side-clip{box-shadow:var(--sf-3)}
+.side.moving .side-in{background:#0A2342;overflow:hidden}
+.side.moving :is(.lbl,.side-docs-l){white-space:nowrap}
+.side-hov{background:rgba(255,255,255,.1);opacity:0;transition:opacity 140ms var(--ease-out),transform 200ms var(--ease-out)}
+.side-tip{position:absolute;z-index:3;top:0;left:0;padding:4px 12px;border-radius:8px;background:#fff;color:var(--b-navy);font-size:var(--fs-sm);line-height:20px;font-weight:500;white-space:nowrap;pointer-events:none;box-shadow:var(--sf-2);opacity:0;transition:opacity 140ms var(--ease-out),transform 200ms var(--ease-out)}
+:is(.side-hov,.side-tip).on{opacity:1}
+html.rm :is(.side-hov,.side-tip){transition:opacity 100ms linear}
+@media (hover:hover) and (pointer:fine){ .side .side-nav button:not([aria-current]):hover{background:none;color:#fff} }
+/* the round button on the panel's edge: 28px to see, 44px to press */
+#sideMin.side-min-btn{position:absolute;z-index:2;top:calc(50% - 22px);right:-36px;width:44px;height:44px;margin:0;border:0;background:none;box-shadow:none;color:var(--b-navy)}
+#sideMin.side-min-btn[hidden]{display:none}
+#sideMin::before{content:"";position:absolute;inset:8px;border-radius:50%} /* no disc: only the arrow, just outside the bar, and the ring for the keyboard */
+#sideMin svg.i{position:relative;width:16px;height:16px;transition:transform 340ms var(--ease-out)}
+#sideMin[aria-pressed="true"] svg.i{transform:rotate(180deg)!important}
+#sideMin[aria-pressed="false"] svg.i{transform:none!important}
+#sideMin:focus-visible{outline:none}
+#sideMin:focus-visible::before{outline:2px solid var(--b-navy);outline-offset:2px}
+html.rm #sideMin svg.i{transition:none}
+@container app (max-width: 959px){ #sideMin.side-min-btn,.side-tip{display:none} }
+@container app (min-width: 960px){
+  .hub-layout,.device.side-min .hub-layout{padding-left:calc(var(--side-w) + var(--s6));transition:none}
+  .device.side-min .side{padding:0}
+  .device.side-min .side-in{padding-inline:var(--s2);align-items:center}
+  .device.side-min .side-nav button{width:44px}
+  .device.side-min .side-nav{justify-items:center}
+  .device.side-min .side-nav button{border-radius:50%}
+}
+/* phones: the mark on the bottom bar while it slides (src/side.js) */
+.tb-lens{position:absolute;z-index:0;border-radius:10px;background:var(--sf-sky);transform-origin:0 50%;pointer-events:none}
+#phoneTabs.sliding > button{position:relative;z-index:1}
+#phoneTabs.sliding > button[aria-current="page"]{background:none!important;box-shadow:none!important}
