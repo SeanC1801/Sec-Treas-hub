@@ -47,7 +47,7 @@ export function after(was) {
 }
 
 function morph(min) {
-  const parts = () => [...sideBody.querySelectorAll(".side-nav button,.side-foot .av,#sideOut,.side-docs")];
+  const parts = () => [...sideBody.querySelectorAll(".side-nav button,.side-foot .av,#sideOut,.side-docs,.side-end")];
   const spot = (el) => box((el.matches("button") && el.querySelector(".nav-ic")) || el);
   const c = current(), page = [...device.querySelectorAll("#hubMain,#app,#dockWrap,#sec,#cert,#apphead")].filter((el) => el.offsetParent), mids = () => page.map((el) => { const r = el.getBoundingClientRect(); return (r.left + r.right) / 2 / zoom(); });
   const look = () => ({ page: mids(), w: side.offsetWidth, at: parts().map(spot), c: c && box(c) });
@@ -56,9 +56,10 @@ function morph(min) {
   const d = W.w - N.w, steps = [], go = (el, narrow, wide, o) => steps.push([el, min ? [wide, narrow] : [narrow, wide], o]);
   const slide = (el, x, y) => go(el, { transform: move(x, y) }, { transform: "none" });
   slide(clip, -d, 0); slide(inner, d, 0); slide(btn, -d, 0); // the edge moves, what is inside stays where it is
-  const tray = sideBody.querySelector(".side-docs"), ps = parts(), ti = ps.indexOf(tray), trayY = tray ? N.at[ti].y - W.at[ti].y : 0;
-  ps.forEach((el, i) => slide(el, el === tray ? 0 : N.at[i].x - W.at[i].x, N.at[i].y - W.at[i].y - (el !== tray && tray?.contains(el) ? trayY : 0)));
-  const names = [...sideBody.querySelectorAll(".lbl,.side-docs-l,.logos")];
+  // a group moves up or down as one, and its buttons add only what is their own
+  const ps = parts(), groups = ps.filter((el) => el.matches(".side-docs,.side-end")), downOf = (el) => { const i = ps.indexOf(el); return i < 0 ? 0 : N.at[i].y - W.at[i].y; };
+  ps.forEach((el, i) => { const g = groups.find((x) => x !== el && x.contains(el)); slide(el, groups.includes(el) ? 0 : N.at[i].x - W.at[i].x, downOf(el) - (g ? downOf(g) : 0)); });
+  const names = [...sideBody.querySelectorAll(".side-nav .lbl,.side-brand .lbl,.side-foot .lbl,.side-docs-l,.logos,.side-view")];
   names.forEach((el, i) => go(el, { opacity: 0 }, { opacity: 1 }, min ? { duration: 110 } : { duration: 180, delay: 90 + i * 10 }));
   if (c) {
     markAt(W.c, c); const x = N.c.x + N.c.w - W.c.x - W.c.w; // its right end travels; its left end follows the icon
@@ -68,7 +69,7 @@ function morph(min) {
   side.classList.add("moving");
   if (min) device.style.setProperty("--side-w", "88px");
   run(steps, () => { side.classList.remove("moving"); device.classList.toggle("side-min", min); device.style.removeProperty("--side-w");
-    if (min) sideBody.querySelector(".logos")?.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE }); });
+    if (min) sideBody.querySelectorAll(".logos,.side-view").forEach((el) => el.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 140, easing: EASE })); });
 }
 
 // the mark leaves the old page, stretches toward the new one, and settles there

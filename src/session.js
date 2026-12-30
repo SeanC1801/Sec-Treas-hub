@@ -1,4 +1,5 @@
 // Who is signed in. Front-end draft only: the real Google sign-in comes with the backend.
+import { DEMO } from "./mode.js";
 import { KEYS, load, save, drop, loadText, saveText } from "./store.js";
 export const ROLES = {
   treasurer: "Treasurer",
@@ -15,14 +16,17 @@ export function getSession() {
 export function setSession(s) {
   s ? save(KEYS.session, s) : drop(KEYS.session);
 }
-// the draft's main profile: a stand-in name, so test printouts never carry a real officer's name
-export const TEST_OFFICER = "Test Officer";
-// one-time move: the old default profile (a real officer) becomes Test Officer
-{ const s = getSession(); if (!loadText(KEYS.testOfficer)) { if (s && s.name === "Alexis Yumi M. Suzuki") setSession({ role: "treasurer", name: TEST_OFFICER }); saveText(KEYS.testOfficer, "1"); } }
+// The demo has one test user with four views (Dec 31, 2026). Each view has a name of its own, so the history and the Inbox say who did what,
+// and nothing on the sign-in screen or on a test printout carries a real officer's name.
+export const TEST_NAMES = { treasurer: "Test Treasurer", secretary: "Test Secretary", president: "Test Chair", adviser: "Test Adviser" };
+export const testUser = (role) => ({ role, name: TEST_NAMES[role], tester: true });
+// before that there was a "Test Officer" (and, before Nov 9, a real officer's name): a browser that still has one becomes the test user, in the same view
+if (DEMO) {
+  const s = getSession();
+  if (s && !s.tester && (s.name === "Test Officer" || (!loadText(KEYS.testOfficer) && s.name === "Alexis Yumi M. Suzuki"))) setSession(testUser(s.name === "Test Officer" && load(KEYS.ui)?.lens === "secretary" ? "secretary" : "treasurer"));
+  saveText(KEYS.testOfficer, "1");
+}
 export const me = () => getSession() || { name: "Treasurer", role: "treasurer" };
-// Only the generic Test User may work as either officer. Every named account keeps the role it is listed with (Dec 26, 2026).
-export const isTester = () => me().name === TEST_OFFICER && me().role === "treasurer";
-// the role the person is working in right now. The hub tells this file which side the Test User picked (src/hub.js)
-let lens = () => "treasurer";
-export const setLens = (f) => { lens = f; };
-export const workRole = () => (isTester() ? (lens() === "secretary" ? "secretary" : "treasurer") : me().role);
+// Only the demo's test user may change views. Any other account keeps the role it signed in with, and a live build has no test user.
+export const isTester = () => DEMO && me().tester === true;
+export const workRole = () => me().role;

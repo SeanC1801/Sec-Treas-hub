@@ -4,7 +4,7 @@
 // Every screen reads comments through commentsFor() and openCount(), so there is one rule and no way around it in the interface.
 // A comment never touches the document: not its text, not its stage, not its history.
 import { DEMO } from "./mode.js";
-import { me, getSession, workRole } from "./session.js";
+import { me, getSession, workRole, isTester } from "./session.js";
 import { KEYS, load, save as keep } from "./store.js";
 
 const had = load(KEYS.comments);
@@ -14,7 +14,7 @@ const save = () => keep(KEYS.comments, { v: 1, list: LIST });
 // d: a document of the hub's list (key, kind, prep)
 export const ownerRole = (d) => (d.kind === "mn" || d.kind === "ct" ? "secretary" : "treasurer");
 export const mayComment = () => DEMO && !!getSession() && me().role === "president";
-export const inCharge = (d) => DEMO && !!d && !!getSession() && workRole() === ownerRole(d) && me().name === d.prep;
+export const inCharge = (d) => DEMO && !!d && !!getSession() && workRole() === ownerRole(d) && (isTester() || me().name === d.prep);
 export const maySee = (d) => !!d && (mayComment() || inCharge(d));
 
 export const commentsFor = (d) => (maySee(d) ? LIST.filter((c) => c.key === d.key).sort((a, b) => a.at - b.at) : []);

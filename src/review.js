@@ -2,7 +2,7 @@
 // Treasurer: Budget Requests and Liquidation Reports (Chair → Adviser → CSC).
 // Secretary: Minutes and Certificates (the AUF-ACM Chair approves them).
 import { TR } from "./prototype.js";
-import { me } from "./session.js";
+import { me, isTester } from "./session.js";
 import { commentsFor, openCount, maySee, mayComment, addComment, resolveComment, removeComment, restoreComment, anchorOf, paint } from "./comments.js";
 import { esc, dtf } from "./text.js";
 // Nothing is stored here: the lists are worked out from each document's status, so they cannot drift.
@@ -308,7 +308,7 @@ function drawComments() {
   for (const c of list) if (c.anchor && !paint(doc, c.id, c.anchor, `${c.done ? "done" : ""}${cm.on === c.id ? " on" : ""}`.trim())) lost.add(c.id);
   if (cm.note?.anchor) paint(doc, "new", cm.note.anchor, "on");
   const open = list.filter((c) => !c.done), done = list.filter((c) => c.done), chair = mayComment(), n = open.length;
-  const other = chair ? `${A.doc.prep}, the ${A.owner} in charge of it,` : `the ${CHAIR}`;
+  const other = chair && isTester() ? `the ${A.owner} in charge of it` : chair ? `${A.doc.prep}, the ${A.owner} in charge of it,` : `the ${CHAIR}`;
   const card = (c) => {
     const on = cm.on === c.id, a = c.anchor;
     const at = !a ? `<span class="cm-gen">On the whole document</span>` : on ? `<span class="cm-q">${a.before ? `…${esc(a.before)}` : ""}<b>${esc(a.say)}</b>${a.after ? `${esc(a.after)}…` : ""}</span>` : `<span class="cm-q"><b>${esc(a.say.length > 90 ? a.say.slice(0, 90) + "…" : a.say)}</b></span>`;

@@ -69,7 +69,7 @@ if(/^cm/.test(OUT)){
  if(OUT!=="cm2"){
  const see=async(who)=>{const o={};for(const [k] of DOCS){await as(who);await open(k);const inside=await Q(`[...document.querySelectorAll("[data-comments]")].filter(x=>x.offsetParent).length`);o[k]=inside;const leak=await Q(`/note on /.test(document.body.innerText)`);if(leak)o.leak=k;await js(`dispatchEvent(new CustomEvent("hub:review",{detail:"${k}"}))`);await sleep(300);if(await Q(`!!document.querySelector("#review:not([hidden]) #cmPanel")`)&&!inside)o.leak="review "+k;}
   for(const t of["inbox","events"]){await as(who,t);const b=await Q(`document.querySelector("#device").innerText`);if(/comment/i.test(b))o[t]=1;if(/note on /.test(b))o.leak=t;}return o;};
- const exp={chair:"1111",alexis:"1100",christian:"0000",trizy:"0011",ian:"0000",adviser:"0000",testT:"0000",testS:"0000"};
+ const exp={chair:"1111",alexis:"1100",christian:"0000",trizy:"0011",ian:"0000",adviser:"0000",testT:"1100",testS:"0011"};
  const brPrep=await Q(`import("/src/prototype.js").then(m=>m.TR.prep(m.TR.brState("hack")))`);console.log("in charge of br:hack:",brPrep);
  for(const w of WHO){const o=await see(w);const e=exp[w];const got=DOCS.map(([k])=>o[k]?1:0).join("");const any=/1/.test(e);
   ok(`${w} sees comments on ${e} (br lr mn ct), Inbox ${any?"yes":"no"}, no leak`,got===e&&!o.leak&&!!o.inbox===any&&!o.events,{got,o});}
@@ -101,9 +101,9 @@ if(OUT==="role"){
   // forcing the click handler does nothing
   await js(`(()=>{const b=document.createElement("button");b.dataset.lens="secretary";document.querySelector("#hubMain").append(b);b.click()})()`);await sleep(200);const s2=await Q(`document.querySelector(".side-docs")?.innerText||""`);
   const r={treasurer:/Budget Requests/,secretary:/Minutes/}[A[w][0]];ok(`${w} is locked to ${A[w][0]}`,n===0&&wk===0&&(r?r.test(s)&&r.test(s2):!s&&!s2),{n,wk,f,s,s2});}
- await as("testT");ok("Test User has the switch",await Q(`document.querySelectorAll("[data-lens]").length===2`));await click('[data-lens="secretary"]');ok("switching updates the sidebar",/Minutes/.test(await txt(".side-docs"))&&/Working as Secretary/.test(await txt("#side .me")));
+ await as("testT");ok("Test User has the switch",await Q(`document.querySelectorAll("[data-lens]").length===4`));await click('[data-lens="secretary"]');ok("switching updates the sidebar",/Minutes/.test(await txt(".side-docs"))&&/Test Secretary\s+Secretary/.test(await txt("#side .me")));
  await click('#side [data-tab="inbox"]');await click('#side [data-tab="events"]');await click('[data-lens="treasurer"]');ok("and back",/Budget Requests/.test(await txt(".side-docs")));
- await as("testT","profile");ok("the listed people are unchanged",true);await js(`localStorage.removeItem("sectreas:session:v1")`);await send("Page.navigate",{url:BASE+"/?s"});await sleep(900);console.log("listed:",await txt("[data-as] .nm"),"/",await txt("[data-as] .mt"));
+ await as("testT","profile");for(const [v,n] of[["president","Test Chair"],["adviser","Test Adviser"],["treasurer","Test Treasurer"]]){await click(`[data-lens="${v}"]`);ok("the test user becomes "+n,await Q(`JSON.parse(localStorage["sectreas:session:v1"]).role==="${v}"`)&&(await txt("#side .me")).includes(n));}await js(`localStorage.removeItem("sectreas:session:v1")`);await send("Page.navigate",{url:BASE+"/?s"});await sleep(900);ok("the sign-in screen offers four views and no one's name",await txt("[data-as]")==="Treasurer | Secretary | Chair | Adviser"&&!await Q(`/Suzuki|Liwanag|Francisco|Pantig|Nicdao|Flores/.test(document.querySelector("#signin").innerText)`));
 }
 if(OUT==="ms"){
  await as("chair","inbox");await click("[data-msnew]");await click('[data-msgo]');ok("needs a recipient",(await LS("messages")).length===0);

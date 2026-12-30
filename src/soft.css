@@ -371,7 +371,8 @@ span.stbtn.ret{border-radius:4px;color:#fff;background:#143358}
 }
 
 /* ========== messages from the Chair and the Adviser (src/messages.js) ========== */
-.ms-start{margin-top:12px}
+.ms-start{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:16px}
+.hub-title .ms-start button{margin:0}
 .bang{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:999px;background:var(--b-navy);color:#fff}
 .bang svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2.4;stroke-linecap:round}
 .ms-urgent{display:inline-flex;align-items:center;gap:4px;padding:0 12px 0 4px;min-height:28px;border-radius:999px;background:var(--b-navy);color:#fff;font-size:var(--fs-sm);font-weight:700}

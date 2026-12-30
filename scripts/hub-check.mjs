@@ -107,6 +107,8 @@ const SCREENS = [
     then3: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null }), expect: "Waiting on you" },
 ].map((s) => ({ ...s, stage: 1 })).concat([
   { name: "signin", setup: `localStorage.removeItem("sectreas:session:v1");` },
+  { name: "signin-waiting", setup: `localStorage.removeItem("sectreas:session:v1");`, act: `document.querySelector("#wtShow")?.click()`, expect: "Waiting for confirmation" },
+  { name: "email-preview", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events" }), after: SENT, then: SESSION("president", "Test Chair") + UI({ view: "hub", tab: "inbox" }), act: `document.querySelector("[data-mail]")?.click()`, expect: "Waiting for your signature" },
   // the sidebar's logo: opened as a drawer on phones, and collapsed to its rail on computers (Sean, Dec 21: logo on dark)
   { name: "sidebar-open", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null, sideMin: false }), act: `document.querySelector("#menuBtn")?.click()` },
   { name: "sidebar-collapsed", setup: SESSION("treasurer", "Test Officer") + UI({ view: "hub", tab: "events", evPage: null, sideMin: true }) },
@@ -243,7 +245,7 @@ const SCAN = String.raw`(async () => {
     return true;
   };
   // an open full-screen dialog (the review screen, Meeting mode) is the screen: what is behind it is not
-  const modal = [...document.querySelectorAll('[role=dialog][aria-modal=true]')].find((d) => !d.hidden && getComputedStyle(d).display !== "none" && d.getBoundingClientRect().width > W * 0.8);
+  const modal = document.querySelector("dialog[open]") || [...document.querySelectorAll('[role=dialog][aria-modal=true]')].find((d) => !d.hidden && getComputedStyle(d).display !== "none" && d.getBoundingClientRect().width > W * 0.8);
   const scope = modal || document;
   const label = (el) => (el.id ? "#" + el.id : el.tagName.toLowerCase() + (typeof el.className === "string" && el.className.trim() ? "." + el.className.trim().split(/\s+/).slice(0, 2).join(".") : "")) + " '" + (el.innerText || el.value || el.getAttribute("aria-label") || "").trim().slice(0, 40).replace(/\s+/g, " ") + "'";
   const inScroller = (el) => { for (let p = el.parentElement; p; p = p.parentElement) { const s = getComputedStyle(p); if (/(auto|scroll)/.test(s.overflowX) && p.scrollWidth > p.clientWidth) return true; } return false; };
@@ -271,7 +273,7 @@ const SCAN = String.raw`(async () => {
   const lum = ([r, g, b]) => { const f = (v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }; return 0.2126 * f(r) + 0.7152 * f(g) + 0.0722 * f(b); };
   const over = (top, base) => { const a = top[3]; return [top[0] * a + base[0] * (1 - a), top[1] * a + base[1] * (1 - a), top[2] * a + base[2] * (1 - a), 1]; };
   const SKY = [203, 226, 247, 1];
-  const bgOf = (el) => { const st = []; for (let p = el; p; p = p.parentElement) { const c = rgba(getComputedStyle(p).backgroundColor); if (c[3] > 0) st.push(c); if (c[3] >= 1) break; } let b = SKY; for (const c of st.reverse()) b = over(c, b); return b; };
+  const bgOf = (el) => { const st = []; for (let p = el; p; p = p.parentElement) { const lens = p.matches('.k-seg [aria-checked="true"]') && p.parentElement.querySelector(".k-lens"); /* the chosen option stands on the lens beside it */ const c = rgba(getComputedStyle(lens || p).backgroundColor); if (c[3] > 0) st.push(c); if (c[3] >= 1) break; } let b = SKY; for (const c of st.reverse()) b = over(c, b); return b; };
   const seen = new Set(), tw = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT, { acceptNode: (n) => (n.nodeValue.trim() ? 1 : 2) });
   for (let n; (n = tw.nextNode());) {
     const el = n.parentElement; if (!el || seen.has(el) || !vis(el)) continue; seen.add(el);

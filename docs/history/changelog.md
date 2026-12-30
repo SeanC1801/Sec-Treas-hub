@@ -4,6 +4,15 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 
 How to check any entry yourself: `git show <commit> --stat`.
 
+## December 31, 2026: one test user with four views, the waiting screen, and an email preview
+
+- **Sign-in screen:** no real names any more. One test user starts as Treasurer, Secretary, Chair or Adviser. Real officers stay as signatories on documents.
+- **Demo view:** the switch between the four views is in the sidebar on every page (on phones, under More). It replaces the Treasurer / Secretary switch that was only on Events. Each view has its own name (Test Treasurer, Test Secretary, Test Chair, Test Adviser), so the history and the Inbox say who did what. A browser that was signed in as Test Officer carries on as Test Treasurer or Test Secretary.
+- **Comments in the demo:** the test user counts as the officer in charge of their role's documents, so the Chair's comments can be shown from both sides. Any other account still needs to be the one who prepared it.
+- **Waiting for confirmation:** the screen a person will see after a school sign-in, until an admin confirms them. Opened from the sign-in screen; it only shows the screen.
+- **Email preview** (Inbox): the emails this person would get for what is in their Inbox now: who sent it, what it is about, how many items wait, and [Urgent] in the subject when it was marked urgent. Nothing is sent (`src/mail.js`).
+- New styles in `src/access.css`. The checks know the new test user, and `npm run check` also opens the two new screens.
+
 ## December 28, 2026: Vercel no longer skips a preview by mistake
 
 - Vercel compared only the last commit, so a push that ended in a merge got no preview. It now compares with the version it last published, and builds when there is none. Changes to documents alone still do not build.
