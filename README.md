@@ -125,6 +125,5 @@ Still waiting:
 - **Testing on a real Android phone.**
 - **Filters on Events:** upcoming, this month, past, no date, and a sort (senior's suggestion).
 - **Check marks with "Done", and "Not submitted yet",** on event cards and lists (senior's suggestion).
-- **No names on the sign-in screen** (senior's suggestion). The draft's "sign in as" list goes away with real Google sign-in.
 - **Access settings: who can use the hub** (senior's suggestion). The backend's memberships and terms are where this lives.
 - **Hand a document over to another officer** (senior's suggestion). The backend's `act(..., 'handover')` is ready for it.

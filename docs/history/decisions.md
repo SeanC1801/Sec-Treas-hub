@@ -126,3 +126,11 @@ Kept from the officer handoff (Nov 20 to Dec 15, 2026) when it was removed. The 
 - **Plain modules, no classes or framework (2026-12-28).** Chosen by Claude after Sean asked for the simplest structure that fits: one file for storage, one for the server, and a function per kind of record.
 - **On a computer the hub renders at 99% (Sean, 2026-12-28):** 110% of the 90% chosen on Dec 20, which this replaces. The size is `--desk` in `src/stage2.css`.
 - **The sidebar's open and close button is a bare arrow at mid-height (Sean, 2026-12-28).** It sits just outside the bar, because a dark arrow cannot be seen on the navy.
+
+## Accounts and email (Sean, December 31, 2026)
+
+- The demo has one test user who can change between the Treasurer, Secretary, Chair and Adviser views. Real names stay for real sign-ins and as signatories.
+- Live sign-in will accept `@auf.edu.ph` and `@student.auf.edu.ph`. A school account is not enough: a person is confirmed as an officer first, and gets emails only after that.
+- An email goes out whenever something appears in a person's Inbox. It says who sent it, what it is about and how many items are in the Inbox, and the subject says [Urgent] when it was marked urgent in the hub.
+- The backend is not finished yet on purpose: it is described in a plain note first ("How the SecTreas Hub backend should work"), and its open questions are settled before building.
+- Testing in early January 2027 uses the demo.

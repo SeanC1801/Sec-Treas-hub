@@ -5,10 +5,11 @@ import { ORIGINALS, logoHTML } from "./logo.js";
 import { DEMO, resetDemo } from "./mode.js";
 import { TR } from "./prototype.js";
 import { inbox, listRow, inboxHTML, openReview, brReview, lrReview, CHAIR, secLabel, secCls } from "./review.js";
-import { ROLES, getSession, setSession, me, TEST_OFFICER, isTester, setLens, workRole } from "./session.js";
-import { maySee, mayComment, openCount, hasComments, ownerRole } from "./comments.js";
+import { ROLES, getSession, setSession, me, TEST_NAMES, testUser, isTester, workRole } from "./session.js";
+import { openMail } from "./mail.js";
+import { commentsFor, maySee, mayComment, openCount, hasComments, ownerRole } from "./comments.js";
 import { sideBody, before as sideBefore, after as sideAfter, drawTabs, pageIn } from "./side.js";
-import { startMessages, canWrite, draftOpen, closeDraft, inboxMessages, waitingMessages, urgentRefs, urgentStrip } from "./messages.js";
+import { startMessages, canWrite, draftOpen, closeDraft, inboxMessages, messagesFor, waitingMessages, urgentRefs, urgentStrip } from "./messages.js";
 import { minutesList, openMinutes, showMinutes, newMinutes, minutesReview, saveMinutes, curMinutes } from "./minutes.js";
 import { certList, openCerts, showCerts, newBatch, certsReview, saveCerts, curCerts, TYPES as CERT_TYPES } from "./certs.js";
 import { PHOTOS, loadPhotos, addPhoto, dropPhoto, keepPhoto } from "./photos.js";
@@ -32,8 +33,8 @@ const device = $("#device");
 document.querySelectorAll(".hd-mark").forEach((a) => a.insertAdjacentHTML("afterbegin", logoHTML("light"))); // the pale top bar
 
 /* ---------------- UI state (per viewer convenience) ---------------- */
-const ui = Object.assign({ view: "hub", tab: "events", lens: "treasurer", q: "", filter: "all", type: "all" }, load(KEYS.ui) || {});
-setLens(() => ui.lens); // only the Test User has a choice (src/session.js)
+const ui = Object.assign({ view: "hub", tab: "events", q: "", filter: "all", type: "all" }, load(KEYS.ui) || {});
+delete ui.lens; // the test user's view is part of who is signed in now (src/session.js)
 function keep() { save(KEYS.ui, ui); }
 
 /* ---------------- Settings: officers and signatories (editable, on this device) ---------------- */
@@ -208,6 +209,7 @@ const trackerView = () => me().role === "president"; // the Chair: the same figu
 const inboxRole = () => (signerRole() ? me().role : lensRole() === "secretary" ? "secretary" : "treasurer");
 // for an officer: their documents with a comment still open (the Chair sees the same as "Comments still open")
 const commented = () => (mayComment() ? [] : docs().filter((d) => openCount(d)));
+const waitingCount = () => myInbox().count + waitingMessages() + commented().length;
 const myInbox = () => inbox(docs(), inboxRole(), isReturned);
 const tabsNow = () => ALL_TABS.filter((t) => t[0] !== "tracker" || trackerOK());
 const signerRole = () => me().role === "president" || me().role === "adviser";
@@ -230,6 +232,14 @@ const WIDE = 1364; // in the app's own px: a window about 1350 wide
 const sideMinNow = (w) => !!ui.sideMin || w.isDoc || (w.out && device.clientWidth < WIDE);
 let chromeKey = "", sideHTML = "", sideWas = null, tabsHTML = "";
 const chromeNow = () => { const w = whereNow(); return [w.k, w.isDoc, w.out, sideMinNow(w)].join(); };
+// the demo's test user moves between the four views from here; beside the narrow sidebar each is one letter
+const VIEWS = [["treasurer", "Treasurer"], ["secretary", "Secretary"], ["president", "Chair"], ["adviser", "Adviser"]];
+const viewSwitch = () => (!isTester() ? "" : `<div class="side-view"><span class="lbl side-view-l" aria-hidden="true">Demo view</span><div class="k-seg" role="radiogroup" aria-label="Demo view">${VIEWS.map(([k, l]) => `<button type="button" role="radio" data-lens="${k}" aria-checked="${me().role === k}" tabindex="${me().role === k ? 0 : -1}" aria-label="${l}" title="${l}"><span class="lbl">${l}</span><span class="ini" aria-hidden="true">${l[0]}</span></button>`).join("")}</div></div>`);
+function changeView(role) {
+  if (!isTester() || !TEST_NAMES[role] || role === me().role) return;
+  closeDraft(); setSession(testUser(role)); // a message half written belongs to the view it was written in
+  goTab(ui.tab); $(`#side [data-lens="${role}"]`)?.focus({ preventScroll: true }); TR.toast(`Now viewing as the ${VIEWS.find((v) => v[0] === role)[1]}`);
+}
 /* the sidebar: brand, the shared pages, the role's own documents, then guides, settings and you */
 const renderChrome = () => drawing(drawChrome);
 function drawChrome() {
@@ -239,21 +249,22 @@ function drawChrome() {
   const u = me(), where = whereNow(), min = sideMinNow(where);
   chromeKey = chromeNow();
   const cur = (k) => (k === where.k ? ' aria-current="page"' : "");
-  const waiting = myInbox().count + waitingMessages() + commented().length;
+  const waiting = waitingCount();
   const initials = u.name.replace(/^(Ms\.|Mr\.)\s*/, "").split(/\s+/).filter((w) => /^[A-Z]/.test(w)).map((w) => w[0]).slice(0, 2).join("");
   const item = ([k, l, i, kind = "tab"]) => `<button type="button" data-${kind}="${k}"${cur(k)}${min ? ` aria-label="${l}${k === "inbox" && waiting ? `, ${waiting} waiting` : ""}"` : ""}><span class="nav-ic"><svg class="i" aria-hidden="true"><use href="#${i}"/></svg></span><span class="lbl">${l}</span>${k === "inbox" && waiting ? `<span class="lbl nav-count">${waiting} waiting</span>` : ""}</button>`;
-  const mine = docNav(), working = isTester() && u.role !== lensRole();
-  const had = document.activeElement?.closest?.("#side button"), hadKey = had && (had.id ? "#" + had.id : had.dataset.tool ? `[data-tool="${had.dataset.tool}"]` : `[data-tab="${had.dataset.tab}"]`);
+  const mine = docNav();
+  const had = document.activeElement?.closest?.("#side button"), hadKey = had && (had.dataset.lens ? `[data-lens="${had.dataset.lens}"]` : had.id ? "#" + had.id : had.dataset.tool ? `[data-tool="${had.dataset.tool}"]` : `[data-tab="${had.dataset.tab}"]`);
   const html = `<div class="side-brand">${logoHTML("dark")}<span class="wm lbl">sectreas hub</span></div>
     <nav class="side-nav" aria-label="Hub">${tabsNow().filter((t) => t[0] !== "profile").map(item).join("")}
       ${mine.length ? `<div class="side-docs" role="group" aria-labelledby="sideDocsL"><span class="side-docs-l" id="sideDocsL"><span>${roleWord()}</span> documents</span>${mine.map(item).join("")}</div>` : ""}</nav>
-    <nav class="side-nav side-end" aria-label="Help and settings">${[["guides", "Templates and guides", "i-book"], ...tabsNow().filter((t) => t[0] === "profile")].map(item).join("")}</nav>
-    <div class="side-foot"><div class="me"><span class="av" aria-hidden="true">${esc(initials)}</span><span class="lbl"><b>${esc(u.name)}</b><span>${working ? `Working as ${roleWord()}` : esc(ROLES[u.role])}</span></span></div><button class="icon-btn" type="button" id="sideOut" aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-out"/></svg></button></div>`;
+    <nav class="side-nav side-end" aria-label="Help and settings">${[["guides", "Templates and guides", "i-book"], ...tabsNow().filter((t) => t[0] === "profile")].map(item).join("")}</nav>${viewSwitch()}
+    <div class="side-foot"><div class="me"><span class="av" aria-hidden="true">${esc(initials)}</span><span class="lbl"><b>${esc(u.name)}</b><span>${esc(ROLES[u.role])}</span></span></div><button class="icon-btn" type="button" id="sideOut" aria-label="Sign out" title="Sign out"><svg class="i"><use href="#i-out"/></svg></button></div>`;
   const toggle = $("#sideMin"), say = min ? "Expand the sidebar" : "Collapse the sidebar";
   toggle.hidden = where.isDoc || (where.out && !ui.sideMin && min); toggle.setAttribute("aria-label", say); toggle.setAttribute("aria-pressed", String(min));
   if (html !== sideHTML || min !== sideWas) { // drawn again only when something changed, so a movement is never cut short (src/side.js)
     const was = sideBefore(); device.classList.toggle("side-min", min);
     if (html !== sideHTML) sideBody.innerHTML = html;
+    ksegs(sideBody);
     sideHTML = html; sideWas = min; sideAfter(was);
     if (hadKey) $("#side " + hadKey)?.focus({ preventScroll: true }); // redrawing never drops the keyboard
   }
@@ -309,7 +320,7 @@ $("#side").addEventListener("click", (e) => {
 document.addEventListener("click", (e) => {
   const t = e.target.closest("#hub [data-tab]:not(#hubMain)"); if (t) { /* #hubMain carries data-tab for styling; it is not a tab button */ ui.tab = t.dataset.tab; keep(); renderHub(); $("#hub").scrollTop = 0; return; }
   const l = e.target.closest("[data-lens]");
-  if (l && isTester()) { ui.lens = l.dataset.lens; keep(); renderHub(); $(`[data-lens="${ui.lens}"]`)?.focus(); }
+  if (l) changeView(l.dataset.lens);
 });
 
 function titleBlock(kicker, h1, extra = "") {
@@ -328,9 +339,18 @@ function renderInbox() {
   const role = inboxRole();
   const notes = docs().filter((d) => openCount(d)), chair = mayComment(), ms = inboxMessages();
   const cs = notes.length ? `<section class="sheet inbox-sheet${chair ? "" : " desk-folder"}"><h2 class="${chair ? "lgrp" : "ftab"}">${chair ? "Comments still open" : "Comments from the Chair"}<span>${notes.length}</span></h2><ul class="ibrows">${notes.map((d) => `<li class="ibrow"><button class="go" type="button" data-comments="${esc(d.key)}"><span class="ibt"><span class="nm">${esc(d.title)}</span><span class="mt">${esc(d.type)} · ${openCount(d)} open ${openCount(d) === 1 ? "comment" : "comments"}</span></span><span class="ib-vb">Read</span></button></li>`).join("")}</ul></section>` : "";
-  const write = canWrite() && !draftOpen() ? `<div class="ms-start"><button class="key" type="button" data-msnew><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>New message</button></div>` : "";
+  const acts = (canWrite() && !draftOpen() ? `<button class="key" type="button" data-msnew><svg class="i" aria-hidden="true"><use href="#i-pen"/></svg>New message</button>` : "") + (DEMO ? `<button class="ghost" type="button" data-mail>Email preview</button>` : "");
+  const write = acts ? `<div class="ms-start">${acts}</div>` : "";
   return titleBlock("", "Inbox", write) + ms.top + (chair ? "" : cs) + inboxHTML(myInbox(), role, !!(waitingMessages() || (!chair && notes.length))) + (chair ? cs : "") + ms.end;
 }
+
+// the emails this person would have been sent for what is in their Inbox now (src/mail.js). Demo only, and nothing is sent
+function showMail() {
+  const open = (m) => { if (m.msg) { goTab("inbox"); $("#msT,#msConv")?.focus(); return; } const d = m.key && doc(m.key); if (!d) return; if (reviewable(d)) review(d); else if (needsMe(d) && !ownerNow(d)) { goTab("inbox"); openPath(d); } else d.open(); };
+  drawing(() => openMail({ role: me().role, name: me().name, waiting: waitingCount(), box: myInbox(), ms: messagesFor().filter((m) => m.to.includes(me().role) && !m.ack[me().role]),
+    notes: commented().map((d) => { const c = commentsFor(d).filter((x) => !x.done).pop(); return { d, at: c?.at, by: c?.by }; }), open }));
+}
+document.addEventListener("click", (e) => { if (DEMO && e.target.closest("[data-mail]")) showMail(); });
 
 /* ---- Budget Requests (Treasurer only): every request there is, by where it stands, and the events that have none yet.
    The rows are the Inbox's, and "Start" is the one each event already has. ---- */
@@ -370,7 +390,7 @@ function openTool(k) {
   if (k === "certs") { setView("cert"); openCerts(null); return; }
 }
 const plural = (n, a, b) => `${n} ${n === 1 ? a : b}`;
-const lensRole = workRole; // a named account works in its own role; only the Test User picks a side
+const lensRole = workRole;
 
 /* ---- dates and due dates (Home was retired 2026-11-07; Events is the landing page) ---- */
 const todayISO = () => { const d = new Date(); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`; };
@@ -636,11 +656,9 @@ function renderEventPage(e) {
 function renderEvents() {
   const pg = ui.evPage && eventById(ui.evPage); if (pg) return renderEventPage(pg);
   ui.evPage = null;
-  const role = lensRole(), lens = (k, l) => `<button type="button" role="radio" data-lens="${k}" aria-checked="${role === k}"${role === k ? ' aria-current="page"' : ""}>${l}</button>`;
-  const sw = !isTester() ? "" : `<div class="glass seg home-role" data-refract role="radiogroup" aria-label="Work as">${lens("treasurer", "Treasurer")}${lens("secretary", "Secretary")}</div>`;
-  const vw = evView(), vbtn = (k, l) => `<button type="button" role="radio" data-evview="${k}" aria-checked="${vw === k}">${l}</button>`;
+   const vw = evView(), vbtn = (k, l) => `<button type="button" role="radio" data-evview="${k}" aria-checked="${vw === k}">${l}</button>`;
   const vsw = `<div class="glass seg ev-view" data-refract role="radiogroup" aria-label="View" id="evView">${vbtn("list", "List")}${vbtn("grid", "Grid")}</div>`;
-  const head = titleBlock("", "Events", `<div class="who-row"><div class="ev-sws">${vsw}${sw}</div></div>`);
+  const head = titleBlock("", "Events", `<div class="who-row"><div class="ev-sws">${vsw}</div></div>`);
   const add = ui.evAdding
     ? `<section class="sheet sheet-pad ev-new"><h2>New event</h2><div class="fields"><div class="field"><label for="evNewN">Event</label><input class="line-in" id="evNewN" autocomplete="off" placeholder="e.g. Christmas Party"></div>
         <div class="two"><div class="field"><label for="evNewD">Date</label><input class="line-in" id="evNewD" type="date"></div><div class="field"><label for="evNewV">Venue <span class="opt">(optional)</span></label><input class="line-in" id="evNewV" autocomplete="off" placeholder="e.g. EYA-CLI Laboratory"></div></div></div>
@@ -908,10 +926,20 @@ document.addEventListener("click", (e) => {
 });
 
 /* ---------------- Sign in (draft: no real Google yet) ---------------- */
-let signAs = 0;
-function people() {
-  return [["treasurer", TEST_OFFICER], ...ORG.treasurers.map((n) => ["treasurer", n]), ["president", ORG.president], ["adviser", ORG.adviser], ...ORG.secretaries.map((n) => ["secretary", n])];
-}
+let signAs = "treasurer", signWait = false; // the view the demo starts in; signWait: the screen for someone nobody has confirmed yet
+const DOES = {
+  treasurer: "Prepares budget requests and liquidation reports, and keeps the Budget Tracker.",
+  secretary: "Prepares minutes and certificates, and runs Meeting mode.",
+  president: "Signs or returns every document, and writes to the officers.",
+  adviser: "Notes budget requests and liquidation reports once the Chair has signed them.",
+};
+const DOT = { ok: `<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 8.4l2.6 2.6L12 5.4"/></svg>` };
+// after a school sign-in, until an admin confirms the person is an officer. The demo shows the screen; the backend decides it
+const waitHTML = () => `<h2 tabindex="-1" id="wtT">Waiting for confirmation</h2><p>Your school account works, but the hub doesn’t know yet if you’re an officer.</p>
+      <ol class="wt-steps">${[["ok", "School account checked", "You signed in with an AUF Google account."], ["now", "Officer confirmation", "An admin checks your name and gives you your role. You’ll get an email once it’s done."], ["", "Into the hub", "You’ll see your own name, your role and your Inbox."]].map(([c, t, d]) => `<li class="${c}"${c === "now" ? ' aria-current="step"' : ""}><span class="wt-dot" aria-hidden="true">${DOT[c] || ""}</span><span><b>${t}</b><span>${d}</span></span></li>`).join("")}</ol>
+      <p>Until then, you can’t see any records.</p>
+      <p class="demo-note"><b>Demo</b><span>This only shows the screen. No one is signed in, and nobody was asked to confirm anything.</span></p>
+      <button class="key light" type="button" id="wtBack">Back to sign-in</button>`;
 function renderSignin() {
   // The Bureau's first screen: the name in display type on the sky; three real folders on a visible grid,
   // tied by the cyan routing string; the navy panel holds sign-in and the sound choice (nothing plays until chosen)
@@ -925,14 +953,17 @@ function renderSignin() {
       <p class="b-lede">Budget requests, liquidation reports, minutes and certificates, from the first draft to the last signature.</p>
       <div class="b-board" aria-hidden="true"><svg class="b-string" viewBox="0 0 100 40" preserveAspectRatio="none"><path d="M4 30 C 22 30, 22 8, 40 8 S 60 32, 78 32 S 92 12, 97 12" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" vector-effect="non-scaling-stroke"/></svg>
         ${fold("budget", "Budget request", "General Assembly", "wait")}${fold("liq", "Liquidation report", "Night Code Sprint", "ret")}${fold("min", "Minutes", "Hackathon 2026", "done")}</div></div>
-    <div class="b-panel">
-      <h2>${DEMO ? "Demo sign-in" : "Sign in"}</h2><p>${DEMO ? "Pick a test user. There is no password." : "With your @auf.edu.ph Google account."}</p>${DEMO_NOTE}
-      <button class="key light" type="button" id="siGo">${DEMO ? "Sign in as this test user" : "Continue with Google"}<svg class="i"><use href="#i-arrow"/></svg></button>
-      <div class="si-as"><h3>${DEMO ? "Test users" : "Draft only: sign in as"}</h3>
-        <div role="radiogroup" aria-label="Sign in as">${people().map(([k, n], i) => `<button class="reqrow" type="button" role="radio" aria-checked="${i === signAs}" data-as="${i}"><span class="rd" aria-hidden="true"></span><span><span class="nm">${esc(n)}</span><span class="mt">${ROLES[k]}</span></span><span></span></button>`).join("")}</div></div>
-      ${DEMO ? `<button class="ghost light" type="button" id="demoResetSi">Reset the demo</button>` : ""}<div class="b-gate" role="group" aria-label="Sound"><p>${soundP}</p>${feel.sound || feel.asked ? "" : `<div><button class="ghost light" type="button" data-sgate="on">Turn sound on</button><button class="ghost light" type="button" data-sgate="off">Keep it quiet</button></div>`}</div>
+    <div class="b-panel">${signWait ? waitHTML() : `
+      <h2>${DEMO ? "Demo sign-in" : "Sign in"}</h2><p>${DEMO ? "One test user, four views. There is no password." : "With your AUF Google account."}</p>${DEMO_NOTE}
+      <div class="si-view"><h3 id="siV">Start as</h3><div class="k-seg" role="radiogroup" aria-labelledby="siV">${VIEWS.map(([k, l]) => `<button type="button" role="radio" data-as="${k}" aria-checked="${k === signAs}" tabindex="${k === signAs ? 0 : -1}">${l}</button>`).join("")}</div>
+        <p class="si-does" aria-live="polite">${DOES[signAs]}</p></div>
+      <button class="key light" type="button" id="siGo"><span>Open as the ${siWord()}</span><svg class="i"><use href="#i-arrow"/></svg></button>
+      <div class="si-real"><h3>When the hub goes live</h3><p>Officers sign in with their own AUF Google account. Their name and role appear after an admin confirms them.</p><button class="textbtn" type="button" id="wtShow">See the waiting screen</button></div>
+      ${DEMO ? `<button class="ghost light" type="button" id="demoResetSi">Reset the demo</button>` : ""}<div class="b-gate" role="group" aria-label="Sound"><p>${soundP}</p>${feel.sound || feel.asked ? "" : `<div><button class="ghost light" type="button" data-sgate="on">Turn sound on</button><button class="ghost light" type="button" data-sgate="off">Keep it quiet</button></div>`}</div>`}
     </div></div>`;
+  ksegs($("#signin"));
 }
+const siWord = () => VIEWS.find((v) => v[0] === signAs)[1];
 document.addEventListener("click", (e) => {
   const g = e.target.closest("[data-sgate]"); if (!g) return;
   feel.asked = true; setSound(g.dataset.sgate === "on"); if (feel.sound) sfx("open");
@@ -940,13 +971,17 @@ document.addEventListener("click", (e) => {
 });
 document.addEventListener("click", (e) => {
   const a = e.target.closest("[data-as]");
-  if (a) { signAs = Number(a.dataset.as); renderSignin(); $(`[data-as="${signAs}"]`).focus(); return; }
+  if (a) { // only what changes is drawn again, so the switch can slide
+    signAs = a.dataset.as; document.querySelectorAll("[data-as]").forEach((b) => { b.tabIndex = b === a ? 0 : -1; });
+    $(".si-does").textContent = DOES[signAs]; $("#siGo span").textContent = `Open as the ${siWord()}`; return;
+  }
+  if (e.target.closest("#wtShow")) { signWait = true; renderSignin(); $(".b-panel").scrollTop = 0; $("#wtT").focus(); return; }
+  if (e.target.closest("#wtBack")) { signWait = false; renderSignin(); $("#wtShow").focus(); return; }
   if (e.target.closest("#demoResetSi")) { if (confirm("Reset the demo?\n\nEvery change made in this browser is removed and the sample data comes back.")) resetDemo(); return; }
   if (e.target.closest("#siGo")) {
-    const p = people()[signAs] || people()[0];
-    setSession({ role: p[0], name: p[1] });
+    setSession(testUser(signAs));
     $("#toast").classList.remove("show"); // the "Signed out" message from before doesn't follow you in
-    ui.tab = "events"; ui.lens = p[0] === "secretary" ? "secretary" : "treasurer";
+    ui.tab = "events";
     setView("hub");
   }
 });
